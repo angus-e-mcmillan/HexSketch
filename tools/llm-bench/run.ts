@@ -16,6 +16,7 @@ import { runClaudeCode } from './claude-code.ts';
 import { measure, opsin, finalAnswer, refusalOf, REFUSAL_ERROR, type Measures } from './measure.ts';
 import { countBy, loadQuestions, questionsFile, TYPES, type Question } from './questions.ts';
 import { writeReport } from './report.ts';
+import { needsAnotherTurn } from '../../packages/hexsketch/src/toolkit.ts';
 
 const here = new URL('.', import.meta.url);
 /** OpenRouter's API (LLM_BENCH_API points it elsewhere, for the runner's own test). */
@@ -208,11 +209,18 @@ async function runOne(job: Job): Promise<RunRecord> {
       // The thinking goes back with the turn (reasoning_details), as Claude's API needs for tool use; hexsketch.com does not send it.
       messages.push({ role: 'assistant', content: m.content ?? '', ...(m.tool_calls?.length ? { tool_calls: m.tool_calls } : {}), ...(m.reasoning_details && !web ? { reasoning_details: m.reasoning_details } : {}) });
       if (!m.tool_calls?.length) { rec.final = m.content ?? ''; break; }
+      let again = false;
       for (const call of m.tool_calls) {
         const out = await runTool(editor, call.function.name, call.function.arguments);
         rec.tools.push({ name: call.function.name, error: out.error });
         messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(out.result) });
+        if (out.error || needsAnotherTurn(out.result)) again = true;
       }
+      // As hexsketch.com now runs it: a model that has written its reply alongside its tool calls is
+      // asked again only when a result needs it to act. The results still go into the conversation,
+      // so the next turn sees them; what is skipped is a round trip that re-sends every tool schema
+      // to be told nothing. See needsAnotherTurn in the toolkit for what counts.
+      if (!again && m.content?.trim()) { rec.final = m.content; break; }
     }
   } catch (err) {
     const message = (err as Error).message;

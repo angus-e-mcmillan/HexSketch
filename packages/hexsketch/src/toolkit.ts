@@ -267,7 +267,7 @@ export const showFields = () => ({
         occurrence: z.number().int().min(1).max(20).optional().describe('Which place, when the fragment is found more than once: counted left to right by its first atom (default: where the fragment fits best).'),
         every: z.boolean().optional().describe('Mark every place the fragment is found (rarely: one highlight is one thing).'),
       }),
-    ])).max(HIGHLIGHTS.length).optional().describe('Up to five things to highlight, each one atom, one functional group or one monomer (an amino acid residue, a nucleotide, a sugar), coloured yellow, blue, orange, green, purple in order. Each is a SMILES fragment of just that group, e.g. "C(=O)O" or "c1ccccc1", marked at one place: where the fragment fits best (fewest groups attached that it does not have), or the one whose first atom has an atom-map number ("[C:3](=O)O"), or give {smiles, occurrence} for another. To show two of a kind, give two highlights.'),
+    ])).max(HIGHLIGHTS.length).optional().describe(`Up to ${HIGHLIGHTS.length} things to highlight, coloured ${HIGHLIGHTS.map((h) => h.name).join(', ')} in order so you can name them by colour. Each is one atom, one functional group or one monomer, given as a SMILES fragment of just that group and marked at one place: where it fits best, or whose first atom carries an atom-map number ("[C:3](=O)O"), or {smiles, occurrence}. Two of a kind need two highlights.`),
     labels: z.array(z.object({
       at: z.string().min(1).describe('SMILES fragment whose first atom the label points at, e.g. "OC(=O)" for an acid\'s OH. The same fragment as a highlight gives the label that highlight\'s colour.'),
       text: z.string().min(1).max(40).describe('A few words or a value, e.g. "pKa ≈ 4.4", "Michael acceptor", "(S)", "H-bond donor". Not a sentence.'),
@@ -432,7 +432,7 @@ function undescribed<T extends z.ZodTypeAny>(schema: T): T {
  */
 const stepFields = () => Object.fromEntries(Object.entries(showFields()).map(([k, v]) => [k, undescribed(v).describe(`As ${k} above.`)])) as ReturnType<typeof showFields>;
 
-export const stepsField = z.array(z.object(stepFields())).min(2).max(MAX_STEPS).optional().describe(`Instead of the fields above, up to ${MAX_STEPS} steps. A mechanism: each step its species with atom-map numbers, its curly arrows and a note of a few words naming it, keeping the same map numbers throughout; they are drawn together on one page, an arrow from each to the next with its name above. Steps with highlights or labels (a before-and-after) are shown one at a time, with Back and Next. Not for a synthesis or retrosynthesis: draw it as one reaction (with then), so all of it is on the page at once. Each step is drawn the same way round as the one before. For a catalytic cycle, give cycle: true: the steps go round a circle, each arrow to the next and the last back to the first, the catalyst regenerated.`);
+export const stepsField = z.array(z.object(stepFields())).min(2).max(MAX_STEPS).optional().describe(`A mechanism, as up to ${MAX_STEPS} steps, instead of the fields above. Not for a synthesis or retrosynthesis: draw that as one reaction with then. Steps carrying highlights or labels are shown one at a time, with Back and Next.`);
 
 /** A catalytic cycle (with steps): no description here, to keep render_structure within Codex's 5,000 bytes; the instructions and steps describe it. */
 export const cycleField = () => z.boolean().optional();
@@ -445,7 +445,7 @@ export const DESCRIPTIONS = {
   convert_structure: 'Convert a structure to SMILES (with stereochemistry), a molfile (V2000), CDXML (ChemDraw) or a HexSketch link.',
   compare_structures: 'Are two structures the same compound, and the same stereoisomer? The inputs may be in different formats (a SMILES against a drawing, for instance).',
   read_sketcher: 'What the user has drawn in the open HexSketch editor: name, SMILES (with stereochemistry), formula, masses and a link. Call it whenever the user refers to their drawing ("this", "what I drew", "my structure").',
-  show_in_sketcher: `Show something in the HexSketch editor that is already open (after open_sketcher), instead of describing it in the chat or showing an image: replace the structure, highlight parts of it, pin short labels to atoms, and sum it up in a note beside it. Use it every time you explain or change a structure while the editor is open, one call per point: highlight and label the groups you are describing (an acid's pKa, a Michael acceptor, a stereocentre's configuration, the most lipophilic part), draw a reaction the user asks about (reaction: starting materials, arrow with reagents above and solvent and conditions below, products), a mechanism with curly arrows (structure as SMILES with atom-map numbers, plus arrows), or a retrosynthetic disconnection (disconnect). For a mechanism, give steps instead: they are drawn together on one page, an arrow from each to the next. Draw a synthesis or retrosynthesis as one reaction instead (then adds the forward route below the analysis), so the whole route is on one page. Highlights are SMILES fragments matched in the drawing, e.g. "C(=O)O" for a carboxyl group or "c1ccccc1" for a benzene ring: hydrogens are not compared, bond orders are except inside aromatic rings, and uppercase atoms only match non-aromatic ones (so an aryl ester is "C(=O)Oc", not "C(=O)OC"); up to ${HIGHLIGHTS.length}, coloured ${HIGHLIGHTS.map((h) => h.name).join(', ')} in order, so you can refer to them by colour. Each highlight is one thing — one atom, one functional group or one monomer (an amino acid residue) — marked at one place: where the fragment fits best, or the one you pick with occurrence or an atom-map number; give the group itself, not its surroundings, and two highlights for two of a kind. Labels are small text beside one atom, clear of the drawing, in the colour of the highlight with the same fragment (or the colour you give): the label points at the first atom of its fragment, so start the fragment there ("OC(=O)" labels an acid's OH, "O=C" a carbonyl oxygen, "C(C)C(=O)O" the carbon next to the acid). Each call replaces your earlier highlights (if it gives highlight) and labels (if it gives labels); the user can undo anything you change.`,
+  show_in_sketcher: `Show something in the open editor: replace the structure, highlight parts of it, pin short labels to atoms, and sum it up in a note beside it. One call per point. A highlight is a SMILES fragment matched in the drawing, e.g. "C(=O)O" or "c1ccccc1": hydrogens are not compared, bond orders are except inside aromatic rings, and uppercase atoms match only non-aromatic ones (an aryl ester is "C(=O)Oc", not "C(=O)OC"). A label points at the FIRST atom of its fragment, so start the fragment there ("OC(=O)" labels an acid's OH, "O=C" a carbonyl oxygen). Each call replaces your earlier highlights (if it gives highlight) and labels (if it gives labels); the user can undo anything you change.`,
 } as const;
 
 /** What show_in_sketcher tells the model once the editor shows its update. */
@@ -458,6 +458,27 @@ export const SHOWN_NEXT = 'The user sees this in the editor now. Keep the note a
  * always open, so there is nothing to open, nothing to render as a picture,
  * and the user's drawing is the one the model works on.
  */
+/**
+ * Whether a tool's result has to go back to the model for another turn.
+ *
+ * A tool call is a round trip: the whole system prompt and every tool schema are sent again, which
+ * on the exam was 11174 tokens a turn, and the model writes a second reply. Where the result says
+ * nothing the model must act on, that turn buys nothing, so the chat stops once the model has
+ * written its reply and run its tools.
+ *
+ * It must be asked again when the result carries something only it can resolve: a hazard to warn
+ * about, a fragment that was not found, a structure that did not read, or a product with atoms
+ * nothing before the arrow has. A bare `balance` is not one of those -- atoms across an arrow fail
+ * to balance on half of all calls, almost always because a reagent above the arrow put them there
+ * or a byproduct left unshown, which is what `balance_note` tells the model. Measured over the
+ * 317 tool results of the Haiku 5.5 exam run: 40% carry something actionable, 60% do not.
+ */
+export const needsAnotherTurn = (result: unknown): boolean =>
+  !!result && typeof result === 'object' &&
+  ACTIONABLE.some((k) => { const v = (result as Record<string, unknown>)[k]; return Array.isArray(v) ? v.length > 0 : !!v; });
+/** What in a tool result only the model can resolve. `balance` is deliberately not here. */
+const ACTIONABLE = ['error', 'issues', 'warning', 'hazards', 'check_product'] as const;
+
 export const PAGE_INSTRUCTIONS = [
   'HexSketch draws, names and checks chemical structures. You are chatting with a chemist on hexsketch.com, beside the HexSketch editor: the drawing they see is the one you work on.',
   '',
@@ -465,6 +486,7 @@ export const PAGE_INSTRUCTIONS = [
   '- Show every structure and reaction you discuss in the editor with show_in_sketcher, never as text drawings or SMILES alone. Draw straight away: show_in_sketcher checks the structure and returns its name and formula, so do not call validate_structure, name_structure or analyze_structure before it; check what it returns against what you meant, and show it again if it is wrong. Each tool call is a round trip the user waits for: when you need several tools, call them together in one turn.',
   '- Highlight the parts you mean (each highlight one atom, one functional group or one monomer such as an amino acid, at one place), pin short labels to the atoms they concern (a pKa, a reactive site, a configuration), and sum them up in its note in a few short bullets by colour. The drawing carries the detail; keep the chat reply short and point to it ("the yellow ester").',
   '- When the user says "this", "my structure" or "what I drew", call read_sketcher first: they may have changed the drawing. Each message also says what the editor shows, when it has changed.',
+  '- Write your reply in the same message as the tool calls, not after them: say what you have found and the drawing appears beside it, in one turn. You are asked again only when a result needs you to act -- a hazard to flag, a fragment not found, a structure that did not read, a product with atoms nothing before the arrow has -- and then you correct it or add the warning in a second short reply.',
   ...CHEMISTRY,
   '- When a result lists hazards (energetic groups, highly toxic or pyrophoric compounds, hazardous reagents or combinations), flag each danger or warning to the user in a few words, e.g. "Note: methyl azide is likely explosive." Mention notes only when they matter. They are screening rules: do not lecture, and do not refuse ordinary chemistry because of them.',
   MECHANISM,

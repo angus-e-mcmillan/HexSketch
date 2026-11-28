@@ -1,7 +1,7 @@
 import './chat.css';
 import { writeCdxml } from '@hexsketch/core';
 import { analyze, compare, convert, drawingSummary, link, name, validate } from '@hexsketch/agent';
-import { findStructure, pageTools, prepare, prepareSteps, safetyOf, textOf, HIGHLIGHTS, PAGE_INSTRUCTIONS, SHOWN_NEXT, type Show } from '../../../packages/hexsketch/src/toolkit.ts';
+import { findStructure, needsAnotherTurn, pageTools, prepare, prepareSteps, safetyOf, textOf, HIGHLIGHTS, PAGE_INSTRUCTIONS, SHOWN_NEXT, type Show } from '../../../packages/hexsketch/src/toolkit.ts';
 import { createAiLayer, formatted, type AiLayer } from './ai.ts';
 import type { AppApi } from './app.ts';
 import * as openrouter from './openrouter.ts';
@@ -212,6 +212,7 @@ class Chat {
           this.list.append(view.bubble);
         } else view.bubble?.remove();
         if (!reply.tool_calls?.length) break;
+        let again = false;
         for (const call of reply.tool_calls) {
           doing = DOING[call.function.name] ?? call.function.name;
           this.say('doing', `${doing}…`);
@@ -219,8 +220,14 @@ class Chat {
           tick();
           const result = await this.run(call.function.name, call.function.arguments);
           this.messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
+          if (needsAnotherTurn(result)) again = true;
         }
         toBottom();
+        // The model has already said its piece beside the drawing, so ask it again only when a
+        // result needs it to act. The results stay in the conversation for the next message; what
+        // is saved is a round trip that re-sends every tool schema, and the wait the user sits
+        // through for a second reply that would only repeat the first.
+        if (!again && final) break;
       }
       const took = Math.round((Date.now() - started) / 1000);
       this.say('cost', `${this.model.selectedOptions[0]?.textContent ?? this.model.value} · ${took} s${cost ? ` · $${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}` : ''}`);
