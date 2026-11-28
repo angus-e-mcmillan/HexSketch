@@ -61,5 +61,10 @@
  "O=C(O)CCc1ccc(Cl)cc1": 78,
  "N#Cc1c(C)cc(F)cc1": 78,
  "O=C1N(C)C(=O)C=C(Cl)[NH]1": 81,
- "[NH]3C[C@H](NC(=O)OC(C)(C)C)CCC3": 64
+ "[NH]3C[C@H](NC(=O)OC(C)(C)C)CCC3": 64,
+ "[NH]1CCC[C@@H](NC(=O)OC(C)(C)C)C1": 64,
+ "CN1CCC(Br)CC1": 56,
+ "COC(=O)c1cccc(N)n1": 65,
+ "CN1CCC(I)CC1": 24,
+ "Nc1cccc(C(=O)O)n1": 81
 }
