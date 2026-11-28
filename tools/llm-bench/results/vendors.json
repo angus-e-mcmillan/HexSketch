@@ -66,5 +66,6 @@
  "CN1CCC(Br)CC1": 56,
  "COC(=O)c1cccc(N)n1": 65,
  "CN1CCC(I)CC1": 24,
- "Nc1cccc(C(=O)O)n1": 81
+ "Nc1cccc(C(=O)O)n1": 81,
+ "N#Cc1cccc(N)n1": 64
 }
