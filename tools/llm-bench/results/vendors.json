@@ -111,5 +111,6 @@
  "NC(=O)c4c(F)cc(F)cc4F": 54,
  "Clc1cccc(Cl)n1": 77,
  "O=C(OC(C)(C)C)N1CCC[C@@H](N)C1": 67,
- "O=C1NC(=O)C(Br)=CN1": 84
+ "O=C1NC(=O)C(Br)=CN1": 84,
+ "N#Cc1ccc(F)cc1C": 78
 }
