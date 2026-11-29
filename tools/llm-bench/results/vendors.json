@@ -146,5 +146,10 @@
  "Clc2ccc(CCCO)cc2": 73,
  "O=C(OC(C)(C)C)N[C@@H]3CCCN3": 4,
  "CC(C)(C)OC(=O)N[C@@H]3CCCNC3": 64,
- "OCCCN2CCCCC2": 67
+ "OCCCN2CCCCC2": 67,
+ "FC1=CC(CBr)=C(C#N)C=C1": 72,
+ "CN1CCC([Mg]Cl)CC1": 15,
+ "O=C(N[C@@H]1CCCNC1)OC(C)(C)C": 64,
+ "Cn1c(Cl)cc(=O)[nH]c1=O": 56,
+ "FC1=CC(F)=C(C(=O)Cl)C(F)=C1": 54
 }
