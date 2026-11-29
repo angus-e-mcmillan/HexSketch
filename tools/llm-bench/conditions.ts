@@ -24,7 +24,7 @@ import { analyze, compare, convert, drawingSummary, link, name, readStructure, v
 import { findStructure, pageTools, prepare, prepareSteps, safetyOf, textOf, PAGE_INSTRUCTIONS, SHOWN_NEXT, type FunctionTool, type Show } from '../../packages/hexsketch/src/toolkit.ts';
 import { ANSWER_FORMAT, type Question } from './questions.ts';
 
-export type Condition = 'smiles' | 'smiles-tools' | 'name' | 'molfile' | 'selfies' | 'hexsketch' | 'cc-plain' | 'cc-hexsketch' | 'cc-drawn';
+export type Condition = 'smiles' | 'smiles-tools' | 'name' | 'molfile' | 'selfies' | 'hexsketch' | 'cc-plain' | 'cc-name' | 'cc-hexsketch' | 'cc-drawn';
 /**
  * The four conditions an OpenRouter run compares: the question with the structures as SMILES, with
  * them named, and drawn on hexsketch.com. Two typed channels rather than one, because SMILES alone
@@ -41,7 +41,7 @@ export type Condition = 'smiles' | 'smiles-tools' | 'name' | 'molfile' | 'selfie
  * drawing is worth less than the headline says.
  */
 export const CONDITIONS: Condition[] = ['smiles', 'smiles-tools', 'name', 'hexsketch'];
-export const ALL_CONDITIONS: Condition[] = ['smiles', 'smiles-tools', 'name', 'molfile', 'selfies', 'hexsketch', 'cc-plain', 'cc-hexsketch', 'cc-drawn'];
+export const ALL_CONDITIONS: Condition[] = ['smiles', 'smiles-tools', 'name', 'molfile', 'selfies', 'hexsketch', 'cc-plain', 'cc-name', 'cc-hexsketch', 'cc-drawn'];
 /**
  * The Claude Code conditions: the model runs inside Claude Code itself
  * (claude -p), on the subscription Claude Code runs on rather than through
@@ -51,6 +51,9 @@ export const ALL_CONDITIONS: Condition[] = ['smiles', 'smiles-tools', 'name', 'm
  * whether HexSketch's connector is attached.
  *
  *   cc-plain       Claude Code with no tools at all.
+ *   cc-name        The same, with each structure as its name rather than its SMILES, and still no
+ *                  tools: the named channel, so the subscription can run the same three-way the
+ *                  OpenRouter conditions do.
  *   cc-hexsketch   Claude Code with HexSketch's connector and nothing else,
  *                  run from this checkout, so a change to HexSketch is in the
  *                  next run without deploying anything.
@@ -61,9 +64,11 @@ export const ALL_CONDITIONS: Condition[] = ['smiles', 'smiles-tools', 'name', 'm
  *                  HexSketch as a chemist uses it; against cc-hexsketch, what
  *                  drawing the question rather than typing it changes.
  */
-export const CLAUDE_CODE: Condition[] = ['cc-plain', 'cc-hexsketch', 'cc-drawn'];
+export const CLAUDE_CODE: Condition[] = ['cc-plain', 'cc-name', 'cc-hexsketch', 'cc-drawn'];
 /** The two conditions a Claude Code run compares unless told otherwise: the question typed, and drawn. */
-export const CLAUDE_CODE_PAIR: Condition[] = ['cc-plain', 'cc-drawn'];
+/** The three a Claude Code run compares unless told otherwise: typed, named, and drawn. The same
+ * three channels an OpenRouter run compares, so the two surfaces answer the same question. */
+export const CLAUDE_CODE_PAIR: Condition[] = ['cc-plain', 'cc-name', 'cc-drawn'];
 
 /** What each condition is called in a report, so four columns can be told apart. */
 export const CONDITION_NAME: Record<Condition, string> = {
@@ -74,6 +79,7 @@ export const CONDITION_NAME: Record<Condition, string> = {
   selfies: 'Without HexSketch, structures as SELFIES',
   hexsketch: 'With HexSketch',
   'cc-plain': 'Claude Code, no tools',
+  'cc-name': 'Claude Code, structures named',
   'cc-hexsketch': 'Claude Code with HexSketch',
   'cc-drawn': 'Claude Code with HexSketch, question drawn',
 };
@@ -127,7 +133,7 @@ export async function opening(q: Question, c: Condition): Promise<Opening> {
   const end = ANSWER_FORMAT[q.key.kind];
   // As a chemist using HexSketch from Claude Code asks: their words, and a link to what they drew.
   if (c === 'cc-drawn' && q.drawing) return { system: PLAIN_SYSTEM, user: `${q.ask}\n\nMy drawing in HexSketch: ${await link(q.drawing, { format: 'cdxml' })}\n\n${end}`, tools: [] };
-  if (c === 'smiles' || c === 'smiles-tools' || c === 'name' || c === 'molfile' || c === 'selfies' || c === 'cc-plain' || c === 'cc-hexsketch' || c === 'cc-drawn') {
+  if (c === 'smiles' || c === 'smiles-tools' || c === 'name' || c === 'cc-name' || c === 'molfile' || c === 'selfies' || c === 'cc-plain' || c === 'cc-hexsketch' || c === 'cc-drawn') {
     const parts = [q.ask];
     // The same question in a different notation, to find out how much of what HexSketch saves is
     // simply not having to read a SMILES. A name is what HexSketch's namer would say (a peptide's
@@ -138,7 +144,7 @@ export async function opening(q: Question, c: Condition): Promise<Opening> {
     // a name it does not have.
     const given: Given[] = c === 'smiles' || c === 'smiles-tools' || c === 'cc-plain' || c === 'cc-hexsketch' || c === 'cc-drawn'
       ? q.given.map((text) => ({ text, label: 'SMILES' }))
-      : await Promise.all(q.given.map(async (s) => (c === 'name'
+      : await Promise.all(q.given.map(async (s) => (c === 'name' || c === 'cc-name'
         ? named(s)
         : c === 'selfies' ? { text: asSelfies(s), label: 'SELFIES' } : { text: await asMolfile(s), label: 'Molfile' })));
     // A molfile is many lines, so it starts on its own; everything else keeps the one-line form the
