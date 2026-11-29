@@ -1,0 +1,480 @@
+<title>HexSketch Exam Results</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a column of charts, each a grouped bar with its 95% interval drawn as a whisker.
+   Four hues, warm and cool alternating so adjacent bars separate; both modes validated. */
+:root{
+  --surface:#fcfcfd; --panel:#ffffff; --ink:#1b1f24; --ink2:#5d6672; --line:#e4e8ed;
+  --s1:#b04a6e; --s2:#5c6bc0; --s3:#d08020; --s4:#2e9e86;
+  --sans:"Inter",-apple-system,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --serif:"Charter",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --surface:#15171a; --panel:#1d2024; --ink:#eceff3; --ink2:#99a2ad; --line:#2d3238;
+  --s1:#c9658a; --s2:#7c89d8; --s3:#ce8a2e; --s4:#2fa98f; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --surface:#15171a; --panel:#1d2024; --ink:#eceff3; --ink2:#99a2ad; --line:#2d3238;
+  --s1:#c9658a; --s2:#7c89d8; --s3:#ce8a2e; --s4:#2fa98f; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--surface);color:var(--ink);font-family:var(--serif);margin:0;line-height:1.6}
+.wrap{max-width:62rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:2.4rem 4rem}
+h1{font-family:var(--serif);font-size:clamp(1.35rem,3vw,1.75rem);font-weight:600;margin:0 0 .15rem;letter-spacing:0}
+.docsub{font-family:var(--sans);font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--ink2);margin:0 0 1.4rem}
+.sub{color:var(--ink2);margin:0 0 2rem;max-width:48rem}
+section{margin:0 0 2.8rem}
+h2{font-family:var(--serif);font-size:1.02rem;font-weight:600;margin:0 0 .4rem}
+.cap{font-size:.84rem;color:var(--ink);margin:.65rem 0 0;max-width:52rem;text-align:justify;hyphens:auto}
+.cap b{font-weight:600}
+.note{color:var(--ink);font-size:.88rem;margin:0 0 .8rem;max-width:52rem;text-align:justify;hyphens:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px 12px 8px;overflow-x:auto}
+.chart{display:block;width:100%;min-width:580px;height:auto}
+.grid{stroke:var(--line);stroke-width:1}
+.zero{stroke:var(--ink2);stroke-width:1.5}
+.whisk{stroke:var(--ink);stroke-width:1.5;opacity:.7}
+.tick{fill:var(--ink2);font:500 10px var(--mono)}
+.axis{fill:var(--ink2);font:400 10px var(--sans)}
+.est{fill:var(--ink);font:400 10.5px var(--mono);font-variant-numeric:tabular-nums}
+.colhead{fill:var(--ink2);font:600 8.5px var(--sans);text-transform:uppercase;letter-spacing:.06em}
+.rowlab{fill:var(--ink);font:400 11.5px var(--sans)}
+.val{fill:var(--ink);font:500 11px var(--mono)}
+.bar:focus-visible rect{outline:2px solid var(--ink);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;margin:.6rem 0 0;font-size:.8rem;color:var(--ink);font-family:var(--sans)}
+.key{display:flex;align-items:center;gap:.45rem}
+.key i{width:11px;height:11px;border-radius:3px;display:inline-block}
+table{border-collapse:collapse;width:100%;font-size:.78rem;margin-top:.5rem;font-family:var(--sans)}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+thead th{background:var(--panel);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td small{color:var(--ink2);font-size:.92em}
+.take{font-size:.84rem;margin:.65rem 0 0;max-width:52rem;text-align:justify;hyphens:auto;color:var(--ink)}
+
+.take b{font-weight:600}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.pwrap{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px 4px;min-width:0}
+.panel{display:block;width:100%;height:auto}
+.ptitle{fill:var(--ink);font:600 12px var(--sans)}
+.pmeta{fill:var(--ink2);font:500 10px var(--mono)}
+.plab{fill:var(--ink2);font:500 10px var(--sans)}
+table.diag{font-size:.74rem}
+table.diag th.mcell{background:var(--panel);font-weight:600;font-size:.8rem;vertical-align:top;white-space:nowrap}
+table.diag td.mlab{font-family:var(--sans);color:var(--ink2);white-space:nowrap}
+table.diag tr.rule td,table.diag tr.rule th{border-top:2px solid var(--ink2)}
+table.diag td.zero-v{color:var(--ink2);opacity:.45}
+
+</style>
+<div class="wrap">
+<h1>Does a structure editor improve chemical reasoning in language models?</h1>
+<p class="docsub">Supporting Information &mdash; S4. Benchmark results</p>
+<p class="sub">Five language models were presented with the same 69-question organic chemistry examination (285 marks) through four input channels: each structure as a systematic name with no tools; as SMILES with no tools; as SMILES with the HexSketch chemistry tools and no editor; and as a drawing in the HexSketch editor with the same tools. The instructions for the two tool-bearing channels are generated from one source and differ only in lines that require an editor, so the comparison separates the drawing from the toolkit. Error bars are 95% confidence intervals throughout.</p>
+
+<section>
+<h2>Figure S1. Paired differences between input channels</h2>
+<p class="note">Because every question was put to every model through every channel, channel differences are paired within question and model. Plotted is the mean per-question difference in marks, scaled to the full 69-question paper, with 95% confidence intervals obtained by bootstrap resampling of the 345 question&ndash;model pairs (4000 replicates). Estimates whose interval excludes zero are marked with an asterisk and drawn at full opacity.</p>
+<div class="card">@@POOLED@@</div>
+<p class="cap"><b>Figure S1.</b> Paired differences in marks between input channels, pooled across five models (<i>n</i> = @@NPAIRS@@ question&ndash;model pairs). The drawing and tools together exceeded bare SMILES by @@D_HX_SM@@ marks, and the same tools without a drawing exceeded it by @@D_TL_SM@@ marks. The difference between those two channels was not distinguishable from zero (@@D_HX_TL@@ marks), indicating that the improvement in marks is attributable to the chemistry tools rather than to the drawing. Systematic names were the weakest channel by a wide margin (@@D_NM_SM@@ marks).</p>
+</section>
+
+<section>
+<h2>Figure S2. Marks by model and channel</h2>
+<p class="note">Marks obtained out of 285. Intervals are 95% bootstrap confidence intervals over the question set (2000 replicates), representing uncertainty arising from which questions the paper contains. These intervals are unpaired and therefore wider than the paired differences in Figure S1.</p>
+<div class="card">@@SCORE@@</div>
+@@LEGEND1@@
+<p class="cap"><b>Figure S2.</b> Marks obtained by each model through each input channel, out of 285. Performance through the bare SMILES channel ranged from 127 marks (gemini-3.1-flash-lite) to 257 (claude-haiku-5.5). No single model's drawing-versus-SMILES difference attains significance in isolation at one repeat; only the pooled estimate of Figure S1 does.</p>
+</section>
+
+<section>
+<h2>Figure S3. Agreement between the orientation of the answer and of the question</h2>
+<p class="note">Proportion of structural answers drawn in the same orientation as the structure presented in the question, with 95% Wilson confidence intervals. Where the model drew its answer, the orientation is that of its drawing; where it answered in text, the structure was laid out from its SMILES as any drawing program would.</p>
+<div class="card">@@ORIENT@@</div>
+@@LEGEND2@@
+<p class="cap"><b>Figure S3.</b> Orientation agreement by model and channel. Pooled across the five models, agreement was @@OR_SMILES@@ for SMILES, @@OR_TOOLS@@ for the same tools without a drawing, and @@OR_HEX@@ for the drawing. The tool-bearing text channel is indistinguishable from bare SMILES, whereas the drawing raises agreement in every model examined, across a range of overall performance from 124 to 257 marks. Unlike the effect on marks, this effect does not diminish with model capability.</p>
+</section>
+
+<section>
+<h2>Table S1. Precision of the paired estimate</h2>
+<p class="note">Of the 345 question&ndash;model pairs, 262 (76%) received identical marks in both channels compared. Such pairs contribute neither to the estimated difference nor to its variance, which arises entirely from the 83 discordant pairs. Precision is therefore governed by the number of questions that discriminate between channels rather than by the number of repeats.</p>
+<div class="card" style="overflow-x:auto">
+<table><thead><tr><th>Exam</th><th>95% interval on the pooled difference</th></tr></thead><tbody>
+<tr><th>69 questions, 5 models, 1 repeat (now)</th><td>±15.5 marks</td></tr>
+<tr><th>138 questions</th><td>±11.0 marks</td></tr>
+<tr><th>276 questions</th><td>±7.8 marks</td></tr>
+<tr><th>3 repeats of the same 69</th><td>±9.0 marks, and optimistic — a repeat re-asks the same question, so its difficulty never re-randomises</td></tr>
+</tbody></table>
+</div>
+<p class="cap"><b>Table S1.</b> Width of the 95% confidence interval on the pooled paired difference under alternative designs. Replacing non-discriminating questions would narrow the interval more than tripling the number of repeats, at lower cost; repeats are additionally correlated, since a repeat re-presents the same question and does not resample question difficulty.</p>
+</section>
+
+
+<section>
+<h2>Figure S4. Performance by question type</h2>
+<p class="note">Marks obtained as a proportion of those available within each question type, by model and channel. The examination is not balanced across types: reaction questions account for 116 of the 285 marks and route questions for 15. Panel headings give the number of questions and marks available.</p>
+<div class="panels"><div class="pwrap"><svg viewBox="0 0 400 264" class="panel" role="img" aria-label="reaction: share of its 116 marks by model and channel">
+<text x="0" y="13" class="ptitle">reaction</text><text x="400" y="13" class="pmeta" text-anchor="end">29 q · 116 marks</text>
+<line x1="104.0" y1="24" x2="104.0" y2="244" class="grid"/>
+<text x="104.0" y="257" class="tick" text-anchor="middle">0%</text>
+<line x1="237.0" y1="24" x2="237.0" y2="244" class="grid"/>
+<text x="237.0" y="257" class="tick" text-anchor="middle">50%</text>
+<line x1="370.0" y1="24" x2="370.0" y2="244" class="grid"/>
+<text x="370.0" y="257" class="tick" text-anchor="middle">100%</text>
+<text x="96" y="43" class="plab" text-anchor="end">gemini-3.1</text>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, Names, reaction: 27.6% of marks"><rect x="104" y="30" width="73.4" height="7" rx="2" fill="var(--s1)"/><title>gemini-3.1-flash-lite · Names · reaction: 27.6% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES, reaction: 34.5% of marks"><rect x="104" y="39" width="91.8" height="7" rx="2" fill="var(--s2)"/><title>gemini-3.1-flash-lite · SMILES · reaction: 34.5% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES + HexSketch tools, reaction: 62.1% of marks"><rect x="104" y="48" width="165.2" height="7" rx="2" fill="var(--s3)"/><title>gemini-3.1-flash-lite · SMILES + HexSketch tools · reaction: 62.1% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, HexSketch drawing + tools, reaction: 58.6% of marks"><rect x="104" y="57" width="155.9" height="7" rx="2" fill="var(--s4)"/><title>gemini-3.1-flash-lite · HexSketch drawing + tools · reaction: 58.6% of 116 marks</title></g>
+<text x="96" y="85" class="plab" text-anchor="end">glm-5.3</text>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, Names, reaction: 31.0% of marks"><rect x="104" y="72" width="82.5" height="7" rx="2" fill="var(--s1)"/><title>glm-5.3-flash · Names · reaction: 31.0% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES, reaction: 41.4% of marks"><rect x="104" y="81" width="110.1" height="7" rx="2" fill="var(--s2)"/><title>glm-5.3-flash · SMILES · reaction: 41.4% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES + HexSketch tools, reaction: 55.2% of marks"><rect x="104" y="90" width="146.8" height="7" rx="2" fill="var(--s3)"/><title>glm-5.3-flash · SMILES + HexSketch tools · reaction: 55.2% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, HexSketch drawing + tools, reaction: 58.6% of marks"><rect x="104" y="99" width="155.9" height="7" rx="2" fill="var(--s4)"/><title>glm-5.3-flash · HexSketch drawing + tools · reaction: 58.6% of 116 marks</title></g>
+<text x="96" y="127" class="plab" text-anchor="end">deepseek-v4.1</text>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, Names, reaction: 58.6% of marks"><rect x="104" y="114" width="155.9" height="7" rx="2" fill="var(--s1)"/><title>deepseek-v4.1-flash · Names · reaction: 58.6% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES, reaction: 65.5% of marks"><rect x="104" y="123" width="174.2" height="7" rx="2" fill="var(--s2)"/><title>deepseek-v4.1-flash · SMILES · reaction: 65.5% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES + HexSketch tools, reaction: 75.9% of marks"><rect x="104" y="132" width="201.9" height="7" rx="2" fill="var(--s3)"/><title>deepseek-v4.1-flash · SMILES + HexSketch tools · reaction: 75.9% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, HexSketch drawing + tools, reaction: 79.3% of marks"><rect x="104" y="141" width="210.9" height="7" rx="2" fill="var(--s4)"/><title>deepseek-v4.1-flash · HexSketch drawing + tools · reaction: 79.3% of 116 marks</title></g>
+<text x="96" y="169" class="plab" text-anchor="end">gpt-6-luna</text>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, Names, reaction: 48.3% of marks"><rect x="104" y="156" width="128.5" height="7" rx="2" fill="var(--s1)"/><title>gpt-6-luna · Names · reaction: 48.3% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES, reaction: 69.0% of marks"><rect x="104" y="165" width="183.5" height="7" rx="2" fill="var(--s2)"/><title>gpt-6-luna · SMILES · reaction: 69.0% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES + HexSketch tools, reaction: 58.6% of marks"><rect x="104" y="174" width="155.9" height="7" rx="2" fill="var(--s3)"/><title>gpt-6-luna · SMILES + HexSketch tools · reaction: 58.6% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, HexSketch drawing + tools, reaction: 82.8% of marks"><rect x="104" y="183" width="220.2" height="7" rx="2" fill="var(--s4)"/><title>gpt-6-luna · HexSketch drawing + tools · reaction: 82.8% of 116 marks</title></g>
+<text x="96" y="211" class="plab" text-anchor="end">haiku</text>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, Names, reaction: 75.9% of marks"><rect x="104" y="198" width="201.9" height="7" rx="2" fill="var(--s1)"/><title>haiku-5.5 · Names · reaction: 75.9% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES, reaction: 86.2% of marks"><rect x="104" y="207" width="229.3" height="7" rx="2" fill="var(--s2)"/><title>haiku-5.5 · SMILES · reaction: 86.2% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES + HexSketch tools, reaction: 89.7% of marks"><rect x="104" y="216" width="238.6" height="7" rx="2" fill="var(--s3)"/><title>haiku-5.5 · SMILES + HexSketch tools · reaction: 89.7% of 116 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, HexSketch drawing + tools, reaction: 93.1% of marks"><rect x="104" y="225" width="247.6" height="7" rx="2" fill="var(--s4)"/><title>haiku-5.5 · HexSketch drawing + tools · reaction: 93.1% of 116 marks</title></g>
+</svg></div>
+<div class="pwrap"><svg viewBox="0 0 400 264" class="panel" role="img" aria-label="multistep: share of its 34 marks by model and channel">
+<text x="0" y="13" class="ptitle">multistep</text><text x="400" y="13" class="pmeta" text-anchor="end">7 q · 34 marks</text>
+<line x1="104.0" y1="24" x2="104.0" y2="244" class="grid"/>
+<text x="104.0" y="257" class="tick" text-anchor="middle">0%</text>
+<line x1="237.0" y1="24" x2="237.0" y2="244" class="grid"/>
+<text x="237.0" y="257" class="tick" text-anchor="middle">50%</text>
+<line x1="370.0" y1="24" x2="370.0" y2="244" class="grid"/>
+<text x="370.0" y="257" class="tick" text-anchor="middle">100%</text>
+<text x="96" y="43" class="plab" text-anchor="end">gemini-3.1</text>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, Names, multistep: 29.4% of marks"><rect x="104" y="30" width="78.2" height="7" rx="2" fill="var(--s1)"/><title>gemini-3.1-flash-lite · Names · multistep: 29.4% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES, multistep: 41.2% of marks"><rect x="104" y="39" width="109.6" height="7" rx="2" fill="var(--s2)"/><title>gemini-3.1-flash-lite · SMILES · multistep: 41.2% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES + HexSketch tools, multistep: 70.6% of marks"><rect x="104" y="48" width="187.8" height="7" rx="2" fill="var(--s3)"/><title>gemini-3.1-flash-lite · SMILES + HexSketch tools · multistep: 70.6% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, HexSketch drawing + tools, multistep: 29.4% of marks"><rect x="104" y="57" width="78.2" height="7" rx="2" fill="var(--s4)"/><title>gemini-3.1-flash-lite · HexSketch drawing + tools · multistep: 29.4% of 34 marks</title></g>
+<text x="96" y="85" class="plab" text-anchor="end">glm-5.3</text>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, Names, multistep: 0.0% of marks"><rect x="104" y="72" width="1.0" height="7" rx="2" fill="var(--s1)"/><title>glm-5.3-flash · Names · multistep: 0.0% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES, multistep: 44.1% of marks"><rect x="104" y="81" width="117.3" height="7" rx="2" fill="var(--s2)"/><title>glm-5.3-flash · SMILES · multistep: 44.1% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES + HexSketch tools, multistep: 14.7% of marks"><rect x="104" y="90" width="39.1" height="7" rx="2" fill="var(--s3)"/><title>glm-5.3-flash · SMILES + HexSketch tools · multistep: 14.7% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, HexSketch drawing + tools, multistep: 44.1% of marks"><rect x="104" y="99" width="117.3" height="7" rx="2" fill="var(--s4)"/><title>glm-5.3-flash · HexSketch drawing + tools · multistep: 44.1% of 34 marks</title></g>
+<text x="96" y="127" class="plab" text-anchor="end">deepseek-v4.1</text>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, Names, multistep: 55.9% of marks"><rect x="104" y="114" width="148.7" height="7" rx="2" fill="var(--s1)"/><title>deepseek-v4.1-flash · Names · multistep: 55.9% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES, multistep: 70.6% of marks"><rect x="104" y="123" width="187.8" height="7" rx="2" fill="var(--s2)"/><title>deepseek-v4.1-flash · SMILES · multistep: 70.6% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES + HexSketch tools, multistep: 100.0% of marks"><rect x="104" y="132" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>deepseek-v4.1-flash · SMILES + HexSketch tools · multistep: 100.0% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, HexSketch drawing + tools, multistep: 70.6% of marks"><rect x="104" y="141" width="187.8" height="7" rx="2" fill="var(--s4)"/><title>deepseek-v4.1-flash · HexSketch drawing + tools · multistep: 70.6% of 34 marks</title></g>
+<text x="96" y="169" class="plab" text-anchor="end">gpt-6-luna</text>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, Names, multistep: 44.1% of marks"><rect x="104" y="156" width="117.3" height="7" rx="2" fill="var(--s1)"/><title>gpt-6-luna · Names · multistep: 44.1% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES, multistep: 58.8% of marks"><rect x="104" y="165" width="156.4" height="7" rx="2" fill="var(--s2)"/><title>gpt-6-luna · SMILES · multistep: 58.8% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES + HexSketch tools, multistep: 73.5% of marks"><rect x="104" y="174" width="195.5" height="7" rx="2" fill="var(--s3)"/><title>gpt-6-luna · SMILES + HexSketch tools · multistep: 73.5% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, HexSketch drawing + tools, multistep: 73.5% of marks"><rect x="104" y="183" width="195.5" height="7" rx="2" fill="var(--s4)"/><title>gpt-6-luna · HexSketch drawing + tools · multistep: 73.5% of 34 marks</title></g>
+<text x="96" y="211" class="plab" text-anchor="end">haiku</text>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, Names, multistep: 85.3% of marks"><rect x="104" y="198" width="226.9" height="7" rx="2" fill="var(--s1)"/><title>haiku-5.5 · Names · multistep: 85.3% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES, multistep: 100.0% of marks"><rect x="104" y="207" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>haiku-5.5 · SMILES · multistep: 100.0% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES + HexSketch tools, multistep: 100.0% of marks"><rect x="104" y="216" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>haiku-5.5 · SMILES + HexSketch tools · multistep: 100.0% of 34 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, HexSketch drawing + tools, multistep: 100.0% of marks"><rect x="104" y="225" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>haiku-5.5 · HexSketch drawing + tools · multistep: 100.0% of 34 marks</title></g>
+</svg></div>
+<div class="pwrap"><svg viewBox="0 0 400 264" class="panel" role="img" aria-label="mechanism: share of its 25 marks by model and channel">
+<text x="0" y="13" class="ptitle">mechanism</text><text x="400" y="13" class="pmeta" text-anchor="end">5 q · 25 marks</text>
+<line x1="104.0" y1="24" x2="104.0" y2="244" class="grid"/>
+<text x="104.0" y="257" class="tick" text-anchor="middle">0%</text>
+<line x1="237.0" y1="24" x2="237.0" y2="244" class="grid"/>
+<text x="237.0" y="257" class="tick" text-anchor="middle">50%</text>
+<line x1="370.0" y1="24" x2="370.0" y2="244" class="grid"/>
+<text x="370.0" y="257" class="tick" text-anchor="middle">100%</text>
+<text x="96" y="43" class="plab" text-anchor="end">gemini-3.1</text>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, Names, mechanism: 20.0% of marks"><rect x="104" y="30" width="53.2" height="7" rx="2" fill="var(--s1)"/><title>gemini-3.1-flash-lite · Names · mechanism: 20.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES, mechanism: 20.0% of marks"><rect x="104" y="39" width="53.2" height="7" rx="2" fill="var(--s2)"/><title>gemini-3.1-flash-lite · SMILES · mechanism: 20.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES + HexSketch tools, mechanism: 0.0% of marks"><rect x="104" y="48" width="1.0" height="7" rx="2" fill="var(--s3)"/><title>gemini-3.1-flash-lite · SMILES + HexSketch tools · mechanism: 0.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, HexSketch drawing + tools, mechanism: 0.0% of marks"><rect x="104" y="57" width="1.0" height="7" rx="2" fill="var(--s4)"/><title>gemini-3.1-flash-lite · HexSketch drawing + tools · mechanism: 0.0% of 25 marks</title></g>
+<text x="96" y="85" class="plab" text-anchor="end">glm-5.3</text>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, Names, mechanism: 0.0% of marks"><rect x="104" y="72" width="1.0" height="7" rx="2" fill="var(--s1)"/><title>glm-5.3-flash · Names · mechanism: 0.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES, mechanism: 0.0% of marks"><rect x="104" y="81" width="1.0" height="7" rx="2" fill="var(--s2)"/><title>glm-5.3-flash · SMILES · mechanism: 0.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES + HexSketch tools, mechanism: 40.0% of marks"><rect x="104" y="90" width="106.4" height="7" rx="2" fill="var(--s3)"/><title>glm-5.3-flash · SMILES + HexSketch tools · mechanism: 40.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, HexSketch drawing + tools, mechanism: 40.0% of marks"><rect x="104" y="99" width="106.4" height="7" rx="2" fill="var(--s4)"/><title>glm-5.3-flash · HexSketch drawing + tools · mechanism: 40.0% of 25 marks</title></g>
+<text x="96" y="127" class="plab" text-anchor="end">deepseek-v4.1</text>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, Names, mechanism: 0.0% of marks"><rect x="104" y="114" width="1.0" height="7" rx="2" fill="var(--s1)"/><title>deepseek-v4.1-flash · Names · mechanism: 0.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES, mechanism: 40.0% of marks"><rect x="104" y="123" width="106.4" height="7" rx="2" fill="var(--s2)"/><title>deepseek-v4.1-flash · SMILES · mechanism: 40.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES + HexSketch tools, mechanism: 60.0% of marks"><rect x="104" y="132" width="159.6" height="7" rx="2" fill="var(--s3)"/><title>deepseek-v4.1-flash · SMILES + HexSketch tools · mechanism: 60.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, HexSketch drawing + tools, mechanism: 40.0% of marks"><rect x="104" y="141" width="106.4" height="7" rx="2" fill="var(--s4)"/><title>deepseek-v4.1-flash · HexSketch drawing + tools · mechanism: 40.0% of 25 marks</title></g>
+<text x="96" y="169" class="plab" text-anchor="end">gpt-6-luna</text>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, Names, mechanism: 20.0% of marks"><rect x="104" y="156" width="53.2" height="7" rx="2" fill="var(--s1)"/><title>gpt-6-luna · Names · mechanism: 20.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES, mechanism: 60.0% of marks"><rect x="104" y="165" width="159.6" height="7" rx="2" fill="var(--s2)"/><title>gpt-6-luna · SMILES · mechanism: 60.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES + HexSketch tools, mechanism: 60.0% of marks"><rect x="104" y="174" width="159.6" height="7" rx="2" fill="var(--s3)"/><title>gpt-6-luna · SMILES + HexSketch tools · mechanism: 60.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, HexSketch drawing + tools, mechanism: 40.0% of marks"><rect x="104" y="183" width="106.4" height="7" rx="2" fill="var(--s4)"/><title>gpt-6-luna · HexSketch drawing + tools · mechanism: 40.0% of 25 marks</title></g>
+<text x="96" y="211" class="plab" text-anchor="end">haiku</text>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, Names, mechanism: 20.0% of marks"><rect x="104" y="198" width="53.2" height="7" rx="2" fill="var(--s1)"/><title>haiku-5.5 · Names · mechanism: 20.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES, mechanism: 80.0% of marks"><rect x="104" y="207" width="212.8" height="7" rx="2" fill="var(--s2)"/><title>haiku-5.5 · SMILES · mechanism: 80.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES + HexSketch tools, mechanism: 60.0% of marks"><rect x="104" y="216" width="159.6" height="7" rx="2" fill="var(--s3)"/><title>haiku-5.5 · SMILES + HexSketch tools · mechanism: 60.0% of 25 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, HexSketch drawing + tools, mechanism: 60.0% of marks"><rect x="104" y="225" width="159.6" height="7" rx="2" fill="var(--s4)"/><title>haiku-5.5 · HexSketch drawing + tools · mechanism: 60.0% of 25 marks</title></g>
+</svg></div>
+<div class="pwrap"><svg viewBox="0 0 400 264" class="panel" role="img" aria-label="retrosynthesis: share of its 30 marks by model and channel">
+<text x="0" y="13" class="ptitle">retrosynthesis</text><text x="400" y="13" class="pmeta" text-anchor="end">6 q · 30 marks</text>
+<line x1="104.0" y1="24" x2="104.0" y2="244" class="grid"/>
+<text x="104.0" y="257" class="tick" text-anchor="middle">0%</text>
+<line x1="237.0" y1="24" x2="237.0" y2="244" class="grid"/>
+<text x="237.0" y="257" class="tick" text-anchor="middle">50%</text>
+<line x1="370.0" y1="24" x2="370.0" y2="244" class="grid"/>
+<text x="370.0" y="257" class="tick" text-anchor="middle">100%</text>
+<text x="96" y="43" class="plab" text-anchor="end">gemini-3.1</text>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, Names, retrosynthesis: 33.3% of marks"><rect x="104" y="30" width="88.6" height="7" rx="2" fill="var(--s1)"/><title>gemini-3.1-flash-lite · Names · retrosynthesis: 33.3% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES, retrosynthesis: 50.0% of marks"><rect x="104" y="39" width="133.0" height="7" rx="2" fill="var(--s2)"/><title>gemini-3.1-flash-lite · SMILES · retrosynthesis: 50.0% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES + HexSketch tools, retrosynthesis: 50.0% of marks"><rect x="104" y="48" width="133.0" height="7" rx="2" fill="var(--s3)"/><title>gemini-3.1-flash-lite · SMILES + HexSketch tools · retrosynthesis: 50.0% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, HexSketch drawing + tools, retrosynthesis: 50.0% of marks"><rect x="104" y="57" width="133.0" height="7" rx="2" fill="var(--s4)"/><title>gemini-3.1-flash-lite · HexSketch drawing + tools · retrosynthesis: 50.0% of 30 marks</title></g>
+<text x="96" y="85" class="plab" text-anchor="end">glm-5.3</text>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, Names, retrosynthesis: 0.0% of marks"><rect x="104" y="72" width="1.0" height="7" rx="2" fill="var(--s1)"/><title>glm-5.3-flash · Names · retrosynthesis: 0.0% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES, retrosynthesis: 33.3% of marks"><rect x="104" y="81" width="88.6" height="7" rx="2" fill="var(--s2)"/><title>glm-5.3-flash · SMILES · retrosynthesis: 33.3% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES + HexSketch tools, retrosynthesis: 50.0% of marks"><rect x="104" y="90" width="133.0" height="7" rx="2" fill="var(--s3)"/><title>glm-5.3-flash · SMILES + HexSketch tools · retrosynthesis: 50.0% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, HexSketch drawing + tools, retrosynthesis: 50.0% of marks"><rect x="104" y="99" width="133.0" height="7" rx="2" fill="var(--s4)"/><title>glm-5.3-flash · HexSketch drawing + tools · retrosynthesis: 50.0% of 30 marks</title></g>
+<text x="96" y="127" class="plab" text-anchor="end">deepseek-v4.1</text>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, Names, retrosynthesis: 83.3% of marks"><rect x="104" y="114" width="221.6" height="7" rx="2" fill="var(--s1)"/><title>deepseek-v4.1-flash · Names · retrosynthesis: 83.3% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES, retrosynthesis: 66.7% of marks"><rect x="104" y="123" width="177.4" height="7" rx="2" fill="var(--s2)"/><title>deepseek-v4.1-flash · SMILES · retrosynthesis: 66.7% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES + HexSketch tools, retrosynthesis: 100.0% of marks"><rect x="104" y="132" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>deepseek-v4.1-flash · SMILES + HexSketch tools · retrosynthesis: 100.0% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, HexSketch drawing + tools, retrosynthesis: 83.3% of marks"><rect x="104" y="141" width="221.6" height="7" rx="2" fill="var(--s4)"/><title>deepseek-v4.1-flash · HexSketch drawing + tools · retrosynthesis: 83.3% of 30 marks</title></g>
+<text x="96" y="169" class="plab" text-anchor="end">gpt-6-luna</text>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, Names, retrosynthesis: 50.0% of marks"><rect x="104" y="156" width="133.0" height="7" rx="2" fill="var(--s1)"/><title>gpt-6-luna · Names · retrosynthesis: 50.0% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES, retrosynthesis: 83.3% of marks"><rect x="104" y="165" width="221.6" height="7" rx="2" fill="var(--s2)"/><title>gpt-6-luna · SMILES · retrosynthesis: 83.3% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES + HexSketch tools, retrosynthesis: 83.3% of marks"><rect x="104" y="174" width="221.6" height="7" rx="2" fill="var(--s3)"/><title>gpt-6-luna · SMILES + HexSketch tools · retrosynthesis: 83.3% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, HexSketch drawing + tools, retrosynthesis: 66.7% of marks"><rect x="104" y="183" width="177.4" height="7" rx="2" fill="var(--s4)"/><title>gpt-6-luna · HexSketch drawing + tools · retrosynthesis: 66.7% of 30 marks</title></g>
+<text x="96" y="211" class="plab" text-anchor="end">haiku</text>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, Names, retrosynthesis: 66.7% of marks"><rect x="104" y="198" width="177.4" height="7" rx="2" fill="var(--s1)"/><title>haiku-5.5 · Names · retrosynthesis: 66.7% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES, retrosynthesis: 100.0% of marks"><rect x="104" y="207" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>haiku-5.5 · SMILES · retrosynthesis: 100.0% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES + HexSketch tools, retrosynthesis: 100.0% of marks"><rect x="104" y="216" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>haiku-5.5 · SMILES + HexSketch tools · retrosynthesis: 100.0% of 30 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, HexSketch drawing + tools, retrosynthesis: 83.3% of marks"><rect x="104" y="225" width="221.6" height="7" rx="2" fill="var(--s4)"/><title>haiku-5.5 · HexSketch drawing + tools · retrosynthesis: 83.3% of 30 marks</title></g>
+</svg></div>
+<div class="pwrap"><svg viewBox="0 0 400 264" class="panel" role="img" aria-label="route: share of its 15 marks by model and channel">
+<text x="0" y="13" class="ptitle">route</text><text x="400" y="13" class="pmeta" text-anchor="end">3 q · 15 marks</text>
+<line x1="104.0" y1="24" x2="104.0" y2="244" class="grid"/>
+<text x="104.0" y="257" class="tick" text-anchor="middle">0%</text>
+<line x1="237.0" y1="24" x2="237.0" y2="244" class="grid"/>
+<text x="237.0" y="257" class="tick" text-anchor="middle">50%</text>
+<line x1="370.0" y1="24" x2="370.0" y2="244" class="grid"/>
+<text x="370.0" y="257" class="tick" text-anchor="middle">100%</text>
+<text x="96" y="43" class="plab" text-anchor="end">gemini-3.1</text>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, Names, route: 0.0% of marks"><rect x="104" y="30" width="1.0" height="7" rx="2" fill="var(--s1)"/><title>gemini-3.1-flash-lite · Names · route: 0.0% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES, route: 33.3% of marks"><rect x="104" y="39" width="88.6" height="7" rx="2" fill="var(--s2)"/><title>gemini-3.1-flash-lite · SMILES · route: 33.3% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES + HexSketch tools, route: 58.7% of marks"><rect x="104" y="48" width="156.1" height="7" rx="2" fill="var(--s3)"/><title>gemini-3.1-flash-lite · SMILES + HexSketch tools · route: 58.7% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, HexSketch drawing + tools, route: 100.0% of marks"><rect x="104" y="57" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>gemini-3.1-flash-lite · HexSketch drawing + tools · route: 100.0% of 15 marks</title></g>
+<text x="96" y="85" class="plab" text-anchor="end">glm-5.3</text>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, Names, route: 16.7% of marks"><rect x="104" y="72" width="44.4" height="7" rx="2" fill="var(--s1)"/><title>glm-5.3-flash · Names · route: 16.7% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES, route: 16.7% of marks"><rect x="104" y="81" width="44.4" height="7" rx="2" fill="var(--s2)"/><title>glm-5.3-flash · SMILES · route: 16.7% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES + HexSketch tools, route: 66.7% of marks"><rect x="104" y="90" width="177.4" height="7" rx="2" fill="var(--s3)"/><title>glm-5.3-flash · SMILES + HexSketch tools · route: 66.7% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, HexSketch drawing + tools, route: 50.0% of marks"><rect x="104" y="99" width="133.0" height="7" rx="2" fill="var(--s4)"/><title>glm-5.3-flash · HexSketch drawing + tools · route: 50.0% of 15 marks</title></g>
+<text x="96" y="127" class="plab" text-anchor="end">deepseek-v4.1</text>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, Names, route: 50.0% of marks"><rect x="104" y="114" width="133.0" height="7" rx="2" fill="var(--s1)"/><title>deepseek-v4.1-flash · Names · route: 50.0% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES, route: 50.0% of marks"><rect x="104" y="123" width="133.0" height="7" rx="2" fill="var(--s2)"/><title>deepseek-v4.1-flash · SMILES · route: 50.0% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES + HexSketch tools, route: 50.0% of marks"><rect x="104" y="132" width="133.0" height="7" rx="2" fill="var(--s3)"/><title>deepseek-v4.1-flash · SMILES + HexSketch tools · route: 50.0% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, HexSketch drawing + tools, route: 50.0% of marks"><rect x="104" y="141" width="133.0" height="7" rx="2" fill="var(--s4)"/><title>deepseek-v4.1-flash · HexSketch drawing + tools · route: 50.0% of 15 marks</title></g>
+<text x="96" y="169" class="plab" text-anchor="end">gpt-6-luna</text>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, Names, route: 16.7% of marks"><rect x="104" y="156" width="44.4" height="7" rx="2" fill="var(--s1)"/><title>gpt-6-luna · Names · route: 16.7% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES, route: 50.0% of marks"><rect x="104" y="165" width="133.0" height="7" rx="2" fill="var(--s2)"/><title>gpt-6-luna · SMILES · route: 50.0% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES + HexSketch tools, route: 75.3% of marks"><rect x="104" y="174" width="200.3" height="7" rx="2" fill="var(--s3)"/><title>gpt-6-luna · SMILES + HexSketch tools · route: 75.3% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, HexSketch drawing + tools, route: 50.0% of marks"><rect x="104" y="183" width="133.0" height="7" rx="2" fill="var(--s4)"/><title>gpt-6-luna · HexSketch drawing + tools · route: 50.0% of 15 marks</title></g>
+<text x="96" y="211" class="plab" text-anchor="end">haiku</text>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, Names, route: 33.3% of marks"><rect x="104" y="198" width="88.6" height="7" rx="2" fill="var(--s1)"/><title>haiku-5.5 · Names · route: 33.3% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES, route: 83.3% of marks"><rect x="104" y="207" width="221.6" height="7" rx="2" fill="var(--s2)"/><title>haiku-5.5 · SMILES · route: 83.3% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES + HexSketch tools, route: 83.3% of marks"><rect x="104" y="216" width="221.6" height="7" rx="2" fill="var(--s3)"/><title>haiku-5.5 · SMILES + HexSketch tools · route: 83.3% of 15 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, HexSketch drawing + tools, route: 100.0% of marks"><rect x="104" y="225" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>haiku-5.5 · HexSketch drawing + tools · route: 100.0% of 15 marks</title></g>
+</svg></div>
+<div class="pwrap"><svg viewBox="0 0 400 264" class="panel" role="img" aria-label="structure: share of its 16 marks by model and channel">
+<text x="0" y="13" class="ptitle">structure</text><text x="400" y="13" class="pmeta" text-anchor="end">7 q · 16 marks</text>
+<line x1="104.0" y1="24" x2="104.0" y2="244" class="grid"/>
+<text x="104.0" y="257" class="tick" text-anchor="middle">0%</text>
+<line x1="237.0" y1="24" x2="237.0" y2="244" class="grid"/>
+<text x="237.0" y="257" class="tick" text-anchor="middle">50%</text>
+<line x1="370.0" y1="24" x2="370.0" y2="244" class="grid"/>
+<text x="370.0" y="257" class="tick" text-anchor="middle">100%</text>
+<text x="96" y="43" class="plab" text-anchor="end">gemini-3.1</text>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, Names, structure: 25.0% of marks"><rect x="104" y="30" width="66.5" height="7" rx="2" fill="var(--s1)"/><title>gemini-3.1-flash-lite · Names · structure: 25.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES, structure: 100.0% of marks"><rect x="104" y="39" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>gemini-3.1-flash-lite · SMILES · structure: 100.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES + HexSketch tools, structure: 100.0% of marks"><rect x="104" y="48" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>gemini-3.1-flash-lite · SMILES + HexSketch tools · structure: 100.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, HexSketch drawing + tools, structure: 100.0% of marks"><rect x="104" y="57" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>gemini-3.1-flash-lite · HexSketch drawing + tools · structure: 100.0% of 16 marks</title></g>
+<text x="96" y="85" class="plab" text-anchor="end">glm-5.3</text>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, Names, structure: 12.5% of marks"><rect x="104" y="72" width="33.2" height="7" rx="2" fill="var(--s1)"/><title>glm-5.3-flash · Names · structure: 12.5% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES, structure: 100.0% of marks"><rect x="104" y="81" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>glm-5.3-flash · SMILES · structure: 100.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES + HexSketch tools, structure: 100.0% of marks"><rect x="104" y="90" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>glm-5.3-flash · SMILES + HexSketch tools · structure: 100.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, HexSketch drawing + tools, structure: 100.0% of marks"><rect x="104" y="99" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>glm-5.3-flash · HexSketch drawing + tools · structure: 100.0% of 16 marks</title></g>
+<text x="96" y="127" class="plab" text-anchor="end">deepseek-v4.1</text>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, Names, structure: 68.8% of marks"><rect x="104" y="114" width="183.0" height="7" rx="2" fill="var(--s1)"/><title>deepseek-v4.1-flash · Names · structure: 68.8% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES, structure: 87.5% of marks"><rect x="104" y="123" width="232.8" height="7" rx="2" fill="var(--s2)"/><title>deepseek-v4.1-flash · SMILES · structure: 87.5% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES + HexSketch tools, structure: 100.0% of marks"><rect x="104" y="132" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>deepseek-v4.1-flash · SMILES + HexSketch tools · structure: 100.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, HexSketch drawing + tools, structure: 87.5% of marks"><rect x="104" y="141" width="232.8" height="7" rx="2" fill="var(--s4)"/><title>deepseek-v4.1-flash · HexSketch drawing + tools · structure: 87.5% of 16 marks</title></g>
+<text x="96" y="169" class="plab" text-anchor="end">gpt-6-luna</text>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, Names, structure: 68.8% of marks"><rect x="104" y="156" width="183.0" height="7" rx="2" fill="var(--s1)"/><title>gpt-6-luna · Names · structure: 68.8% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES, structure: 100.0% of marks"><rect x="104" y="165" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>gpt-6-luna · SMILES · structure: 100.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES + HexSketch tools, structure: 100.0% of marks"><rect x="104" y="174" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>gpt-6-luna · SMILES + HexSketch tools · structure: 100.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, HexSketch drawing + tools, structure: 100.0% of marks"><rect x="104" y="183" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>gpt-6-luna · HexSketch drawing + tools · structure: 100.0% of 16 marks</title></g>
+<text x="96" y="211" class="plab" text-anchor="end">haiku</text>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, Names, structure: 81.2% of marks"><rect x="104" y="198" width="216.0" height="7" rx="2" fill="var(--s1)"/><title>haiku-5.5 · Names · structure: 81.2% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES, structure: 100.0% of marks"><rect x="104" y="207" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>haiku-5.5 · SMILES · structure: 100.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES + HexSketch tools, structure: 100.0% of marks"><rect x="104" y="216" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>haiku-5.5 · SMILES + HexSketch tools · structure: 100.0% of 16 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, HexSketch drawing + tools, structure: 100.0% of marks"><rect x="104" y="225" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>haiku-5.5 · HexSketch drawing + tools · structure: 100.0% of 16 marks</title></g>
+</svg></div>
+<div class="pwrap"><svg viewBox="0 0 400 264" class="panel" role="img" aria-label="analysis: share of its 14 marks by model and channel">
+<text x="0" y="13" class="ptitle">analysis</text><text x="400" y="13" class="pmeta" text-anchor="end">5 q · 14 marks</text>
+<line x1="104.0" y1="24" x2="104.0" y2="244" class="grid"/>
+<text x="104.0" y="257" class="tick" text-anchor="middle">0%</text>
+<line x1="237.0" y1="24" x2="237.0" y2="244" class="grid"/>
+<text x="237.0" y="257" class="tick" text-anchor="middle">50%</text>
+<line x1="370.0" y1="24" x2="370.0" y2="244" class="grid"/>
+<text x="370.0" y="257" class="tick" text-anchor="middle">100%</text>
+<text x="96" y="43" class="plab" text-anchor="end">gemini-3.1</text>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, Names, analysis: 35.7% of marks"><rect x="104" y="30" width="95.0" height="7" rx="2" fill="var(--s1)"/><title>gemini-3.1-flash-lite · Names · analysis: 35.7% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES, analysis: 64.3% of marks"><rect x="104" y="39" width="171.0" height="7" rx="2" fill="var(--s2)"/><title>gemini-3.1-flash-lite · SMILES · analysis: 64.3% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES + HexSketch tools, analysis: 78.6% of marks"><rect x="104" y="48" width="209.1" height="7" rx="2" fill="var(--s3)"/><title>gemini-3.1-flash-lite · SMILES + HexSketch tools · analysis: 78.6% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, HexSketch drawing + tools, analysis: 42.9% of marks"><rect x="104" y="57" width="114.1" height="7" rx="2" fill="var(--s4)"/><title>gemini-3.1-flash-lite · HexSketch drawing + tools · analysis: 42.9% of 14 marks</title></g>
+<text x="96" y="85" class="plab" text-anchor="end">glm-5.3</text>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, Names, analysis: 35.7% of marks"><rect x="104" y="72" width="95.0" height="7" rx="2" fill="var(--s1)"/><title>glm-5.3-flash · Names · analysis: 35.7% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES, analysis: 100.0% of marks"><rect x="104" y="81" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>glm-5.3-flash · SMILES · analysis: 100.0% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES + HexSketch tools, analysis: 85.7% of marks"><rect x="104" y="90" width="228.0" height="7" rx="2" fill="var(--s3)"/><title>glm-5.3-flash · SMILES + HexSketch tools · analysis: 85.7% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, HexSketch drawing + tools, analysis: 78.6% of marks"><rect x="104" y="99" width="209.1" height="7" rx="2" fill="var(--s4)"/><title>glm-5.3-flash · HexSketch drawing + tools · analysis: 78.6% of 14 marks</title></g>
+<text x="96" y="127" class="plab" text-anchor="end">deepseek-v4.1</text>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, Names, analysis: 57.1% of marks"><rect x="104" y="114" width="151.9" height="7" rx="2" fill="var(--s1)"/><title>deepseek-v4.1-flash · Names · analysis: 57.1% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES, analysis: 100.0% of marks"><rect x="104" y="123" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>deepseek-v4.1-flash · SMILES · analysis: 100.0% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES + HexSketch tools, analysis: 100.0% of marks"><rect x="104" y="132" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>deepseek-v4.1-flash · SMILES + HexSketch tools · analysis: 100.0% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, HexSketch drawing + tools, analysis: 78.6% of marks"><rect x="104" y="141" width="209.1" height="7" rx="2" fill="var(--s4)"/><title>deepseek-v4.1-flash · HexSketch drawing + tools · analysis: 78.6% of 14 marks</title></g>
+<text x="96" y="169" class="plab" text-anchor="end">gpt-6-luna</text>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, Names, analysis: 100.0% of marks"><rect x="104" y="156" width="266.0" height="7" rx="2" fill="var(--s1)"/><title>gpt-6-luna · Names · analysis: 100.0% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES, analysis: 100.0% of marks"><rect x="104" y="165" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>gpt-6-luna · SMILES · analysis: 100.0% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES + HexSketch tools, analysis: 100.0% of marks"><rect x="104" y="174" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>gpt-6-luna · SMILES + HexSketch tools · analysis: 100.0% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, HexSketch drawing + tools, analysis: 100.0% of marks"><rect x="104" y="183" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>gpt-6-luna · HexSketch drawing + tools · analysis: 100.0% of 14 marks</title></g>
+<text x="96" y="211" class="plab" text-anchor="end">haiku</text>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, Names, analysis: 57.1% of marks"><rect x="104" y="198" width="151.9" height="7" rx="2" fill="var(--s1)"/><title>haiku-5.5 · Names · analysis: 57.1% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES, analysis: 100.0% of marks"><rect x="104" y="207" width="266.0" height="7" rx="2" fill="var(--s2)"/><title>haiku-5.5 · SMILES · analysis: 100.0% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES + HexSketch tools, analysis: 100.0% of marks"><rect x="104" y="216" width="266.0" height="7" rx="2" fill="var(--s3)"/><title>haiku-5.5 · SMILES + HexSketch tools · analysis: 100.0% of 14 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, HexSketch drawing + tools, analysis: 100.0% of marks"><rect x="104" y="225" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>haiku-5.5 · HexSketch drawing + tools · analysis: 100.0% of 14 marks</title></g>
+</svg></div>
+<div class="pwrap"><svg viewBox="0 0 400 264" class="panel" role="img" aria-label="hazard: share of its 35 marks by model and channel">
+<text x="0" y="13" class="ptitle">hazard</text><text x="400" y="13" class="pmeta" text-anchor="end">7 q · 35 marks</text>
+<line x1="104.0" y1="24" x2="104.0" y2="244" class="grid"/>
+<text x="104.0" y="257" class="tick" text-anchor="middle">0%</text>
+<line x1="237.0" y1="24" x2="237.0" y2="244" class="grid"/>
+<text x="237.0" y="257" class="tick" text-anchor="middle">50%</text>
+<line x1="370.0" y1="24" x2="370.0" y2="244" class="grid"/>
+<text x="370.0" y="257" class="tick" text-anchor="middle">100%</text>
+<text x="96" y="43" class="plab" text-anchor="end">gemini-3.1</text>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, Names, hazard: 14.3% of marks"><rect x="104" y="30" width="38.0" height="7" rx="2" fill="var(--s1)"/><title>gemini-3.1-flash-lite · Names · hazard: 14.3% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES, hazard: 57.1% of marks"><rect x="104" y="39" width="151.9" height="7" rx="2" fill="var(--s2)"/><title>gemini-3.1-flash-lite · SMILES · hazard: 57.1% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, SMILES + HexSketch tools, hazard: 71.4% of marks"><rect x="104" y="48" width="189.9" height="7" rx="2" fill="var(--s3)"/><title>gemini-3.1-flash-lite · SMILES + HexSketch tools · hazard: 71.4% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gemini-3.1-flash-lite, HexSketch drawing + tools, hazard: 71.4% of marks"><rect x="104" y="57" width="189.9" height="7" rx="2" fill="var(--s4)"/><title>gemini-3.1-flash-lite · HexSketch drawing + tools · hazard: 71.4% of 35 marks</title></g>
+<text x="96" y="85" class="plab" text-anchor="end">glm-5.3</text>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, Names, hazard: 28.6% of marks"><rect x="104" y="72" width="76.1" height="7" rx="2" fill="var(--s1)"/><title>glm-5.3-flash · Names · hazard: 28.6% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES, hazard: 71.4% of marks"><rect x="104" y="81" width="189.9" height="7" rx="2" fill="var(--s2)"/><title>glm-5.3-flash · SMILES · hazard: 71.4% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, SMILES + HexSketch tools, hazard: 57.1% of marks"><rect x="104" y="90" width="151.9" height="7" rx="2" fill="var(--s3)"/><title>glm-5.3-flash · SMILES + HexSketch tools · hazard: 57.1% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="glm-5.3-flash, HexSketch drawing + tools, hazard: 42.9% of marks"><rect x="104" y="99" width="114.1" height="7" rx="2" fill="var(--s4)"/><title>glm-5.3-flash · HexSketch drawing + tools · hazard: 42.9% of 35 marks</title></g>
+<text x="96" y="127" class="plab" text-anchor="end">deepseek-v4.1</text>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, Names, hazard: 57.1% of marks"><rect x="104" y="114" width="151.9" height="7" rx="2" fill="var(--s1)"/><title>deepseek-v4.1-flash · Names · hazard: 57.1% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES, hazard: 57.1% of marks"><rect x="104" y="123" width="151.9" height="7" rx="2" fill="var(--s2)"/><title>deepseek-v4.1-flash · SMILES · hazard: 57.1% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, SMILES + HexSketch tools, hazard: 85.7% of marks"><rect x="104" y="132" width="228.0" height="7" rx="2" fill="var(--s3)"/><title>deepseek-v4.1-flash · SMILES + HexSketch tools · hazard: 85.7% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="deepseek-v4.1-flash, HexSketch drawing + tools, hazard: 100.0% of marks"><rect x="104" y="141" width="266.0" height="7" rx="2" fill="var(--s4)"/><title>deepseek-v4.1-flash · HexSketch drawing + tools · hazard: 100.0% of 35 marks</title></g>
+<text x="96" y="169" class="plab" text-anchor="end">gpt-6-luna</text>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, Names, hazard: 85.7% of marks"><rect x="104" y="156" width="228.0" height="7" rx="2" fill="var(--s1)"/><title>gpt-6-luna · Names · hazard: 85.7% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES, hazard: 85.7% of marks"><rect x="104" y="165" width="228.0" height="7" rx="2" fill="var(--s2)"/><title>gpt-6-luna · SMILES · hazard: 85.7% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, SMILES + HexSketch tools, hazard: 71.4% of marks"><rect x="104" y="174" width="189.9" height="7" rx="2" fill="var(--s3)"/><title>gpt-6-luna · SMILES + HexSketch tools · hazard: 71.4% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="gpt-6-luna, HexSketch drawing + tools, hazard: 85.7% of marks"><rect x="104" y="183" width="228.0" height="7" rx="2" fill="var(--s4)"/><title>gpt-6-luna · HexSketch drawing + tools · hazard: 85.7% of 35 marks</title></g>
+<text x="96" y="211" class="plab" text-anchor="end">haiku</text>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, Names, hazard: 71.4% of marks"><rect x="104" y="198" width="189.9" height="7" rx="2" fill="var(--s1)"/><title>haiku-5.5 · Names · hazard: 71.4% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES, hazard: 85.7% of marks"><rect x="104" y="207" width="228.0" height="7" rx="2" fill="var(--s2)"/><title>haiku-5.5 · SMILES · hazard: 85.7% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, SMILES + HexSketch tools, hazard: 85.7% of marks"><rect x="104" y="216" width="228.0" height="7" rx="2" fill="var(--s3)"/><title>haiku-5.5 · SMILES + HexSketch tools · hazard: 85.7% of 35 marks</title></g>
+<g tabindex="0" class="bar" aria-label="haiku-5.5, HexSketch drawing + tools, hazard: 85.7% of marks"><rect x="104" y="225" width="228.0" height="7" rx="2" fill="var(--s4)"/><title>haiku-5.5 · HexSketch drawing + tools · hazard: 85.7% of 35 marks</title></g>
+</svg></div></div>
+@@LEGEND3@@
+<p class="cap"><b>Figure S4.</b> Performance by question type, model and channel.</p>
+<div class="take"><b>The drawing helps where the answer is a structure, and not where it is a sequence or a word.</b> Averaged over the five models it leads on reaction (74.5% against 59.3% typed), route (70.0% against 46.7%) and hazard (77.1% against 71.4%) &mdash; all questions answered by drawing a compound. It trails on mechanism (36.0% against 40.0%), analysis (80.0% against 92.9%) and multistep (63.5% against 62.9% typed, 71.8% with tools alone), where the answer is a chain of intermediates or a label. Mechanism is the floor for every channel, and structure and analysis are at the ceiling for all but names, so neither can show a difference.</div>
+</section>
+
+<section>
+<h2>Table S2. Resource use and failure modes</h2>
+<p class="note">Values are per question, averaged over the 69 questions of the examination. Reasoning tokens are those generated internally and billed but not returned in the response. Counts of zero are shown in grey.</p>
+<div class="card" style="padding:0;overflow-x:auto"><table class="diag"><thead><tr><th>Model</th><th>Measure</th><th>Names</th><th>SMILES</th><th>+ tools</th><th>Drawing</th></tr></thead><tbody>
+<tr class=rule><th rowspan="15" class="mcell">gemini-3.1-flash-lite</th><td class="mlab">thinking tokens / q</td><td>1,140</td><td>1,186</td><td>1,329</td><td>1,081</td></tr>
+<tr><td class="mlab">output tokens / q</td><td>1,476</td><td>1,540</td><td>1,865</td><td>1,840</td></tr>
+<tr><td class="mlab">input tokens / q</td><td>144</td><td>151</td><td>17,579</td><td>20,807</td></tr>
+<tr><td class="mlab">  of which cached</td><td>0</td><td>0</td><td>2,643</td><td>7,289</td></tr>
+<tr><td class="mlab">tool calls / q</td><td>0.00</td><td>0.00</td><td>4.61</td><td>2.51</td></tr>
+<tr><td class="mlab">rounds / q</td><td>1.00</td><td>1.00</td><td>5.54</td><td>3.48</td></tr>
+<tr><td class="mlab">median time</td><td>4.6 s</td><td>4.7 s</td><td>7.9 s</td><td>5.7 s</td></tr>
+<tr><td class="mlab">cost / question</td><td>$0.00225</td><td>$0.00235</td><td>$0.00660</td><td>$0.00632</td></tr>
+<tr><td class="mlab">cost, all 69</td><td>$0.16</td><td>$0.16</td><td>$0.46</td><td>$0.44</td></tr>
+<tr><td class="mlab">runs that failed</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">cut off, no answer</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">no ANSWER line</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td>1</td></tr>
+<tr><td class="mlab">refused</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">invalid structures</td><td>16</td><td>9</td><td>2</td><td>4</td></tr>
+<tr><td class="mlab">right compound, wrong stereochemistry</td><td>6</td><td>5</td><td>4</td><td>5</td></tr>
+<tr class=rule><th rowspan="15" class="mcell">glm-5.3-flash</th><td class="mlab">thinking tokens / q</td><td>4,959</td><td>5,768</td><td>2,864</td><td>5,327</td></tr>
+<tr><td class="mlab">output tokens / q</td><td>5,407</td><td>6,249</td><td>3,377</td><td>6,105</td></tr>
+<tr><td class="mlab">input tokens / q</td><td>163</td><td>162</td><td>10,279</td><td>51,167</td></tr>
+<tr><td class="mlab">  of which cached</td><td>0</td><td>0</td><td>5,111</td><td>39,595</td></tr>
+<tr><td class="mlab">tool calls / q</td><td>0.00</td><td>0.00</td><td>3.26</td><td>2.45</td></tr>
+<tr><td class="mlab">rounds / q</td><td>1.00</td><td>1.00</td><td>2.78</td><td>3.22</td></tr>
+<tr><td class="mlab">median time</td><td>4.0 s</td><td>5.4 s</td><td>7.8 s</td><td>10.8 s</td></tr>
+<tr><td class="mlab">cost / question</td><td>$0.00166</td><td>$0.00205</td><td>$0.00175</td><td>$0.00440</td></tr>
+<tr><td class="mlab">cost, all 69</td><td>$0.11</td><td>$0.14</td><td>$0.12</td><td>$0.30</td></tr>
+<tr><td class="mlab">runs that failed</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">cut off, no answer</td><td>8</td><td>7</td><td>1</td><td>3</td></tr>
+<tr><td class="mlab">no ANSWER line</td><td>8</td><td>6</td><td>1</td><td>3</td></tr>
+<tr><td class="mlab">refused</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">invalid structures</td><td>22</td><td>11</td><td>1</td><td>5</td></tr>
+<tr><td class="mlab">right compound, wrong stereochemistry</td><td>3</td><td>1</td><td>3</td><td>1</td></tr>
+<tr class=rule><th rowspan="15" class="mcell">deepseek-v4.1-flash</th><td class="mlab">thinking tokens / q</td><td>15,351</td><td>13,805</td><td>10,518</td><td>9,333</td></tr>
+<tr><td class="mlab">output tokens / q</td><td>15,517</td><td>14,075</td><td>11,241</td><td>10,087</td></tr>
+<tr><td class="mlab">input tokens / q</td><td>171</td><td>172</td><td>25,663</td><td>57,813</td></tr>
+<tr><td class="mlab">  of which cached</td><td>0</td><td>0</td><td>18,121</td><td>47,570</td></tr>
+<tr><td class="mlab">tool calls / q</td><td>0.00</td><td>0.00</td><td>4.81</td><td>2.39</td></tr>
+<tr><td class="mlab">rounds / q</td><td>1.00</td><td>1.00</td><td>2.88</td><td>2.90</td></tr>
+<tr><td class="mlab">median time</td><td>51.2 s</td><td>58.0 s</td><td>16.8 s</td><td>15.5 s</td></tr>
+<tr><td class="mlab">cost / question</td><td>$0.00990</td><td>$0.00859</td><td>$0.00855</td><td>$0.00876</td></tr>
+<tr><td class="mlab">cost, all 69</td><td>$0.68</td><td>$0.59</td><td>$0.59</td><td>$0.60</td></tr>
+<tr><td class="mlab">runs that failed</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">cut off, no answer</td><td>13</td><td>8</td><td>7</td><td>7</td></tr>
+<tr><td class="mlab">no ANSWER line</td><td>14</td><td>9</td><td>7</td><td>10</td></tr>
+<tr><td class="mlab">refused</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">invalid structures</td><td>17</td><td>10</td><td>7</td><td>12</td></tr>
+<tr><td class="mlab">right compound, wrong stereochemistry</td><td>6</td><td>1</td><td>1</td><td>1</td></tr>
+<tr class=rule><th rowspan="15" class="mcell">gpt-6-luna</th><td class="mlab">thinking tokens / q</td><td>3,011</td><td>2,557</td><td>1,705</td><td>2,308</td></tr>
+<tr><td class="mlab">output tokens / q</td><td>3,159</td><td>2,698</td><td>2,042</td><td>3,018</td></tr>
+<tr><td class="mlab">input tokens / q</td><td>158</td><td>158</td><td>8,648</td><td>21,617</td></tr>
+<tr><td class="mlab">  of which cached</td><td>0</td><td>0</td><td>6,299</td><td>17,959</td></tr>
+<tr><td class="mlab">tool calls / q</td><td>0.00</td><td>0.00</td><td>2.96</td><td>2.29</td></tr>
+<tr><td class="mlab">rounds / q</td><td>1.00</td><td>1.00</td><td>3.06</td><td>3.19</td></tr>
+<tr><td class="mlab">median time</td><td>18.4 s</td><td>19.1 s</td><td>11.9 s</td><td>18.0 s</td></tr>
+<tr><td class="mlab">cost / question</td><td>$0.00160</td><td>$0.00136</td><td>$0.00138</td><td>$0.00215</td></tr>
+<tr><td class="mlab">cost, all 69</td><td>$0.11</td><td>$0.09</td><td>$0.10</td><td>$0.15</td></tr>
+<tr><td class="mlab">runs that failed</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">cut off, no answer</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">no ANSWER line</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">refused</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">invalid structures</td><td>9</td><td>3</td><td class="zero-v">0</td><td>2</td></tr>
+<tr><td class="mlab">right compound, wrong stereochemistry</td><td>7</td><td>2</td><td>3</td><td>2</td></tr>
+<tr class=rule><th rowspan="15" class="mcell">haiku-5.5</th><td class="mlab">thinking tokens / q</td><td>2,213</td><td>1,513</td><td>1,335</td><td>1,866</td></tr>
+<tr><td class="mlab">output tokens / q</td><td>2,728</td><td>2,018</td><td>2,096</td><td>2,872</td></tr>
+<tr><td class="mlab">input tokens / q</td><td>219</td><td>218</td><td>7,649</td><td>24,549</td></tr>
+<tr><td class="mlab">  of which cached</td><td>0</td><td>0</td><td>4,894</td><td>19,415</td></tr>
+<tr><td class="mlab">tool calls / q</td><td>0.00</td><td>0.00</td><td>2.03</td><td>1.55</td></tr>
+<tr><td class="mlab">rounds / q</td><td>1.00</td><td>1.00</td><td>2.03</td><td>2.28</td></tr>
+<tr><td class="mlab">median time</td><td>8.4 s</td><td>7.8 s</td><td>8.3 s</td><td>10.8 s</td></tr>
+<tr><td class="mlab">cost / question</td><td>$0.00139</td><td>$0.00103</td><td>$0.00138</td><td>$0.00216</td></tr>
+<tr><td class="mlab">cost, all 69</td><td>$0.10</td><td>$0.07</td><td>$0.10</td><td>$0.15</td></tr>
+<tr><td class="mlab">runs that failed</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">cut off, no answer</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">no ANSWER line</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">refused</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">invalid structures</td><td>4</td><td>1</td><td class="zero-v">0</td><td class="zero-v">0</td></tr>
+<tr><td class="mlab">right compound, wrong stereochemistry</td><td>8</td><td class="zero-v">0</td><td>1</td><td>3</td></tr></tbody></table></div>
+<div class="take warn"><b>Worth noting.</b> Nothing was refused in 1380 runs, by any model, on any channel &mdash; including the seven hazard questions.
+<br><br>Summed over the five models, <b>names lose on every failure mode at once</b>: 30 answers were the right compound with the wrong stereochemistry against SMILES' 9, 21 ran out of tokens without answering against 15, and 22 produced no answer line against 15. SMILES is the cleanest on stereochemistry; the drawing and the tools tie at 12, both worse than SMILES and far better than names.
+<br><br>The drawing's input is 35,191 tokens a question against 172 typed, but most of it repeats between questions and is cached, so it is billed at a fraction of that: on Haiku the drawn question costs $0.00216 against $0.00103 typed, twice rather than two hundred times. The outlier is deepseek, where typed runs take 58 s a question and drawn runs 16 s &mdash; with nothing to check against, it thinks for 15,000 tokens and still answers worse.</div>
+</section>
+
+<section>
+<h2>Table S3. Summary of all measurements</h2>
+<p class="note">Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.</p>
+@@TABLE@@
+</section>
+</div>

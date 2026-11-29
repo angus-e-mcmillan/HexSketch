@@ -1,0 +1,136 @@
+/**
+ * The answer book: every question, the key, and what each model answered on each channel.
+ *
+ * One section per question. The grid is a row per model and a cell per channel, holding the answer
+ * the first repeat gave, drawn, with the marks all three repeats earned beside it ("4 · 4 · 0"), so
+ * a cell shows both what the model said and whether it said it twice. Printed to PDF by Chromium.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { render } from '/home/user/HexSketch/packages/agent/src/index.ts';
+import { keySmiles, keyText } from '/home/user/HexSketch/tools/llm-bench/report.ts';
+
+const dir = '/home/user/HexSketch/tools/llm-bench/';
+const CONDS = ['name', 'smiles', 'smiles-tools', 'hexsketch'];
+const HEAD = { name: 'Names', smiles: 'SMILES', 'smiles-tools': 'SMILES + tools', hexsketch: 'HexSketch' };
+const RUNS = process.argv.slice(2);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+const svgCache = new Map();
+async function svg(input, max = 150) {
+  if (!input) return '<span class="none">—</span>';
+  const key = `${input}|${max}`;
+  if (svgCache.has(key)) return svgCache.get(key);
+  const p = (async () => {
+    try {
+      const s = String((await render(input, { padding: 6, abbreviate: true })).data);
+      const w = /width="([\d.]+)pt"/.exec(s)?.[1];
+      const cap = Math.min(max, w ? Math.round(Number(w) * 1.333) : max);
+      return s.replace(/^<svg([^>]*)>/, (m, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} style="width:${cap}px;max-width:100%;height:auto">`);
+    } catch { return '<span class="none">not a valid structure</span>'; }
+  })();
+  svgCache.set(key, p);
+  return p;
+}
+async function keyCell(k) {
+  const s = keySmiles(k);
+  if (!s) return `<b class="written">${esc(keyText(k))}</b>`;
+  if (k.kind === 'sequence') {
+    const st = await Promise.all(k.stages.map((x) => svg(x.join('.'), 120)));
+    return `<div class="seq">${st.join('<span class="ar">→</span>')}</div>`;
+  }
+  return svg(s, 300);
+}
+
+const questions = readFileSync(`${dir}questions-final.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+const models = [];
+for (const run of RUNS) {
+  const meta = JSON.parse(readFileSync(`${dir}results/${run}.json`, 'utf8'));
+  const by = new Map();
+  for (const l of readFileSync(`${dir}out/${run}/records.jsonl`, 'utf8').trim().split('\n')) {
+    const r = JSON.parse(l);
+    const k = `${r.id}|${r.condition}`;
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(r);
+  }
+  for (const v of by.values()) v.sort((a, b) => a.repeat - b.repeat);
+  models.push({ name: meta.model.split('/').pop(), by });
+}
+
+const parts = [];
+let n = 0;
+for (const q of questions) {
+  n++;
+  const rows = [];
+  for (const m of models) {
+    const cells = [];
+    for (const c of CONDS) {
+      const rs = m.by.get(`${q.id}|${c}`) ?? [];
+      const marks = rs.map((r) => (r.error ? '—' : (r.marks ?? 0))).join(' · ');
+      const first = rs.find((r) => !r.error && r.answer);
+      const full = rs.length && rs.every((r) => !r.error && (r.marks ?? 0) === q.marks);
+      const none = rs.length && rs.every((r) => !r.error && !(r.marks ?? 0));
+      // The stated answer in every column, including HexSketch's. Rendering the editor's contents
+      // there instead would put the whole scheme in the cell -- substrates, arrow and product -- at
+      // a size nothing can be read at, and would not be comparable with the three text columns.
+      const pic = first ? await svg(first.answer, 150) : '<span class="none">no response</span>';
+      cells.push(`<td class="${full ? 'full' : none ? 'none-mark' : ''}"><div class="pic">${pic}</div><div class="mk">${esc(marks)}</div></td>`);
+    }
+    rows.push(`<tr><th class="mn">${esc(m.name)}</th>${cells.join('')}</tr>`);
+  }
+  parts.push(`<section class="q">
+    <h2><span class="num">${n}</span> ${esc(q.ask)} <small>${esc(q.id)} · ${esc(q.type)} · ${q.marks} marks</small></h2>
+    <div class="top"><div><h4>Question as presented</h4>${await svg(q.drawing, 400)}</div>
+    <div><h4>Reference answer</h4>${await keyCell(q.key)}</div></div>
+    <table class="grid"><thead><tr><th></th>${CONDS.map((c) => `<th>${HEAD[c]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>
+  </section>`);
+}
+
+writeFileSync('/tmp/claude-0/-home-user-HexSketch/8f7eec16-e04b-5878-af4c-a9f4c490a6ec/scratchpad/answers.html', `<!doctype html><meta charset="utf-8"><title>Supporting Information: model responses</title>
+<style>
+@page{size:A4 landscape;margin:14mm 12mm}
+body{font:9.6px/1.45 "Charter","Georgia","Times New Roman",serif;color:#111;margin:0}
+.si-head{margin:0 0 10mm}
+.si-head h1{font-size:15px;font-weight:600;margin:0 0 2px;letter-spacing:.01em}
+.si-head h2{font-size:11.5px;font-weight:600;margin:10px 0 3px}
+.si-head p{margin:0 0 6px;max-width:185mm;text-align:justify;hyphens:auto}
+.si-head dl{display:grid;grid-template-columns:34mm 1fr;gap:1px 10px;margin:4px 0 0;max-width:185mm}
+.si-head dt{font-weight:600}
+.si-head dd{margin:0}
+.cap{font-size:9px;margin:0 0 5px;max-width:250mm}
+.cap b{font-weight:600}
+.q{break-inside:avoid;page-break-inside:avoid;border-top:.7px solid #999;padding-top:6px;margin-top:8px}
+.q h3{font-size:10px;margin:0 0 4px;font-weight:600}
+.q h3 .sid{font-weight:600;margin-right:5px}
+.q h3 em{font-style:normal;font-weight:400;color:#555;font-size:8.6px}
+h4{font-size:7.4px;text-transform:uppercase;letter-spacing:.07em;color:#555;margin:0 0 2px;font-weight:600;font-family:system-ui,sans-serif}
+.top{display:flex;gap:14px;align-items:flex-start;margin-bottom:5px}
+.top>div{border:.5px solid #bbb;padding:3px 5px}
+.seq{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ar{font-size:12px;color:#555}
+.written{font-size:12px;font-family:system-ui,sans-serif}
+table.grid{border-collapse:collapse;width:100%;table-layout:fixed;font-family:system-ui,sans-serif}
+table.grid th,table.grid td{border:.5px solid #bbb;padding:2px 3px;vertical-align:top}
+table.grid thead th{background:#f0f0f0;font-size:7.4px;text-transform:uppercase;letter-spacing:.05em;color:#333;text-align:center;font-weight:600}
+th.mn{width:66px;font-size:8px;text-align:left;font-weight:600;background:#f7f7f7;word-break:break-word}
+td .pic{min-height:32px;display:flex;align-items:center;justify-content:center;overflow:hidden;max-height:90px}
+td .mk{font:600 8px ui-monospace,"SF Mono",monospace;color:#222;text-align:center;border-top:.5px dotted #bbb;margin-top:2px;padding-top:1px}
+td.full{background:#eef6f0}
+td.none-mark{background:#f9efee}
+.none{color:#888;font-style:italic}
+svg{max-width:100%;height:auto}
+</style>
+<div class="si-head">
+<h1>Supporting Information</h1>
+<h2>S3. Model responses to each examination question</h2>
+<p>Five language models were presented with the same 69-question organic chemistry examination (285 marks) through four input channels. The channels differ only in how each structure was supplied and which tools were available: as a systematic name with no tools; as SMILES with no tools; as SMILES with the HexSketch chemistry tools, which answer in text and include no editor or drawing; and as a drawing in the HexSketch editor with the same tools. The instructions given to the two tool-bearing channels are generated from a single source and differ only in the lines that require an editor, so that the comparison isolates the drawing from the toolkit.</p>
+<p>Each question was put to each model three times at a reasoning effort of medium, giving 828 responses per model and 4140 in total. Responses were marked automatically against a reference answer; a structural answer was counted correct only when it matched the reference as a graph, including stereochemistry, so that an equivalent SMILES written a different way was not penalised. Full marking criteria are given in Section S1 and the question set in Section S2.</p>
+<dl>
+<dt>Cell contents</dt><dd>The structure the model gave as its answer on the first of three repeats, drawn from the SMILES it returned. The same is shown for every channel, so that the four are directly comparable; where a model answered in the HexSketch editor, the structure it drew there is recorded separately in the run data.</dd>
+<dt>Figures beneath</dt><dd>Marks awarded on each of the three repeats, in order. A cell therefore reports both what the model answered and whether it answered the same way again.</dd>
+<dt>Shading</dt><dd>Light green, full marks on all three repeats; light red, zero on all three; unshaded, marks varied or were partial.</dd>
+<dt>Dashes</dt><dd>A repeat for which no response was recorded.</dd>
+<dt>Italic notes</dt><dd>&ldquo;No response&rdquo;, where the model returned no answer line; &ldquo;not a valid structure&rdquo;, where the answer it returned could not be parsed.</dd>
+</dl>
+<p class="cap" style="margin-top:8px"><b>Table S3.</b> Responses of five language models to each of the 69 examination questions, by input channel, with marks from three independent repeats.</p>
+</div>
+${parts.join('\n')}`);
+console.log('answers.html written,', parts.length, 'questions');
