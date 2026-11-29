@@ -151,5 +151,13 @@
  "CN1CCC([Mg]Cl)CC1": 15,
  "O=C(N[C@@H]1CCCNC1)OC(C)(C)C": 64,
  "Cn1c(Cl)cc(=O)[nH]c1=O": 56,
- "FC1=CC(F)=C(C(=O)Cl)C(F)=C1": 54
+ "FC1=CC(F)=C(C(=O)Cl)C(F)=C1": 54,
+ "ClC(c1ccccc1)(c1ccccc1)c1ccccc1": 79,
+ "O=C(O)c1cccc(N)n1": 81,
+ "O=C(Cl)C1CCN(C)CC1": 30,
+ "CN1CCC(B2OC(C)(C)C(C)(C)O2)CC1": 54,
+ "CN1CCC(C(=O)N(C)OC)CC1": 50,
+ "O=C(c1c(F)cc(F)cc1F)Cl": 54,
+ "B1OC(C)(C)C(C)(C)O1": 4,
+ "C1=C(C=C(C(=C1F)C(=O)Cl)F)F": 54
 }
