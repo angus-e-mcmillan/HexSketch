@@ -188,15 +188,28 @@ async function runOne(job: Job): Promise<RunRecord> {
       // the model has to answer. The schemas are then left out of the request rather than sent with
       // tool_choice 'none', which costs the same tokens and buys nothing: on the exam they are 6393
       // tokens, about three fifths of everything sent on a turn.
-      const toolsNow = start.tools.length > 0 && rec.rounds < maxRounds && !answering;
-      const reply = await ask({
+      let toolsNow = start.tools.length > 0 && rec.rounds < maxRounds && !answering;
+      const send = (withTools: boolean) => ask({
         model, messages: cached(model, messages), max_tokens: web ? WEBSITE.maxTokens(model) : maxTokens,
         // --effort none for a model without a thinking mode: require_parameters would otherwise rule out every provider.
         ...(web ? { reasoning: { effort: WEBSITE.effort } } : opt.effort === 'none' ? {} : { reasoning: { effort: opt.effort } }),
-        ...(toolsNow ? { tools: start.tools.map((t) => ({ type: 'function', function: t })) } : {}),
+        ...(withTools ? { tools: start.tools.map((t) => ({ type: 'function', function: t })) } : {}),
         provider: { ...(opt.provider ? { order: [opt.provider], allow_fallbacks: false } : {}), require_parameters: true },
         usage: { include: true },
       }, deadline);
+      // Some providers refuse a turn that leaves the schemas out once the conversation holds tool
+      // calls: Claude on AWS returned "400: Provider returned error" on 8 of 276 runs, every one of
+      // them the turn after a tool call. The saving is worth keeping where it works, so a refused
+      // answering turn is sent again with the tools rather than failing the run -- a failed run
+      // scores zero against the full 285 marks and would quietly mark down whichever condition it
+      // struck, which here was the two that use tools.
+      let reply;
+      try { reply = await send(toolsNow); }
+      catch (err) {
+        if (toolsNow || !/\b4\d\d\b/.test((err as Error).message)) throw err;
+        toolsNow = true; answering = false;
+        reply = await send(true);
+      }
       rec.rounds++;
       if (reply.model) rec.model = reply.model;
       if (reply.provider && !rec.providers.includes(reply.provider)) rec.providers.push(reply.provider);
