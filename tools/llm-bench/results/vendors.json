@@ -70,5 +70,16 @@
  "N#Cc1cccc(N)n1": 64,
  "CN1CCC(CC1)C(=O)O": 69,
  "CN1C(=O)C=C(N2CCC[C@@H](NC(=O)OC(C)(C)C)C2)N(Cc2cc(F)ccc2C#N)C1=O": 3,
- "OC(=O)c1c(F)cc(F)cc1F": 76
+ "OC(=O)c1c(F)cc(F)cc1F": 76,
+ "Brc1cccc(Cl)n1": 71,
+ "CN1CCC(C(=O)Cl)CC1": 30,
+ "B1(OC(C)(C)C(C)(C)O1)B2OC(C)(C)C(C)(C)O2": 91,
+ "CN1CCC(C=O)CC1": 48,
+ "CN1C(=O)C=C(Cl)N(Cc2cc(F)ccc2C#N)C1=O": 54,
+ "BrCCCN1CCCCC1": 25,
+ "Clc1ccc(CCCO)cc1": 73,
+ "BrCC1=CC(F)=CC=C1C#N": 72,
+ "BrCCCc1ccc(Cl)cc1": 56,
+ "N#Cc1c(CBr)cc(F)cc1": 72,
+ "N3CCC[C@@H](NC(=O)OC(C)(C)C)C3": 64
 }

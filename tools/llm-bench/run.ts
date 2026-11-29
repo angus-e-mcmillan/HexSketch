@@ -181,35 +181,27 @@ async function runOne(job: Job): Promise<RunRecord> {
     writeFileSync(new URL(`transcripts/${job.key}.json`, outDir), JSON.stringify({ record: rec, prompt: start.user }, null, 2));
     return rec;
   }
-  let answering = false, retried = false;
   try {
     for (;;) {
-      // Out of rounds, or the tools have said all they usefully can: one last turn without them, so
-      // the model has to answer. The schemas are then left out of the request rather than sent with
-      // tool_choice 'none', which costs the same tokens and buys nothing: on the exam they are 6393
-      // tokens, about three fifths of everything sent on a turn.
-      let toolsNow = start.tools.length > 0 && rec.rounds < maxRounds && !answering;
-      const send = (withTools: boolean) => ask({
+      // Out of rounds: one last turn without tools, so the model has to answer.
+      //
+      // The tools are NOT withheld earlier than that, though the schemas are 6393 tokens of every
+      // turn and it is tempting. Withholding them once a tool result needed no action was tried and
+      // reverted: "nothing to act on" is not "finished with tools". gpt-6-luna read the drawing,
+      // was handed a turn with no tools, and answered "I'll invert all three stereocentres to draw
+      // the enantiomer" -- it was about to draw, and could not. That cost it 10 of 69 HexSketch
+      // questions, scored zero each, and inverted its whole result. Two other failures came from
+      // the same change: Claude on AWS refused 8 turns with 400 when the conversation held tool
+      // calls and no tools, and deepseek-v4.1-flash returned nothing at all.
+      const toolsNow = start.tools.length > 0 && rec.rounds < maxRounds;
+      const reply = await ask({
         model, messages: cached(model, messages), max_tokens: web ? WEBSITE.maxTokens(model) : maxTokens,
         // --effort none for a model without a thinking mode: require_parameters would otherwise rule out every provider.
         ...(web ? { reasoning: { effort: WEBSITE.effort } } : opt.effort === 'none' ? {} : { reasoning: { effort: opt.effort } }),
-        ...(withTools ? { tools: start.tools.map((t) => ({ type: 'function', function: t })) } : {}),
+        ...(start.tools.length ? { tools: start.tools.map((t) => ({ type: 'function', function: t })), tool_choice: toolsNow ? 'auto' : 'none' } : {}),
         provider: { ...(opt.provider ? { order: [opt.provider], allow_fallbacks: false } : {}), require_parameters: true },
         usage: { include: true },
       }, deadline);
-      // Some providers refuse a turn that leaves the schemas out once the conversation holds tool
-      // calls: Claude on AWS returned "400: Provider returned error" on 8 of 276 runs, every one of
-      // them the turn after a tool call. The saving is worth keeping where it works, so a refused
-      // answering turn is sent again with the tools rather than failing the run -- a failed run
-      // scores zero against the full 285 marks and would quietly mark down whichever condition it
-      // struck, which here was the two that use tools.
-      let reply;
-      try { reply = await send(toolsNow); }
-      catch (err) {
-        if (toolsNow || !/\b4\d\d\b/.test((err as Error).message)) throw err;
-        toolsNow = true; answering = false;
-        reply = await send(true);
-      }
       rec.rounds++;
       if (reply.model) rec.model = reply.model;
       if (reply.provider && !rec.providers.includes(reply.provider)) rec.providers.push(reply.provider);
@@ -225,12 +217,7 @@ async function runOne(job: Job): Promise<RunRecord> {
       if (m.content) rec.text += `${m.content}\n`;
       // The thinking goes back with the turn (reasoning_details), as Claude's API needs for tool use; hexsketch.com does not send it.
       messages.push({ role: 'assistant', content: m.content ?? '', ...(m.tool_calls?.length ? { tool_calls: m.tool_calls } : {}), ...(m.reasoning_details && !web ? { reasoning_details: m.reasoning_details } : {}) });
-      if (!m.tool_calls?.length) {
-        // An answering turn that came back empty: deepseek-v4.1-flash did this, ending the run with
-        // no answer at all. Give it the tools back and one more turn rather than record a blank.
-        if (!m.content?.trim() && answering && !retried) { retried = true; answering = false; continue; }
-        rec.final = m.content ?? ''; break;
-      }
+      if (!m.tool_calls?.length) { rec.final = m.content ?? ''; break; }
       let again = false;
       for (const call of m.tool_calls) {
         const out = await runTool(editor, call.function.name, call.function.arguments);
@@ -248,9 +235,6 @@ async function runOne(job: Job): Promise<RunRecord> {
       // product.", then a tool call), so it was stopped three tool calls in, before it had answered,
       // and scored zero on a question it was getting right.
       if (!again && finalAnswer(m.content ?? '').answer) { rec.final = m.content!; break; }
-      // Nothing in the results needs a tool to put right, so the next turn is the answer: ask for it
-      // without the schemas. Where something does, the tools go up again so the model can fix it.
-      answering = !again;
     }
   } catch (err) {
     const message = (err as Error).message;
