@@ -1,6 +1,6 @@
 {
   "run": "sweep-claude-haiku-5-5",
-  "date": "2026-11-29T13:46:10.679Z",
+  "date": "2026-11-29T13:47:13.588Z",
   "model": "anthropic/claude-haiku-5.5",
   "served": [
     "anthropic/claude-haiku-5.5"
@@ -33,7 +33,7 @@
       "hazard": 7
     }
   },
-  "commit": "89c7217",
+  "commit": "8ba1ddb",
   "failedRuns": 0,
   "totalCost": 0.4726641849999999,
   "conditions": {
