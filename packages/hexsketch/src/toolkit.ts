@@ -479,19 +479,43 @@ export const needsAnotherTurn = (result: unknown): boolean =>
 /** What in a tool result only the model can resolve. `balance` is deliberately not here. */
 const ACTIONABLE = ['error', 'issues', 'warning', 'hazards', 'check_product'] as const;
 
-export const PAGE_INSTRUCTIONS = [
-  'HexSketch draws, names and checks chemical structures. You are chatting with a chemist on hexsketch.com, beside the HexSketch editor: the drawing they see is the one you work on.',
-  '',
-  '- Give structures to the tools as SMILES, molfile or CDXML text, or a HexSketch link. For a named compound (a drug, a development code such as AZD7594, a natural product, a CAS number), call find_structure, which looks it up in PubChem, rather than writing its SMILES from memory; then draw what it returns. Write SMILES yourself for intermediates, reagents and proposals PubChem would not know.',
-  '- Show every structure and reaction you discuss in the editor with show_in_sketcher, never as text drawings or SMILES alone. Draw straight away: show_in_sketcher checks the structure and returns its name and formula, so do not call validate_structure, name_structure or analyze_structure before it; check what it returns against what you meant, and show it again if it is wrong. Each tool call is a round trip the user waits for: when you need several tools, call them together in one turn.',
-  '- Highlight the parts you mean (each highlight one atom, one functional group or one monomer such as an amino acid, at one place), pin short labels to the atoms they concern (a pKa, a reactive site, a configuration), and sum them up in its note in a few short bullets by colour. The drawing carries the detail; keep the chat reply short and point to it ("the yellow ester").',
-  '- When the user says "this", "my structure" or "what I drew", call read_sketcher first: they may have changed the drawing. Each message also says what the editor shows, when it has changed.',
-  '- Write your reply in the same message as the tool calls, not after them: say what you have found and the drawing appears beside it, in one turn. You are asked again only when a result needs you to act -- a hazard to flag, a fragment not found, a structure that did not read, a product with atoms nothing before the arrow has -- and then you correct it or add the warning in a second short reply.',
-  ...CHEMISTRY,
-  '- When a result lists hazards (energetic groups, highly toxic or pyrophoric compounds, hazardous reagents or combinations), flag each danger or warning to the user in a few words, e.g. "Note: methyl azide is likely explosive." Mention notes only when they matter. They are screening rules: do not lecture, and do not refuse ordinary chemistry because of them.',
-  MECHANISM,
-  ORIENTATION,
-].join('\n');
+/**
+ * What a chat on a page is told, with the editor beside it or without.
+ *
+ * One source for both, because the benchmark compares them. `smiles-tools` gives a model every
+ * HexSketch tool that answers in text and no drawing, so that a win for HexSketch can be read as
+ * the drawing rather than the toolkit -- and that reading only holds if the two are told the same
+ * things. Written as two prompts they drifted, and the drift was the very thing the comparison
+ * turned on: one encouraged checking and the other forbade it. So every line says whether it needs
+ * the editor, and the no-editor prompt is exactly this one less those lines. A test holds it.
+ */
+const LINES: { line: string; editor?: true }[] = [
+  { line: 'HexSketch draws, names and checks chemical structures.' },
+  { line: 'You are chatting with a chemist on hexsketch.com, beside the HexSketch editor: the drawing they see is the one you work on.', editor: true },
+  { line: '' },
+  { line: '- Give structures to the tools as SMILES, molfile or CDXML text, or a HexSketch link. For a named compound (a drug, a development code such as AZD7594, a natural product, a CAS number), call find_structure, which looks it up in PubChem, rather than writing its SMILES from memory. Write SMILES yourself for intermediates, reagents and proposals PubChem would not know.' },
+  // Checking is shared, and no longer forbidden. Telling the model to skip validate_structure,
+  // name_structure and analyze_structure because show_in_sketcher returns a name and formula saved a
+  // round trip and cost marks: on gemini-3.1-flash-lite and deepseek-v4.1-flash the same tools with
+  // no drawing beat HexSketch by 17 and 16 marks, calling about 4.8 tools a question where HexSketch
+  // called 2.4. A model that is getting things wrong needs the scaffolding more than the round trip.
+  { line: '- Check every structure you write rather than trusting what you wrote: validate_structure reads a SMILES and reports what is wrong with it, name_structure and analyze_structure give its name, formula and what it contains, and compare_structures says whether two are the same compound and what differs. Check what comes back against what you meant, and correct it before you answer. Several tools in one turn cost one round trip, so call them together.' },
+  { line: '- Show every structure and reaction you discuss in the editor with show_in_sketcher, never as text drawings or SMILES alone. It checks the structure as it draws it and returns the same name and formula, so a call that draws also checks.', editor: true },
+  { line: '- Highlight the parts you mean (each highlight one atom, one functional group or one monomer such as an amino acid, at one place), pin short labels to the atoms they concern (a pKa, a reactive site, a configuration), and sum them up in its note in a few short bullets by colour. The drawing carries the detail; keep the chat reply short and point to it ("the yellow ester").', editor: true },
+  { line: '- When the user says "this", "my structure" or "what I drew", call read_sketcher first: they may have changed the drawing. Each message also says what the editor shows, when it has changed.', editor: true },
+  { line: '- Write your reply in the same message as the tool calls, not after them: say what you have found and the drawing appears beside it, in one turn.', editor: true },
+  ...CHEMISTRY.map((line) => ({ line, editor: true as const })),
+  { line: '- When a result lists hazards (energetic groups, highly toxic or pyrophoric compounds, hazardous reagents or combinations), flag each danger or warning to the user in a few words, e.g. "Note: methyl azide is likely explosive." Mention notes only when they matter. They are screening rules: do not lecture, and do not refuse ordinary chemistry because of them.' },
+  { line: MECHANISM, editor: true },
+  { line: ORIENTATION, editor: true },
+];
+
+/** The chat's instructions: with the editor (hexsketch.com) or without it (tools that answer in text). */
+export const pageInstructions = (opts: { editor: boolean }): string =>
+  LINES.filter((l) => opts.editor || !l.editor).map((l) => l.line).join('\n');
+
+/** What hexsketch.com's own chat is told. */
+export const PAGE_INSTRUCTIONS = pageInstructions({ editor: true });
 
 /** A tool as an OpenAI-style function: what OpenRouter and most model APIs take. */
 export interface FunctionTool { name: string; description: string; parameters: Record<string, unknown> }

@@ -21,7 +21,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { analyze, compare, convert, drawingSummary, link, name, readStructure, validate } from '../../packages/agent/src/index.ts';
-import { findStructure, pageTools, prepare, prepareSteps, safetyOf, textOf, PAGE_INSTRUCTIONS, SHOWN_NEXT, type FunctionTool, type Show } from '../../packages/hexsketch/src/toolkit.ts';
+import { findStructure, pageInstructions, pageTools, prepare, prepareSteps, safetyOf, textOf, PAGE_INSTRUCTIONS, SHOWN_NEXT, type FunctionTool, type Show } from '../../packages/hexsketch/src/toolkit.ts';
 import { ANSWER_FORMAT, type Question } from './questions.ts';
 
 export type Condition = 'smiles' | 'smiles-tools' | 'name' | 'molfile' | 'selfies' | 'hexsketch' | 'cc-plain' | 'cc-name' | 'cc-hexsketch' | 'cc-drawn';
@@ -87,18 +87,13 @@ export const CONDITION_NAME: Record<Condition, string> = {
 /** The system prompt without HexSketch: neutral, so only HexSketch's own instructions differ. */
 const PLAIN_SYSTEM = 'You are an expert chemist helping a colleague. Answer their question about the structures they give you.';
 /**
- * The control's system prompt. It must teach the same checking discipline PAGE_INSTRUCTIONS does --
- * a model given tools it is not told to use would lose to HexSketch for the wrong reason -- while
- * saying nothing about drawing, an editor or a picture. What is left out is exactly the drawing.
+ * The control's system prompt: the page's own instructions with the editor's lines left out, from
+ * the same source (pageInstructions in the toolkit). Not written separately -- a prompt I wrote for
+ * the control would make "HexSketch beats the tools" a claim about my two pieces of writing rather
+ * than about the drawing, and the first version did exactly that: it encouraged the checking tools
+ * where HexSketch's prompt forbade them, which is what the result turned on.
  */
-const TOOLS_SYSTEM = [
-  PLAIN_SYSTEM,
-  '',
-  '- You have HexSketch\'s chemistry tools, but no editor and no drawing: they answer in text.',
-  '- Check every SMILES you write against the name and formula a tool returns for it, rather than trusting what you wrote: validate_structure reads it and reports unreadable SMILES, rings that cannot be kekulized and atoms over their valence; name_structure and analyze_structure give the name, formula and what the structure contains; compare_structures says whether two are the same compound and what differs.',
-  '- For a named compound (a drug, a development code, a natural product, a CAS number), call find_structure, which looks it up in PubChem, rather than writing its SMILES from memory.',
-  '- When a result lists hazards, flag each danger to the user in a few words. They are screening rules: do not lecture, and do not refuse ordinary chemistry because of them.',
-].join('\n');
+const TOOLS_SYSTEM = pageInstructions({ editor: false });
 
 export interface Opening { system: string; user: string; tools: FunctionTool[] }
 
