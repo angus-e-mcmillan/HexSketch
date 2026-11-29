@@ -104,5 +104,12 @@
  "NC(=O)c3c(F)cc(F)cc3F": 54,
  "CN1CCC(Cl)CC1": 68,
  "O=C(Cl)c3c(F)cc(F)cc3F": 54,
- "C1C[C@H](CNC1)N": 55
+ "C1C[C@H](CNC1)N": 55,
+ "FC1=C(F)C=C(F)C=C1F": 59,
+ "NC(=O)c1ccc([N+](=O)[O-])cc1N": 52,
+ "N1CCC(C(=O)O)CC1": 88,
+ "NC(=O)c4c(F)cc(F)cc4F": 54,
+ "Clc1cccc(Cl)n1": 77,
+ "O=C(OC(C)(C)C)N1CCC[C@@H](N)C1": 67,
+ "O=C1NC(=O)C(Br)=CN1": 84
 }
