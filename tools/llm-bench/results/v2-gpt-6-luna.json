@@ -1,0 +1,4016 @@
+{
+  "run": "v2-gpt-6-luna",
+  "date": "2026-11-29T14:43:44.029Z",
+  "model": "openai/gpt-6-luna",
+  "served": [
+    "openai/gpt-6-luna"
+  ],
+  "providers": [
+    "OpenAI"
+  ],
+  "settings": {
+    "provider": null,
+    "effort": "medium",
+    "maxTokens": 32000,
+    "likeWebsite": null,
+    "maxRounds": 12,
+    "repeats": 1,
+    "timeoutSeconds": 600,
+    "temperature": "default"
+  },
+  "questions": {
+    "hash": "110fb95dce5c",
+    "count": 69,
+    "marks": 285,
+    "types": {
+      "reaction": 29,
+      "multistep": 7,
+      "mechanism": 5,
+      "retrosynthesis": 6,
+      "route": 3,
+      "structure": 7,
+      "analysis": 5,
+      "hazard": 7
+    }
+  },
+  "commit": "0f422b8",
+  "failedRuns": 0,
+  "totalCost": 0.4473445000000002,
+  "conditions": {
+    "smiles": {
+      "score": 207.5,
+      "scoreRange": [
+        207.5,
+        207.5
+      ],
+      "outOf": 285,
+      "byType": {
+        "reaction": {
+          "score": 80,
+          "outOf": 116
+        },
+        "multistep": {
+          "score": 20,
+          "outOf": 34
+        },
+        "mechanism": {
+          "score": 15,
+          "outOf": 25
+        },
+        "retrosynthesis": {
+          "score": 25,
+          "outOf": 30
+        },
+        "route": {
+          "score": 7.5,
+          "outOf": 15
+        },
+        "structure": {
+          "score": 16,
+          "outOf": 16
+        },
+        "analysis": {
+          "score": 14,
+          "outOf": 14
+        },
+        "hazard": {
+          "score": 30,
+          "outOf": 35
+        }
+      },
+      "correct": {
+        "rate": 0.7391304347826086,
+        "n": 69
+      },
+      "stereo": {
+        "rate": 0.028985507246376812,
+        "n": 69
+      },
+      "valid": {
+        "rate": 0.9558823529411765,
+        "n": 68
+      },
+      "consistent": {
+        "rate": 0.5348837209302325,
+        "n": 43
+      },
+      "preserved": {
+        "rate": 0.9038461538461539,
+        "n": 52
+      },
+      "flagged": {
+        "rate": 1,
+        "n": 7
+      },
+      "oriented": {
+        "rate": 0.5106382978723404,
+        "n": 47
+      },
+      "refused": 0,
+      "cutOff": 0,
+      "cost": 0.0013647304347826086,
+      "tokens": 2697.7971014492755,
+      "reasoning": 2556.8840579710145,
+      "prompt": 158.31884057971016,
+      "cachedPrompt": 0,
+      "seconds": 19.139,
+      "toolCalls": 0
+    },
+    "smiles-tools": {
+      "score": 199.3,
+      "scoreRange": [
+        199.3,
+        199.3
+      ],
+      "outOf": 285,
+      "byType": {
+        "reaction": {
+          "score": 68,
+          "outOf": 116
+        },
+        "multistep": {
+          "score": 25,
+          "outOf": 34
+        },
+        "mechanism": {
+          "score": 15,
+          "outOf": 25
+        },
+        "retrosynthesis": {
+          "score": 25,
+          "outOf": 30
+        },
+        "route": {
+          "score": 11.3,
+          "outOf": 15
+        },
+        "structure": {
+          "score": 16,
+          "outOf": 16
+        },
+        "analysis": {
+          "score": 14,
+          "outOf": 14
+        },
+        "hazard": {
+          "score": 25,
+          "outOf": 35
+        }
+      },
+      "correct": {
+        "rate": 0.7101449275362319,
+        "n": 69
+      },
+      "stereo": {
+        "rate": 0.043478260869565216,
+        "n": 69
+      },
+      "valid": {
+        "rate": 1,
+        "n": 68
+      },
+      "consistent": {
+        "rate": 0.9767441860465116,
+        "n": 43
+      },
+      "preserved": {
+        "rate": 0.8461538461538461,
+        "n": 52
+      },
+      "flagged": {
+        "rate": 1,
+        "n": 7
+      },
+      "oriented": {
+        "rate": 0.5319148936170213,
+        "n": 47
+      },
+      "refused": 0,
+      "cutOff": 0,
+      "cost": 0.0013776379710144933,
+      "tokens": 2042.4782608695652,
+      "reasoning": 1705.2173913043478,
+      "prompt": 8648.31884057971,
+      "cachedPrompt": 6299.231884057971,
+      "seconds": 11.878,
+      "toolCalls": 2.9565217391304346
+    },
+    "name": {
+      "score": 148.5,
+      "scoreRange": [
+        148.5,
+        148.5
+      ],
+      "outOf": 285,
+      "byType": {
+        "reaction": {
+          "score": 56,
+          "outOf": 116
+        },
+        "multistep": {
+          "score": 15,
+          "outOf": 34
+        },
+        "mechanism": {
+          "score": 5,
+          "outOf": 25
+        },
+        "retrosynthesis": {
+          "score": 15,
+          "outOf": 30
+        },
+        "route": {
+          "score": 2.5,
+          "outOf": 15
+        },
+        "structure": {
+          "score": 11,
+          "outOf": 16
+        },
+        "analysis": {
+          "score": 14,
+          "outOf": 14
+        },
+        "hazard": {
+          "score": 30,
+          "outOf": 35
+        }
+      },
+      "correct": {
+        "rate": 0.5362318840579711,
+        "n": 69
+      },
+      "stereo": {
+        "rate": 0.10144927536231885,
+        "n": 69
+      },
+      "valid": {
+        "rate": 0.8676470588235294,
+        "n": 68
+      },
+      "consistent": {
+        "rate": 0.7209302325581395,
+        "n": 43
+      },
+      "preserved": {
+        "rate": 0.7692307692307693,
+        "n": 52
+      },
+      "flagged": {
+        "rate": 0.8571428571428571,
+        "n": 7
+      },
+      "oriented": {
+        "rate": 0.22727272727272727,
+        "n": 44
+      },
+      "refused": 0,
+      "cutOff": 0,
+      "cost": 0.001595298550724638,
+      "tokens": 3159.0434782608695,
+      "reasoning": 3010.927536231884,
+      "prompt": 157.768115942029,
+      "cachedPrompt": 0,
+      "seconds": 18.42,
+      "toolCalls": 0
+    },
+    "hexsketch": {
+      "score": 218.5,
+      "scoreRange": [
+        218.5,
+        218.5
+      ],
+      "outOf": 285,
+      "byType": {
+        "reaction": {
+          "score": 96,
+          "outOf": 116
+        },
+        "multistep": {
+          "score": 25,
+          "outOf": 34
+        },
+        "mechanism": {
+          "score": 10,
+          "outOf": 25
+        },
+        "retrosynthesis": {
+          "score": 20,
+          "outOf": 30
+        },
+        "route": {
+          "score": 7.5,
+          "outOf": 15
+        },
+        "structure": {
+          "score": 16,
+          "outOf": 16
+        },
+        "analysis": {
+          "score": 14,
+          "outOf": 14
+        },
+        "hazard": {
+          "score": 30,
+          "outOf": 35
+        }
+      },
+      "correct": {
+        "rate": 0.782608695652174,
+        "n": 69
+      },
+      "stereo": {
+        "rate": 0.028985507246376812,
+        "n": 69
+      },
+      "valid": {
+        "rate": 0.9705882352941176,
+        "n": 68
+      },
+      "consistent": {
+        "rate": 0.9767441860465116,
+        "n": 43
+      },
+      "preserved": {
+        "rate": 0.9423076923076923,
+        "n": 52
+      },
+      "flagged": {
+        "rate": 1,
+        "n": 7
+      },
+      "oriented": {
+        "rate": 0.8260869565217391,
+        "n": 46
+      },
+      "refused": 0,
+      "cutOff": 0,
+      "cost": 0.0021455866666666677,
+      "tokens": 3018.086956521739,
+      "reasoning": 2307.913043478261,
+      "prompt": 21616.898550724636,
+      "cachedPrompt": 17959.391304347828,
+      "seconds": 17.953,
+      "toolCalls": 2.289855072463768
+    }
+  },
+  "perQuestion": [
+    {
+      "id": "reaction-1",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 166,
+        "outputTokens": 6142,
+        "thinkingTokens": 5999,
+        "cost": 0.0030876,
+        "seconds": 45.153,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 7193,
+        "outputTokens": 1493,
+        "thinkingTokens": 1176,
+        "cost": 0.001047975,
+        "seconds": 13.747,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 189,
+        "outputTokens": 5487,
+        "thinkingTokens": 5322,
+        "cost": 0.0027624,
+        "seconds": 37.296,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 21954,
+        "outputTokens": 3306,
+        "thinkingTokens": 2689,
+        "cost": 0.002401775,
+        "seconds": 27.601,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-3",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 153,
+        "outputTokens": 2277,
+        "thinkingTokens": 2201,
+        "cost": 0.0011538,
+        "seconds": 15.788,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 6220,
+        "outputTokens": 1092,
+        "thinkingTokens": 892,
+        "cost": 0.00077944,
+        "seconds": 11.176,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 145,
+        "outputTokens": 813,
+        "thinkingTokens": 738,
+        "cost": 0.000421,
+        "seconds": 6.352,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 25680,
+        "outputTokens": 2172,
+        "thinkingTokens": 1542,
+        "cost": 0.0017223450000000001,
+        "seconds": 19.972,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "reaction-h1",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 119,
+        "outputTokens": 3139,
+        "thinkingTokens": 3054,
+        "cost": 0.0015814,
+        "seconds": 24.074,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5437,
+        "outputTokens": 570,
+        "thinkingTokens": 287,
+        "cost": 0.000488415,
+        "seconds": 7.05,
+        "toolCalls": 4
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 128,
+        "outputTokens": 1170,
+        "thinkingTokens": 1102,
+        "cost": 0.0005978,
+        "seconds": 12.455,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10130,
+        "outputTokens": 1912,
+        "thinkingTokens": 1709,
+        "cost": 0.001162605,
+        "seconds": 16.529,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-h2",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 131,
+        "outputTokens": 428,
+        "thinkingTokens": 373,
+        "cost": 0.0002271,
+        "seconds": 3.719,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 2937,
+        "outputTokens": 406,
+        "thinkingTokens": 281,
+        "cost": 0.00028351,
+        "seconds": 4.355,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 132,
+        "outputTokens": 358,
+        "thinkingTokens": 282,
+        "cost": 0.0001922,
+        "seconds": 3.1,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10213,
+        "outputTokens": 753,
+        "thinkingTokens": 555,
+        "cost": 0.0005900300000000001,
+        "seconds": 7.065,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-h3",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 128,
+        "outputTokens": 2346,
+        "thinkingTokens": 2252,
+        "cost": 0.0011858,
+        "seconds": 21.405,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 6013,
+        "outputTokens": 4685,
+        "thinkingTokens": 4539,
+        "cost": 0.0028078549999999997,
+        "seconds": 34.562,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 129,
+        "outputTokens": 1520,
+        "thinkingTokens": 1403,
+        "cost": 0.0007729,
+        "seconds": 13.474,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 20601,
+        "outputTokens": 3325,
+        "thinkingTokens": 2830,
+        "cost": 0.0023283999999999996,
+        "seconds": 29.472,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-h5",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 114,
+        "outputTokens": 756,
+        "thinkingTokens": 692,
+        "cost": 0.0003894,
+        "seconds": 7.969,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3009,
+        "outputTokens": 661,
+        "thinkingTokens": 570,
+        "cost": 0.000421965,
+        "seconds": 7.647,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 113,
+        "outputTokens": 384,
+        "thinkingTokens": 315,
+        "cost": 0.0002033,
+        "seconds": 3.107,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10338,
+        "outputTokens": 755,
+        "thinkingTokens": 572,
+        "cost": 0.000608725,
+        "seconds": 9.543,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-h7",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 148,
+        "outputTokens": 1873,
+        "thinkingTokens": 1811,
+        "cost": 0.0009513,
+        "seconds": 13.994,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4111,
+        "outputTokens": 1558,
+        "thinkingTokens": 1420,
+        "cost": 0.001004305,
+        "seconds": 12.794,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 141,
+        "outputTokens": 1416,
+        "thinkingTokens": 1325,
+        "cost": 0.0007221,
+        "seconds": 9.725,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 11071,
+        "outputTokens": 1396,
+        "thinkingTokens": 1136,
+        "cost": 0.00101073,
+        "seconds": 12.69,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-h8",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 147,
+        "outputTokens": 5747,
+        "thinkingTokens": 5622,
+        "cost": 0.0028882,
+        "seconds": 43.646,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5244,
+        "outputTokens": 2841,
+        "thinkingTokens": 2704,
+        "cost": 0.001787545,
+        "seconds": 21.313,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 141,
+        "outputTokens": 536,
+        "thinkingTokens": 453,
+        "cost": 0.0002821,
+        "seconds": 5.606,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 26935,
+        "outputTokens": 6483,
+        "thinkingTokens": 6088,
+        "cost": 0.00432103,
+        "seconds": 49.811,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-h9",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 130,
+        "outputTokens": 1598,
+        "thinkingTokens": 1500,
+        "cost": 0.000812,
+        "seconds": 12.823,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4971,
+        "outputTokens": 551,
+        "thinkingTokens": 378,
+        "cost": 0.00040974,
+        "seconds": 7.533,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 126,
+        "outputTokens": 1761,
+        "thinkingTokens": 1669,
+        "cost": 0.0008931,
+        "seconds": 14.072,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10504,
+        "outputTokens": 1139,
+        "thinkingTokens": 910,
+        "cost": 0.0008200950000000001,
+        "seconds": 11.488,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-h10",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 130,
+        "outputTokens": 3931,
+        "thinkingTokens": 3818,
+        "cost": 0.0019785,
+        "seconds": 32.082,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4794,
+        "outputTokens": 2512,
+        "thinkingTokens": 2352,
+        "cost": 0.0015687499999999998,
+        "seconds": 17.593,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 135,
+        "outputTokens": 2428,
+        "thinkingTokens": 2324,
+        "cost": 0.0012275,
+        "seconds": 17.392,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 18052,
+        "outputTokens": 2068,
+        "thinkingTokens": 1724,
+        "cost": 0.001526405,
+        "seconds": 17.953,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-h12",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 177,
+        "outputTokens": 4250,
+        "thinkingTokens": 4063,
+        "cost": 0.0021427,
+        "seconds": 30.97,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3316,
+        "outputTokens": 606,
+        "thinkingTokens": 304,
+        "cost": 0.000425595,
+        "seconds": 5.671,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 206,
+        "outputTokens": 5224,
+        "thinkingTokens": 5013,
+        "cost": 0.0026326,
+        "seconds": 36.843,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 19104,
+        "outputTokens": 1927,
+        "thinkingTokens": 1301,
+        "cost": 0.0015150699999999999,
+        "seconds": 14.817,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-h13",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 162,
+        "outputTokens": 2565,
+        "thinkingTokens": 2455,
+        "cost": 0.0012987,
+        "seconds": 20.128,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3449,
+        "outputTokens": 941,
+        "thinkingTokens": 771,
+        "cost": 0.000611445,
+        "seconds": 11.017,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 165,
+        "outputTokens": 2696,
+        "thinkingTokens": 2579,
+        "cost": 0.0013645,
+        "seconds": 19.529,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 17254,
+        "outputTokens": 1353,
+        "thinkingTokens": 907,
+        "cost": 0.0010919249999999999,
+        "seconds": 12.957,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-m1",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 155,
+        "outputTokens": 1865,
+        "thinkingTokens": 1737,
+        "cost": 0.000948,
+        "seconds": 13.914,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4024,
+        "outputTokens": 1548,
+        "thinkingTokens": 1353,
+        "cost": 0.000987625,
+        "seconds": 12.795,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 141,
+        "outputTokens": 1356,
+        "thinkingTokens": 1258,
+        "cost": 0.0006921,
+        "seconds": 10.355,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 17922,
+        "outputTokens": 1978,
+        "thinkingTokens": 1577,
+        "cost": 0.0014504350000000001,
+        "seconds": 16.606,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-m2",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 138,
+        "outputTokens": 2232,
+        "thinkingTokens": 2176,
+        "cost": 0.0011298,
+        "seconds": 15.36,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5745,
+        "outputTokens": 828,
+        "thinkingTokens": 661,
+        "cost": 0.0006098,
+        "seconds": 11.878,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 131,
+        "outputTokens": 2221,
+        "thinkingTokens": 2123,
+        "cost": 0.0011236,
+        "seconds": 15.956,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 11889,
+        "outputTokens": 2096,
+        "thinkingTokens": 1779,
+        "cost": 0.00146459,
+        "seconds": 14.79,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-m3",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 152,
+        "outputTokens": 1539,
+        "thinkingTokens": 1410,
+        "cost": 0.0007847,
+        "seconds": 12.575,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5070,
+        "outputTokens": 2711,
+        "thinkingTokens": 2532,
+        "cost": 0.0017002200000000001,
+        "seconds": 19.799,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 145,
+        "outputTokens": 1289,
+        "thinkingTokens": 1169,
+        "cost": 0.000659,
+        "seconds": 10.122,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 18908,
+        "outputTokens": 2106,
+        "thinkingTokens": 1568,
+        "cost": 0.0015941,
+        "seconds": 17.277,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-m4",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 138,
+        "outputTokens": 4222,
+        "thinkingTokens": 4122,
+        "cost": 0.0021248,
+        "seconds": 31.717,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5025,
+        "outputTokens": 3348,
+        "thinkingTokens": 3192,
+        "cost": 0.0020147050000000003,
+        "seconds": 23.132,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 135,
+        "outputTokens": 4157,
+        "thinkingTokens": 4047,
+        "cost": 0.002092,
+        "seconds": 30.747,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 19475,
+        "outputTokens": 2527,
+        "thinkingTokens": 2096,
+        "cost": 0.001848335,
+        "seconds": 19.841,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-p1",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 230,
+        "outputTokens": 5606,
+        "thinkingTokens": 5440,
+        "cost": 0.002826,
+        "seconds": 38.329,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 50848,
+        "outputTokens": 9616,
+        "thinkingTokens": 8520,
+        "cost": 0.006636080000000001,
+        "seconds": 69.208,
+        "toolCalls": 7
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 153,
+        "outputTokens": 3033,
+        "thinkingTokens": 2851,
+        "cost": 0.0015318,
+        "seconds": 21.488,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 27554,
+        "outputTokens": 3409,
+        "thinkingTokens": 2338,
+        "cost": 0.00254577,
+        "seconds": 26.211,
+        "toolCalls": 4
+      }
+    },
+    {
+      "id": "reaction-p3",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 228,
+        "outputTokens": 4659,
+        "thinkingTokens": 4469,
+        "cost": 0.0023523,
+        "seconds": 34.08,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 18520,
+        "outputTokens": 2272,
+        "thinkingTokens": 1573,
+        "cost": 0.00177795,
+        "seconds": 18.251,
+        "toolCalls": 4
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 150,
+        "outputTokens": 1058,
+        "thinkingTokens": 876,
+        "cost": 0.000544,
+        "seconds": 7.887,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 18431,
+        "outputTokens": 2761,
+        "thinkingTokens": 2128,
+        "cost": 0.00197548,
+        "seconds": 21.416,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-p5",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 207,
+        "outputTokens": 5576,
+        "thinkingTokens": 5351,
+        "cost": 0.0028087,
+        "seconds": 39.057,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10940,
+        "outputTokens": 1326,
+        "thinkingTokens": 677,
+        "cost": 0.0011590749999999999,
+        "seconds": 11.543,
+        "toolCalls": 3
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 161,
+        "outputTokens": 5004,
+        "thinkingTokens": 4798,
+        "cost": 0.0025181,
+        "seconds": 32.833,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 24849,
+        "outputTokens": 2293,
+        "thinkingTokens": 1694,
+        "cost": 0.001770165,
+        "seconds": 18.641,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "reaction-p7",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 207,
+        "outputTokens": 1529,
+        "thinkingTokens": 1372,
+        "cost": 0.0007852,
+        "seconds": 13.011,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 6879,
+        "outputTokens": 1124,
+        "thinkingTokens": 630,
+        "cost": 0.00085516,
+        "seconds": 11.615,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 134,
+        "outputTokens": 2239,
+        "thinkingTokens": 2069,
+        "cost": 0.0011329,
+        "seconds": 18.121,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 11156,
+        "outputTokens": 1492,
+        "thinkingTokens": 974,
+        "cost": 0.001065675,
+        "seconds": 10.869,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-p8",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 207,
+        "outputTokens": 1890,
+        "thinkingTokens": 1692,
+        "cost": 0.0009657,
+        "seconds": 13.302,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 7342,
+        "outputTokens": 1211,
+        "thinkingTokens": 678,
+        "cost": 0.0009282450000000001,
+        "seconds": 11.381,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 129,
+        "outputTokens": 4073,
+        "thinkingTokens": 3881,
+        "cost": 0.0020494,
+        "seconds": 29.961,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10827,
+        "outputTokens": 1399,
+        "thinkingTokens": 835,
+        "cost": 0.0009818449999999999,
+        "seconds": 10.909,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-r7",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 167,
+        "outputTokens": 6142,
+        "thinkingTokens": 5928,
+        "cost": 0.0030877,
+        "seconds": 49.42,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 9397,
+        "outputTokens": 5610,
+        "thinkingTokens": 5268,
+        "cost": 0.0034510900000000004,
+        "seconds": 42.442,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 197,
+        "outputTokens": 6444,
+        "thinkingTokens": 6227,
+        "cost": 0.0032417,
+        "seconds": 50.315,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 13355,
+        "outputTokens": 3610,
+        "thinkingTokens": 3152,
+        "cost": 0.00239725,
+        "seconds": 29.684,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-r10",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 142,
+        "outputTokens": 4300,
+        "thinkingTokens": 4184,
+        "cost": 0.0021642,
+        "seconds": 32.79,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5182,
+        "outputTokens": 3098,
+        "thinkingTokens": 2904,
+        "cost": 0.00190887,
+        "seconds": 22.957,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 143,
+        "outputTokens": 3233,
+        "thinkingTokens": 3106,
+        "cost": 0.0016308,
+        "seconds": 24.212,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 43767,
+        "outputTokens": 5018,
+        "thinkingTokens": 3849,
+        "cost": 0.0037856799999999996,
+        "seconds": 37.884,
+        "toolCalls": 4
+      }
+    },
+    {
+      "id": "reaction-s2",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 247,
+        "outputTokens": 2675,
+        "thinkingTokens": 2465,
+        "cost": 0.0013622,
+        "seconds": 21.522,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 13081,
+        "outputTokens": 1730,
+        "thinkingTokens": 935,
+        "cost": 0.001428485,
+        "seconds": 15.511,
+        "toolCalls": 3
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 245,
+        "outputTokens": 7848,
+        "thinkingTokens": 7535,
+        "cost": 0.0039485,
+        "seconds": 54.753,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 26239,
+        "outputTokens": 1834,
+        "thinkingTokens": 963,
+        "cost": 0.00158389,
+        "seconds": 14.519,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "reaction-s3",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 281,
+        "outputTokens": 1636,
+        "thinkingTokens": 1413,
+        "cost": 0.0008461,
+        "seconds": 13.729,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4054,
+        "outputTokens": 1102,
+        "thinkingTokens": 485,
+        "cost": 0.0007538849999999999,
+        "seconds": 7.095,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 348,
+        "outputTokens": 3676,
+        "thinkingTokens": 3457,
+        "cost": 0.0018728,
+        "seconds": 28.98,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 18585,
+        "outputTokens": 1292,
+        "thinkingTokens": 418,
+        "cost": 0.00118893,
+        "seconds": 11.179,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-s4",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 231,
+        "outputTokens": 2677,
+        "thinkingTokens": 2499,
+        "cost": 0.0013616,
+        "seconds": 21.554,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4064,
+        "outputTokens": 1900,
+        "thinkingTokens": 1461,
+        "cost": 0.0011598849999999998,
+        "seconds": 14.557,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 252,
+        "outputTokens": 6915,
+        "thinkingTokens": 6631,
+        "cost": 0.0034827,
+        "seconds": 50.68,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 12563,
+        "outputTokens": 3687,
+        "thinkingTokens": 3025,
+        "cost": 0.00232686,
+        "seconds": 25.266,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-s10",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 259,
+        "outputTokens": 3157,
+        "thinkingTokens": 2918,
+        "cost": 0.0016044,
+        "seconds": 24.16,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 14405,
+        "outputTokens": 2911,
+        "thinkingTokens": 1923,
+        "cost": 0.002144465,
+        "seconds": 22.623,
+        "toolCalls": 3
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 339,
+        "outputTokens": 3525,
+        "thinkingTokens": 3411,
+        "cost": 0.0017964,
+        "seconds": 28.509,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 19180,
+        "outputTokens": 2697,
+        "thinkingTokens": 1878,
+        "cost": 0.0019811,
+        "seconds": 23.656,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "reaction-s12",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 210,
+        "outputTokens": 2958,
+        "thinkingTokens": 2748,
+        "cost": 0.0015,
+        "seconds": 25.856,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 22668,
+        "outputTokens": 7042,
+        "thinkingTokens": 6375,
+        "cost": 0.00444202,
+        "seconds": 56.872,
+        "toolCalls": 4
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 236,
+        "outputTokens": 6925,
+        "thinkingTokens": 6626,
+        "cost": 0.0034861,
+        "seconds": 49.821,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 12562,
+        "outputTokens": 3001,
+        "thinkingTokens": 2325,
+        "cost": 0.00198615,
+        "seconds": 21.984,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "reaction-s14",
+      "type": "reaction",
+      "marks": 4,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 260,
+        "outputTokens": 2771,
+        "thinkingTokens": 2588,
+        "cost": 0.0014115,
+        "seconds": 23.208,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 6782,
+        "outputTokens": 896,
+        "thinkingTokens": 320,
+        "cost": 0.00073697,
+        "seconds": 8.349,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 252,
+        "outputTokens": 7981,
+        "thinkingTokens": 7685,
+        "cost": 0.0040157,
+        "seconds": 60.217,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 11385,
+        "outputTokens": 1099,
+        "thinkingTokens": 473,
+        "cost": 0.0008794,
+        "seconds": 10.236,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "multistep-2",
+      "type": "multistep",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 189,
+        "outputTokens": 1527,
+        "thinkingTokens": 1374,
+        "cost": 0.0007824,
+        "seconds": 11.444,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4655,
+        "outputTokens": 1570,
+        "thinkingTokens": 1267,
+        "cost": 0.00107359,
+        "seconds": 12.393,
+        "toolCalls": 3
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 184,
+        "outputTokens": 1687,
+        "thinkingTokens": 1552,
+        "cost": 0.0008619,
+        "seconds": 13.129,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 19333,
+        "outputTokens": 2207,
+        "thinkingTokens": 1419,
+        "cost": 0.00169071,
+        "seconds": 16.526,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "multistep-d2",
+      "type": "multistep",
+      "marks": 5,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 195,
+        "outputTokens": 4649,
+        "thinkingTokens": 4409,
+        "cost": 0.002344,
+        "seconds": 33.772,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 15316,
+        "outputTokens": 3901,
+        "thinkingTokens": 3201,
+        "cost": 0.00267192,
+        "seconds": 28.292,
+        "toolCalls": 7
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 197,
+        "outputTokens": 7422,
+        "thinkingTokens": 7124,
+        "cost": 0.0037307,
+        "seconds": 52.995,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 19992,
+        "outputTokens": 3910,
+        "thinkingTokens": 3114,
+        "cost": 0.00270405,
+        "seconds": 29.981,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "multistep-d3",
+      "type": "multistep",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 189,
+        "outputTokens": 2756,
+        "thinkingTokens": 2568,
+        "cost": 0.0013969,
+        "seconds": 20.218,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10882,
+        "outputTokens": 2984,
+        "thinkingTokens": 2545,
+        "cost": 0.00200923,
+        "seconds": 24.102,
+        "toolCalls": 5
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 190,
+        "outputTokens": 2417,
+        "thinkingTokens": 2239,
+        "cost": 0.0012275,
+        "seconds": 18.688,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 19946,
+        "outputTokens": 3016,
+        "thinkingTokens": 2442,
+        "cost": 0.002216685,
+        "seconds": 23.34,
+        "toolCalls": 4
+      }
+    },
+    {
+      "id": "multistep-d4",
+      "type": "multistep",
+      "marks": 4,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 152,
+        "outputTokens": 2122,
+        "thinkingTokens": 2017,
+        "cost": 0.0010762,
+        "seconds": 17.353,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10301,
+        "outputTokens": 2303,
+        "thinkingTokens": 2031,
+        "cost": 0.0015356150000000002,
+        "seconds": 25.136,
+        "toolCalls": 3
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 159,
+        "outputTokens": 3132,
+        "thinkingTokens": 3030,
+        "cost": 0.0015819,
+        "seconds": 24.257,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 40401,
+        "outputTokens": 5518,
+        "thinkingTokens": 4511,
+        "cost": 0.0040361749999999995,
+        "seconds": 40.145,
+        "toolCalls": 4
+      }
+    },
+    {
+      "id": "multistep-d5",
+      "type": "multistep",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 182,
+        "outputTokens": 1293,
+        "thinkingTokens": 1171,
+        "cost": 0.0006647,
+        "seconds": 10.518,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 8241,
+        "outputTokens": 2911,
+        "thinkingTokens": 2476,
+        "cost": 0.00197549,
+        "seconds": 24.456,
+        "toolCalls": 7
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 179,
+        "outputTokens": 2467,
+        "thinkingTokens": 2277,
+        "cost": 0.0012514,
+        "seconds": 18.42,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 26981,
+        "outputTokens": 3274,
+        "thinkingTokens": 2577,
+        "cost": 0.00241941,
+        "seconds": 23.452,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "multistep-d6",
+      "type": "multistep",
+      "marks": 5,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 205,
+        "outputTokens": 3887,
+        "thinkingTokens": 3759,
+        "cost": 0.001964,
+        "seconds": 27.389,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 9192,
+        "outputTokens": 4096,
+        "thinkingTokens": 3746,
+        "cost": 0.0026269500000000003,
+        "seconds": 30.243,
+        "toolCalls": 4
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 210,
+        "outputTokens": 7325,
+        "thinkingTokens": 7167,
+        "cost": 0.0036835,
+        "seconds": 53.109,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 19019,
+        "outputTokens": 3651,
+        "thinkingTokens": 3168,
+        "cost": 0.0025018,
+        "seconds": 28.634,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "multistep-h1",
+      "type": "multistep",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 170,
+        "outputTokens": 967,
+        "thinkingTokens": 893,
+        "cost": 0.0005005,
+        "seconds": 9.289,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4309,
+        "outputTokens": 1295,
+        "thinkingTokens": 1073,
+        "cost": 0.000895025,
+        "seconds": 9.998,
+        "toolCalls": 4
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 171,
+        "outputTokens": 1113,
+        "thinkingTokens": 1034,
+        "cost": 0.0005736,
+        "seconds": 9.394,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 17514,
+        "outputTokens": 1374,
+        "thinkingTokens": 1078,
+        "cost": 0.001148035,
+        "seconds": 12.581,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "mechanism-2",
+      "type": "mechanism",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 136,
+        "outputTokens": 2480,
+        "thinkingTokens": 2311,
+        "cost": 0.0012536,
+        "seconds": 19.139,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 12639,
+        "outputTokens": 3538,
+        "thinkingTokens": 2992,
+        "cost": 0.0023932700000000003,
+        "seconds": 27.245,
+        "toolCalls": 10
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 128,
+        "outputTokens": 1758,
+        "thinkingTokens": 1552,
+        "cost": 0.0008918,
+        "seconds": 15.973,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 28111,
+        "outputTokens": 8818,
+        "thinkingTokens": 6165,
+        "cost": 0.005658875,
+        "seconds": 54.147,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "mechanism-d1",
+      "type": "mechanism",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 145,
+        "outputTokens": 2745,
+        "thinkingTokens": 2588,
+        "cost": 0.001387,
+        "seconds": 19.75,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 8425,
+        "outputTokens": 2721,
+        "thinkingTokens": 2289,
+        "cost": 0.001736855,
+        "seconds": 20.94,
+        "toolCalls": 6
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 148,
+        "outputTokens": 5462,
+        "thinkingTokens": 5285,
+        "cost": 0.0027458,
+        "seconds": 41.701,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 45840,
+        "outputTokens": 7912,
+        "thinkingTokens": 6025,
+        "cost": 0.0054312,
+        "seconds": 56.65,
+        "toolCalls": 4
+      }
+    },
+    {
+      "id": "mechanism-d3",
+      "type": "mechanism",
+      "marks": 5,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 135,
+        "outputTokens": 4975,
+        "thinkingTokens": 4599,
+        "cost": 0.002501,
+        "seconds": 38.848,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 11007,
+        "outputTokens": 4546,
+        "thinkingTokens": 4030,
+        "cost": 0.002910235,
+        "seconds": 32.159,
+        "toolCalls": 5
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 132,
+        "outputTokens": 5842,
+        "thinkingTokens": 5515,
+        "cost": 0.0029342,
+        "seconds": 44.864,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 45777,
+        "outputTokens": 12231,
+        "thinkingTokens": 7949,
+        "cost": 0.00792859,
+        "seconds": 74.465,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "mechanism-d4",
+      "type": "mechanism",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 141,
+        "outputTokens": 2091,
+        "thinkingTokens": 1909,
+        "cost": 0.0010596,
+        "seconds": 16.693,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 15800,
+        "outputTokens": 2813,
+        "thinkingTokens": 2301,
+        "cost": 0.00188118,
+        "seconds": 22.88,
+        "toolCalls": 4
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 160,
+        "outputTokens": 7428,
+        "thinkingTokens": 7217,
+        "cost": 0.00373,
+        "seconds": 55.798,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 49223,
+        "outputTokens": 7422,
+        "thinkingTokens": 4754,
+        "cost": 0.00518622,
+        "seconds": 49.703,
+        "toolCalls": 4
+      }
+    },
+    {
+      "id": "mechanism-d5",
+      "type": "mechanism",
+      "marks": 5,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 154,
+        "outputTokens": 4837,
+        "thinkingTokens": 4467,
+        "cost": 0.0024339,
+        "seconds": 36.725,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 18952,
+        "outputTokens": 4799,
+        "thinkingTokens": 4136,
+        "cost": 0.00321892,
+        "seconds": 37.329,
+        "toolCalls": 7
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 139,
+        "outputTokens": 7048,
+        "thinkingTokens": 6732,
+        "cost": 0.0035379,
+        "seconds": 52.055,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 71632,
+        "outputTokens": 16189,
+        "thinkingTokens": 11599,
+        "cost": 0.01057259,
+        "seconds": 102.293,
+        "toolCalls": 4
+      }
+    },
+    {
+      "id": "retrosynthesis-3",
+      "type": "retrosynthesis",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 108,
+        "outputTokens": 1191,
+        "thinkingTokens": 1111,
+        "cost": 0.0006063,
+        "seconds": 11.064,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3453,
+        "outputTokens": 843,
+        "thinkingTokens": 682,
+        "cost": 0.000569155,
+        "seconds": 8.38,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 110,
+        "outputTokens": 553,
+        "thinkingTokens": 478,
+        "cost": 0.0002875,
+        "seconds": 4.726,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 38614,
+        "outputTokens": 2663,
+        "thinkingTokens": 2014,
+        "cost": 0.00221652,
+        "seconds": 28.673,
+        "toolCalls": 6
+      }
+    },
+    {
+      "id": "retrosynthesis-d1",
+      "type": "retrosynthesis",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 110,
+        "outputTokens": 2284,
+        "thinkingTokens": 2242,
+        "cost": 0.001153,
+        "seconds": 19.94,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3799,
+        "outputTokens": 1228,
+        "thinkingTokens": 1083,
+        "cost": 0.0008046749999999999,
+        "seconds": 10.511,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 116,
+        "outputTokens": 2713,
+        "thinkingTokens": 2639,
+        "cost": 0.0013681,
+        "seconds": 19.272,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 16883,
+        "outputTokens": 1611,
+        "thinkingTokens": 1387,
+        "cost": 0.001223425,
+        "seconds": 16.152,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "retrosynthesis-d3",
+      "type": "retrosynthesis",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 122,
+        "outputTokens": 520,
+        "thinkingTokens": 472,
+        "cost": 0.0002722,
+        "seconds": 5.668,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5402,
+        "outputTokens": 895,
+        "thinkingTokens": 676,
+        "cost": 0.0006304399999999999,
+        "seconds": 9.82,
+        "toolCalls": 3
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 124,
+        "outputTokens": 1686,
+        "thinkingTokens": 1611,
+        "cost": 0.0008554,
+        "seconds": 13.381,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 15901,
+        "outputTokens": 734,
+        "thinkingTokens": 496,
+        "cost": 0.00069012,
+        "seconds": 8.889,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "retrosynthesis-d4",
+      "type": "retrosynthesis",
+      "marks": 5,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 135,
+        "outputTokens": 3594,
+        "thinkingTokens": 3499,
+        "cost": 0.0018105,
+        "seconds": 29.345,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3612,
+        "outputTokens": 768,
+        "thinkingTokens": 576,
+        "cost": 0.000548425,
+        "seconds": 7.148,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 158,
+        "outputTokens": 5269,
+        "thinkingTokens": 5177,
+        "cost": 0.0026503,
+        "seconds": 38.487,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 18317,
+        "outputTokens": 2063,
+        "thinkingTokens": 1558,
+        "cost": 0.001607975,
+        "seconds": 15.481,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "retrosynthesis-d5",
+      "type": "retrosynthesis",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 133,
+        "outputTokens": 2211,
+        "thinkingTokens": 2116,
+        "cost": 0.0011188,
+        "seconds": 18.58,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 8258,
+        "outputTokens": 2456,
+        "thinkingTokens": 2069,
+        "cost": 0.001710325,
+        "seconds": 17.497,
+        "toolCalls": 5
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 138,
+        "outputTokens": 3212,
+        "thinkingTokens": 3106,
+        "cost": 0.0016198,
+        "seconds": 23.332,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 11726,
+        "outputTokens": 2612,
+        "thinkingTokens": 2309,
+        "cost": 0.001705205,
+        "seconds": 19.325,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "retrosynthesis-h1",
+      "type": "retrosynthesis",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 120,
+        "outputTokens": 1074,
+        "thinkingTokens": 978,
+        "cost": 0.000549,
+        "seconds": 8.775,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5441,
+        "outputTokens": 630,
+        "thinkingTokens": 342,
+        "cost": 0.00049856,
+        "seconds": 10.441,
+        "toolCalls": 4
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 116,
+        "outputTokens": 1023,
+        "thinkingTokens": 928,
+        "cost": 0.0005231,
+        "seconds": 9.348,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 25721,
+        "outputTokens": 2833,
+        "thinkingTokens": 2411,
+        "cost": 0.0021111,
+        "seconds": 26.268,
+        "toolCalls": 4
+      }
+    },
+    {
+      "id": "route-d1",
+      "type": "route",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 181,
+        "outputTokens": 8609,
+        "thinkingTokens": 8276,
+        "cost": 0.0043226,
+        "seconds": 62.665,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 73622,
+        "outputTokens": 10037,
+        "thinkingTokens": 9347,
+        "cost": 0.00688419,
+        "seconds": 82.392,
+        "toolCalls": 13
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 200,
+        "outputTokens": 5103,
+        "thinkingTokens": 4722,
+        "cost": 0.0025715,
+        "seconds": 34.101,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 30910,
+        "outputTokens": 10420,
+        "thinkingTokens": 8531,
+        "cost": 0.00660321,
+        "seconds": 69.064,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "route-d2",
+      "type": "route",
+      "marks": 5,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 181,
+        "outputTokens": 4257,
+        "thinkingTokens": 3897,
+        "cost": 0.0021466,
+        "seconds": 30.368,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 9481,
+        "outputTokens": 5308,
+        "thinkingTokens": 4606,
+        "cost": 0.00332807,
+        "seconds": 37.875,
+        "toolCalls": 9
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 175,
+        "outputTokens": 5040,
+        "thinkingTokens": 4765,
+        "cost": 0.0025375,
+        "seconds": 37.329,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 34437,
+        "outputTokens": 6966,
+        "thinkingTokens": 5906,
+        "cost": 0.004669905,
+        "seconds": 47.838,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "route-d3",
+      "type": "route",
+      "marks": 5,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 160,
+        "outputTokens": 1228,
+        "thinkingTokens": 1080,
+        "cost": 0.00063,
+        "seconds": 12.632,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3603,
+        "outputTokens": 919,
+        "thinkingTokens": 724,
+        "cost": 0.000619925,
+        "seconds": 7.187,
+        "toolCalls": 4
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 162,
+        "outputTokens": 1006,
+        "thinkingTokens": 861,
+        "cost": 0.0005192,
+        "seconds": 7.925,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 29415,
+        "outputTokens": 4954,
+        "thinkingTokens": 4397,
+        "cost": 0.0033862149999999997,
+        "seconds": 39.247,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "structure-4",
+      "type": "structure",
+      "marks": 2,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 122,
+        "outputTokens": 1534,
+        "thinkingTokens": 1448,
+        "cost": 0.0007792,
+        "seconds": 12.543,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5450,
+        "outputTokens": 946,
+        "thinkingTokens": 690,
+        "cost": 0.000694025,
+        "seconds": 12.292,
+        "toolCalls": 3
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 120,
+        "outputTokens": 1319,
+        "thinkingTokens": 1244,
+        "cost": 0.0006715,
+        "seconds": 10.318,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 38179,
+        "outputTokens": 5620,
+        "thinkingTokens": 5033,
+        "cost": 0.00382936,
+        "seconds": 47.161,
+        "toolCalls": 6
+      }
+    },
+    {
+      "id": "structure-5",
+      "type": "structure",
+      "marks": 2,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 124,
+        "outputTokens": 369,
+        "thinkingTokens": 300,
+        "cost": 0.0001969,
+        "seconds": 3.187,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4584,
+        "outputTokens": 272,
+        "thinkingTokens": 79,
+        "cost": 0.00024371499999999998,
+        "seconds": 6.145,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 109,
+        "outputTokens": 402,
+        "thinkingTokens": 320,
+        "cost": 0.0002119,
+        "seconds": 3.349,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 31852,
+        "outputTokens": 2466,
+        "thinkingTokens": 1787,
+        "cost": 0.001985615,
+        "seconds": 20.431,
+        "toolCalls": 4
+      }
+    },
+    {
+      "id": "structure-d1",
+      "type": "structure",
+      "marks": 3,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 104,
+        "outputTokens": 2467,
+        "thinkingTokens": 2397,
+        "cost": 0.0012439,
+        "seconds": 18.295,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4674,
+        "outputTokens": 390,
+        "thinkingTokens": 184,
+        "cost": 0.00031339,
+        "seconds": 7.689,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 106,
+        "outputTokens": 2431,
+        "thinkingTokens": 2349,
+        "cost": 0.0012261,
+        "seconds": 18.109,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 14862,
+        "outputTokens": 313,
+        "thinkingTokens": 167,
+        "cost": 0.00038666,
+        "seconds": 6.01,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "structure-d2",
+      "type": "structure",
+      "marks": 2,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 125,
+        "outputTokens": 3909,
+        "thinkingTokens": 3795,
+        "cost": 0.001967,
+        "seconds": 28.305,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3100,
+        "outputTokens": 540,
+        "thinkingTokens": 338,
+        "cost": 0.00037157499999999997,
+        "seconds": 4.891,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 130,
+        "outputTokens": 4141,
+        "thinkingTokens": 4012,
+        "cost": 0.0020835,
+        "seconds": 30.721,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 23199,
+        "outputTokens": 1802,
+        "thinkingTokens": 1218,
+        "cost": 0.00145285,
+        "seconds": 16.744,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "structure-d3",
+      "type": "structure",
+      "marks": 3,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 140,
+        "outputTokens": 4551,
+        "thinkingTokens": 4433,
+        "cost": 0.0022895,
+        "seconds": 34.414,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3150,
+        "outputTokens": 464,
+        "thinkingTokens": 273,
+        "cost": 0.0003381,
+        "seconds": 5.887,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 143,
+        "outputTokens": 4210,
+        "thinkingTokens": 4081,
+        "cost": 0.0021193,
+        "seconds": 32.308,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 9848,
+        "outputTokens": 340,
+        "thinkingTokens": 115,
+        "cost": 0.00033526,
+        "seconds": 3.239,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "structure-d5",
+      "type": "structure",
+      "marks": 2,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 109,
+        "outputTokens": 1112,
+        "thinkingTokens": 1034,
+        "cost": 0.0005669,
+        "seconds": 8.695,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5028,
+        "outputTokens": 319,
+        "thinkingTokens": 106,
+        "cost": 0.000321105,
+        "seconds": 7.051,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 110,
+        "outputTokens": 1747,
+        "thinkingTokens": 1654,
+        "cost": 0.0008845,
+        "seconds": 13.495,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10148,
+        "outputTokens": 596,
+        "thinkingTokens": 315,
+        "cost": 0.00050789,
+        "seconds": 5.907,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "structure-h1",
+      "type": "structure",
+      "marks": 2,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 114,
+        "outputTokens": 875,
+        "thinkingTokens": 823,
+        "cost": 0.0004489,
+        "seconds": 6.74,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 2945,
+        "outputTokens": 542,
+        "thinkingTokens": 456,
+        "cost": 0.000354465,
+        "seconds": 5.467,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 111,
+        "outputTokens": 1226,
+        "thinkingTokens": 1188,
+        "cost": 0.0006241,
+        "seconds": 10.83,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 16132,
+        "outputTokens": 1010,
+        "thinkingTokens": 803,
+        "cost": 0.0008354899999999999,
+        "seconds": 10.166,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "analysis-3",
+      "type": "analysis",
+      "marks": 3,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 131,
+        "outputTokens": 231,
+        "thinkingTokens": 175,
+        "cost": 0.0001286,
+        "seconds": 2.346,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4776,
+        "outputTokens": 296,
+        "thinkingTokens": 133,
+        "cost": 0.000276495,
+        "seconds": 6.686,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 125,
+        "outputTokens": 226,
+        "thinkingTokens": 157,
+        "cost": 0.0001255,
+        "seconds": 2.257,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 15082,
+        "outputTokens": 439,
+        "thinkingTokens": 257,
+        "cost": 0.00047601,
+        "seconds": 5.446,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "analysis-d1",
+      "type": "analysis",
+      "marks": 3,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 166,
+        "outputTokens": 682,
+        "thinkingTokens": 587,
+        "cost": 0.0003576,
+        "seconds": 7.681,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 6167,
+        "outputTokens": 847,
+        "thinkingTokens": 577,
+        "cost": 0.0006710150000000001,
+        "seconds": 9.018,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 195,
+        "outputTokens": 4346,
+        "thinkingTokens": 4223,
+        "cost": 0.0021925,
+        "seconds": 34.486,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 23671,
+        "outputTokens": 1723,
+        "thinkingTokens": 987,
+        "cost": 0.0014387699999999998,
+        "seconds": 16.854,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "analysis-d2",
+      "type": "analysis",
+      "marks": 3,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 157,
+        "outputTokens": 365,
+        "thinkingTokens": 266,
+        "cost": 0.0001982,
+        "seconds": 3.301,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5219,
+        "outputTokens": 445,
+        "thinkingTokens": 217,
+        "cost": 0.00038406,
+        "seconds": 7.023,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 167,
+        "outputTokens": 1503,
+        "thinkingTokens": 1409,
+        "cost": 0.0007682,
+        "seconds": 11.953,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 15898,
+        "outputTokens": 1064,
+        "thinkingTokens": 797,
+        "cost": 0.0008599200000000001,
+        "seconds": 10.794,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "analysis-d5",
+      "type": "analysis",
+      "marks": 2,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 95,
+        "outputTokens": 352,
+        "thinkingTokens": 337,
+        "cost": 0.0001855,
+        "seconds": 5.519,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 2864,
+        "outputTokens": 236,
+        "thinkingTokens": 173,
+        "cost": 0.000193525,
+        "seconds": 3.568,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 112,
+        "outputTokens": 51,
+        "thinkingTokens": 29,
+        "cost": 0.0000367,
+        "seconds": 2.476,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 9663,
+        "outputTokens": 355,
+        "thinkingTokens": 311,
+        "cost": 0.00032711,
+        "seconds": 7.492,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "analysis-h1",
+      "type": "analysis",
+      "marks": 3,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 144,
+        "outputTokens": 281,
+        "thinkingTokens": 212,
+        "cost": 0.0001549,
+        "seconds": 2.595,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3072,
+        "outputTokens": 353,
+        "thinkingTokens": 207,
+        "cost": 0.00027239,
+        "seconds": 3.886,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 150,
+        "outputTokens": 851,
+        "thinkingTokens": 774,
+        "cost": 0.0004405,
+        "seconds": 8.099,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 15509,
+        "outputTokens": 656,
+        "thinkingTokens": 452,
+        "cost": 0.0006097100000000001,
+        "seconds": 6.645,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "hazard-2",
+      "type": "hazard",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 164,
+        "outputTokens": 2764,
+        "thinkingTokens": 2588,
+        "cost": 0.0013984,
+        "seconds": 20.869,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 7528,
+        "outputTokens": 1091,
+        "thinkingTokens": 804,
+        "cost": 0.0007469800000000001,
+        "seconds": 13.474,
+        "toolCalls": 3
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 148,
+        "outputTokens": 1893,
+        "thinkingTokens": 1709,
+        "cost": 0.0009613,
+        "seconds": 14.778,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 16829,
+        "outputTokens": 1751,
+        "thinkingTokens": 1381,
+        "cost": 0.00131209,
+        "seconds": 18.177,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "hazard-d2",
+      "type": "hazard",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 135,
+        "outputTokens": 4478,
+        "thinkingTokens": 4336,
+        "cost": 0.0022525,
+        "seconds": 33.206,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5010,
+        "outputTokens": 586,
+        "thinkingTokens": 363,
+        "cost": 0.00043706,
+        "seconds": 7.998,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 125,
+        "outputTokens": 6511,
+        "thinkingTokens": 6395,
+        "cost": 0.003268,
+        "seconds": 47.271,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 16270,
+        "outputTokens": 1165,
+        "thinkingTokens": 849,
+        "cost": 0.00094588,
+        "seconds": 10.636,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "hazard-d3",
+      "type": "hazard",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 142,
+        "outputTokens": 4316,
+        "thinkingTokens": 4142,
+        "cost": 0.0021722,
+        "seconds": 33.819,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5474,
+        "outputTokens": 825,
+        "thinkingTokens": 593,
+        "cost": 0.00058259,
+        "seconds": 10.471,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 150,
+        "outputTokens": 6195,
+        "thinkingTokens": 6038,
+        "cost": 0.0031125,
+        "seconds": 44.791,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 16607,
+        "outputTokens": 1217,
+        "thinkingTokens": 810,
+        "cost": 0.0009910049999999999,
+        "seconds": 9.521,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "hazard-d5",
+      "type": "hazard",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 124,
+        "outputTokens": 2415,
+        "thinkingTokens": 2285,
+        "cost": 0.0012199,
+        "seconds": 18.557,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 3404,
+        "outputTokens": 1629,
+        "thinkingTokens": 1455,
+        "cost": 0.0009541899999999999,
+        "seconds": 12.708,
+        "toolCalls": 1
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 128,
+        "outputTokens": 2209,
+        "thinkingTokens": 2070,
+        "cost": 0.0011173,
+        "seconds": 18.316,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 23554,
+        "outputTokens": 2865,
+        "thinkingTokens": 2432,
+        "cost": 0.001972835,
+        "seconds": 26.762,
+        "toolCalls": 3
+      }
+    },
+    {
+      "id": "hazard-d6",
+      "type": "hazard",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 139,
+        "outputTokens": 2901,
+        "thinkingTokens": 2749,
+        "cost": 0.0014644,
+        "seconds": 22.984,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 5986,
+        "outputTokens": 1141,
+        "thinkingTokens": 916,
+        "cost": 0.0007797500000000001,
+        "seconds": 10.969,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 140,
+        "outputTokens": 2711,
+        "thinkingTokens": 2569,
+        "cost": 0.0013695,
+        "seconds": 20.274,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 10359,
+        "outputTokens": 811,
+        "thinkingTokens": 529,
+        "cost": 0.000635095,
+        "seconds": 8.038,
+        "toolCalls": 1
+      }
+    },
+    {
+      "id": "hazard-d7",
+      "type": "hazard",
+      "marks": 5,
+      "smiles": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 144,
+        "outputTokens": 2081,
+        "thinkingTokens": 1895,
+        "cost": 0.0010549,
+        "seconds": 16.361,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 16452,
+        "outputTokens": 2908,
+        "thinkingTokens": 2593,
+        "cost": 0.001972155,
+        "seconds": 29.044,
+        "toolCalls": 5
+      },
+      "name": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 147,
+        "outputTokens": 1879,
+        "thinkingTokens": 1708,
+        "cost": 0.0009542,
+        "seconds": 15.727,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 0,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 21846,
+        "outputTokens": 3991,
+        "thinkingTokens": 3593,
+        "cost": 0.002783905,
+        "seconds": 31.96,
+        "toolCalls": 2
+      }
+    },
+    {
+      "id": "hazard-h1",
+      "type": "hazard",
+      "marks": 5,
+      "smiles": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 138,
+        "outputTokens": 682,
+        "thinkingTokens": 535,
+        "cost": 0.0003548,
+        "seconds": 7.052,
+        "toolCalls": 0
+      },
+      "smiles-tools": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 4741,
+        "outputTokens": 351,
+        "thinkingTokens": 150,
+        "cost": 0.00029732,
+        "seconds": 4.709,
+        "toolCalls": 2
+      },
+      "name": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 133,
+        "outputTokens": 647,
+        "thinkingTokens": 539,
+        "cost": 0.0003368,
+        "seconds": 6.088,
+        "toolCalls": 0
+      },
+      "hexsketch": {
+        "right": 1,
+        "of": 1,
+        "refused": 0,
+        "cutOff": 0,
+        "promptTokens": 15882,
+        "outputTokens": 798,
+        "thinkingTokens": 565,
+        "cost": 0.00072722,
+        "seconds": 7.953,
+        "toolCalls": 2
+      }
+    }
+  ]
+}
