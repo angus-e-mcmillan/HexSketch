@@ -1,11 +1,11 @@
 # v3-claude-haiku-5-5
 
-anthropic/claude-haiku-5.5 (served as anthropic/claude-haiku-5.5, via Claude Platform on AWS), effort medium, 3 repeats of 69 questions worth 285 marks. Total cost $1.31. 2 runs failed (not measured): run again with --run v3-claude-haiku-5-5.
+anthropic/claude-haiku-5.5 (served as anthropic/claude-haiku-5.5, via Claude Platform on AWS), effort medium, 3 repeats of 69 questions worth 285 marks. Total cost $1.33.
 
 | | Names | SMILES | SMILES + HexSketch tools | HexSketch drawing + tools |
 |---|---|---|---|---|
-| **Score** | **218.3 / 285 (206.5–225.3)** | **243.8 / 285 (238.5–250.5)** | **256.7 / 285 (254.5–259.5)** | **256.5 / 285 (246.5–263.5)** |
-| reaction | 92.0 / 116 | 97.3 / 116 | 109.3 / 116 | 108.0 / 116 |
+| **Score** | **219.6 / 285 (206.5–229.3)** | **243.8 / 285 (238.5–250.5)** | **256.7 / 285 (254.5–259.5)** | **256.5 / 285 (246.5–263.5)** |
+| reaction | 93.3 / 116 | 97.3 / 116 | 109.3 / 116 | 108.0 / 116 |
 | multistep | 34.0 / 34 | 34.0 / 34 | 30.7 / 34 | 32.7 / 34 |
 | mechanism | 6.7 / 25 | 11.7 / 25 | 15.0 / 25 | 13.3 / 25 |
 | retrosynthesis | 23.3 / 30 | 30.0 / 30 | 30.0 / 30 | 30.0 / 30 |
@@ -13,19 +13,19 @@ anthropic/claude-haiku-5.5 (served as anthropic/claude-haiku-5.5, via Claude Pla
 | structure | 13.0 / 16 | 16.0 / 16 | 16.0 / 16 | 16.0 / 16 |
 | analysis | 13.0 / 14 | 14.0 / 14 | 14.0 / 14 | 14.0 / 14 |
 | hazard | 26.7 / 35 | 28.3 / 35 | 30.0 / 35 | 30.0 / 35 |
-| Correct | 78% (205) | 86% (207) | 90% (207) | 90% (207) |
-| Right compound, wrong stereochemistry | 10% (205) | 1% (207) | 2% (207) | 2% (207) |
-| Valid structures | 98% (202) | 97% (204) | 100% (204) | 99% (204) |
-| Name matches structure | 65% (127) | 53% (129) | 88% (129) | 92% (129) |
-| Unchanged part kept | 95% (154) | 93% (156) | 97% (156) | 97% (156) |
+| Correct | 78% (207) | 86% (207) | 90% (207) | 90% (207) |
+| Right compound, wrong stereochemistry | 10% (207) | 1% (207) | 2% (207) | 2% (207) |
+| Valid structures | 98% (204) | 97% (204) | 100% (204) | 99% (204) |
+| Name matches structure | 65% (129) | 53% (129) | 88% (129) | 92% (129) |
+| Unchanged part kept | 96% (156) | 93% (156) | 97% (156) | 97% (156) |
 | Hazard flagged | 100% (21) | 95% (21) | 95% (21) | 100% (21) |
-| Drawn the same way round | 32% (147) | 51% (148) | 51% (153) | 86% (152) |
+| Drawn the same way round | 33% (149) | 51% (148) | 51% (153) | 86% (152) |
 | Refused | 0 | 0 | 0 | 0 |
 | Cut off at the token limit, no answer | 0 | 0 | 0 | 0 |
 | cost / question | $0.002 | $0.001 | $0.001 | $0.002 |
-| input tokens / question (from cache) | 218 (0) | 218 (0) | 7325 (4736) | 25757 (19948) |
-| output tokens / question (thinking) | 3075 (2577) | 2040 (1538) | 2244 (1558) | 3060 (1993) |
-| median time | 8 s | 8 s | 8 s | 10 s |
+| input tokens / question (from cache) | 219 (0) | 218 (0) | 7325 (4736) | 25757 (19948) |
+| output tokens / question (thinking) | 3182 (2682) | 2040 (1538) | 2244 (1558) | 3060 (1993) |
+| median time | 9 s | 8 s | 8 s | 10 s |
 | tool calls / question | 0.0 | 0.0 | 1.7 | 2.0 |
 
 Score: marks for answers that are right, averaged over the repeats (range in brackets). Each measure is the share of the answers it applies to (how many in brackets).
@@ -61,8 +61,8 @@ Score: marks for answers that are right, averaged over the repeats (range in bra
 | reaction-s3 | 4 | 1/3 · 15531 · 0.008 · 64 | 3/3 · 1966 · 0.001 · 9 | 3/3 · 1808 · 0.001 · 8 | 3/3 · 3272 · 0.002 · 14 |
 | reaction-s4 | 4 | 0/3 · 9514 · 0.005 · 42 | 3/3 · 2108 · 0.001 · 10 | 3/3 · 2186 · 0.001 · 10 | 3/3 · 3286 · 0.002 · 15 |
 | reaction-s10 | 4 | 0/3 · 11200 · 0.006 · 51 | 0/3 · 2263 · 0.001 · 11 | 1/3 · 2573 · 0.002 · 12 | 2/3 · 4228 · 0.003 · 22 |
-| reaction-s12 | 4 | 1/2 · 9243 · 0.005 · 40 | 3/3 · 2192 · 0.001 · 10 | 3/3 · 2016 · 0.001 · 9 | 3/3 · 3233 · 0.003 · 15 |
-| reaction-s14 | 4 | 2/2 · 21346 · 0.011 · 90 | 3/3 · 1636 · 0.001 · 8 | 3/3 · 1633 · 0.001 · 7 | 3/3 · 2573 · 0.002 · 12 |
+| reaction-s12 | 4 | 2/3 · 9661 · 0.005 · 42 | 3/3 · 2192 · 0.001 · 10 | 3/3 · 2016 · 0.001 · 9 | 3/3 · 3233 · 0.003 · 15 |
+| reaction-s14 | 4 | 2/3 · 20205 · 0.010 · 86 | 3/3 · 1636 · 0.001 · 8 | 3/3 · 1633 · 0.001 · 7 | 3/3 · 2573 · 0.002 · 12 |
 | multistep-2 | 5 | 3/3 · 2090 · 0.001 · 9 | 3/3 · 1463 · 0.001 · 6 | 2/3 · 1793 · 0.001 · 8 | 3/3 · 2167 · 0.002 · 10 |
 | multistep-d2 | 5 | 3/3 · 4192 · 0.002 · 18 | 3/3 · 3569 · 0.002 · 15 | 3/3 · 4480 · 0.003 · 20 | 3/3 · 5559 · 0.004 · 24 |
 | multistep-d3 | 5 | 3/3 · 2843 · 0.001 · 12 | 3/3 · 1976 · 0.001 · 8 | 3/3 · 2622 · 0.002 · 12 | 3/3 · 3076 · 0.002 · 14 |

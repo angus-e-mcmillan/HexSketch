@@ -1,6 +1,6 @@
 {
   "run": "v3-claude-haiku-5-5",
-  "date": "2026-11-29T21:18:13.205Z",
+  "date": "2026-11-29T21:21:00.422Z",
   "model": "anthropic/claude-haiku-5.5",
   "served": [
     "anthropic/claude-haiku-5.5"
@@ -33,20 +33,20 @@
       "hazard": 7
     }
   },
-  "commit": "aa0ed65",
-  "failedRuns": 2,
-  "totalCost": 1.3122343699999985,
+  "commit": "5f56212",
+  "failedRuns": 0,
+  "totalCost": 1.3265101699999986,
   "conditions": {
     "name": {
-      "score": 218.26666666666665,
+      "score": 219.6,
       "scoreRange": [
         206.5,
-        225.3
+        229.3
       ],
       "outOf": 285,
       "byType": {
         "reaction": {
-          "score": 92,
+          "score": 93.33333333333333,
           "outOf": 116
         },
         "multistep": {
@@ -79,41 +79,41 @@
         }
       },
       "correct": {
-        "rate": 0.7804878048780488,
-        "n": 205
+        "rate": 0.7777777777777778,
+        "n": 207
       },
       "stereo": {
-        "rate": 0.0975609756097561,
-        "n": 205
+        "rate": 0.10144927536231885,
+        "n": 207
       },
       "valid": {
-        "rate": 0.9752475247524752,
-        "n": 202
+        "rate": 0.9754901960784313,
+        "n": 204
       },
       "consistent": {
-        "rate": 0.6535433070866141,
-        "n": 127
+        "rate": 0.6511627906976745,
+        "n": 129
       },
       "preserved": {
-        "rate": 0.9545454545454546,
-        "n": 154
+        "rate": 0.9551282051282052,
+        "n": 156
       },
       "flagged": {
         "rate": 1,
         "n": 21
       },
       "oriented": {
-        "rate": 0.3197278911564626,
-        "n": 147
+        "rate": 0.3288590604026846,
+        "n": 149
       },
       "refused": 0,
       "cutOff": 0,
-      "cost": 0.0015590609756097563,
-      "tokens": 3074.5560975609756,
-      "reasoning": 2576.9121951219513,
-      "prompt": 217.82926829268294,
+      "cost": 0.0016129628019323674,
+      "tokens": 3182.154589371981,
+      "reasoning": 2682.0338164251207,
+      "prompt": 218.85507246376812,
       "cachedPrompt": 0,
-      "seconds": 8.387,
+      "seconds": 8.646,
       "toolCalls": 0
     },
     "smiles": {
@@ -1791,15 +1791,15 @@
       "type": "reaction",
       "marks": 4,
       "name": {
-        "right": 1,
-        "of": 2,
+        "right": 2,
+        "of": 3,
         "refused": 0,
         "cutOff": 0,
         "promptTokens": 320,
-        "outputTokens": 9242.5,
-        "thinkingTokens": 8452.5,
-        "cost": 0.00465325,
-        "seconds": 39.691500000000005,
+        "outputTokens": 9661,
+        "thinkingTokens": 8870,
+        "cost": 0.0048625,
+        "seconds": 41.84633333333334,
         "toolCalls": 0
       },
       "smiles": {
@@ -1845,14 +1845,14 @@
       "marks": 4,
       "name": {
         "right": 2,
-        "of": 2,
+        "of": 3,
         "refused": 0,
         "cutOff": 0,
         "promptTokens": 328,
-        "outputTokens": 21346,
-        "thinkingTokens": 20718,
-        "cost": 0.0107058,
-        "seconds": 89.821,
+        "outputTokens": 20205.333333333332,
+        "thinkingTokens": 19548.333333333332,
+        "cost": 0.010135466666666667,
+        "seconds": 85.687,
         "toolCalls": 0
       },
       "smiles": {
