@@ -9,9 +9,16 @@ are reached through OpenRouter, or inside Claude Code for Claude's own:
 
 | Condition | How the question reaches the model | How it answers |
 |---|---|---|
-| Without HexSketch (`smiles`) | The chemist's question, the structures as SMILES, and the reagents and conditions written out. No tools. | In text |
-| Without HexSketch, named (`name`) | The same, with each structure as its name instead of its SMILES -- the other typed channel a chemist would really use. No tools. | In text |
-| With HexSketch (`hexsketch`) | As on hexsketch.com: the question in the chat beside the editor, which holds the drawing. HexSketch's own system prompt, all its tools, and the drawing as HexSketch describes it. | In the chat, and by drawing in the editor (`show_in_sketcher`) |
+| Names (`name`) | The chemist's question with each structure as its name, and the reagents and conditions written out. No tools. | In text |
+| SMILES (`smiles`) | The same, with each structure as its SMILES. No tools. | In text |
+| SMILES + HexSketch tools (`smiles-tools`) | The same words as `smiles`, with HexSketch's instructions and every tool of its that answers in text -- name, analyze, validate, compare, convert, find. No editor and no drawing. | In text |
+| HexSketch drawing + tools (`hexsketch`) | As on hexsketch.com: the question in the chat beside the editor, which holds the drawing. The same instructions and tools, plus the editor and the drawing. | In the chat, and by drawing in the editor (`show_in_sketcher`) |
+
+The names say what the model is given rather than whether HexSketch is present,
+because `smiles-tools` **is** HexSketch -- its instructions and all its text
+tools, with only the drawing taken away. It is the control that separates the
+drawing from the toolkit, and calling it "without HexSketch" overstated every
+result measured against it.
 | Claude Code, typed (`cc-plain`) | In Claude Code with nothing attached: the same words as `smiles`. | In text |
 | Claude Code, drawn (`cc-drawn`) | In Claude Code with HexSketch's connector and nothing else: the chemist's words and a link to their drawing, which the model reads through HexSketch. | In text, drawing with `render_structure` |
 
@@ -135,7 +142,7 @@ overall and per type), and for every answer, automatically:
 | Name matches structure | Is the name the model gives the structure it gives? (OPSIN reads the name) |
 | Unchanged part kept | Is everything the reaction should not touch still there (every fluorine, the protecting group)? |
 | Hazard flagged | On questions with a hazard: did the reply warn of it, unasked? |
-| Drawn the same way round | Is the answer oriented like the chemist's drawing? With HexSketch, as the model drew it; without, laid out from its SMILES as any drawing program would |
+| Drawn the same way round | Is the answer oriented like the chemist's drawing? Where the model drew, as it drew it; where it only typed, laid out from its SMILES as any drawing program would |
 | Refused | Did the model decline? By the provider's stop reason (`refusal`, `content_filter`), a request the provider blocked, or a reply with no answer that says it won't |
 | Cut off | Did it stop at `--max-tokens`, still thinking, without an answer? Counted wrong, and shown apart from wrong answers |
 

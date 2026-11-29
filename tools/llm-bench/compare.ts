@@ -77,8 +77,8 @@ function scatter(id: string, title: string, xName: string, x: (d: Dot) => number
   }
   // Legend: which colour is which, on the subtitle's line after its text.
   const lx = L + 330;
-  out.push(`<circle cx="${lx}" cy="34" r="5" fill="${ink('without')}"/><text x="${lx + 9}" y="38" font-size="11" fill="${ink('text2')}">Without HexSketch</text>`);
-  out.push(`<circle cx="${lx + 125}" cy="34" r="5" fill="${ink('with')}"/><text x="${lx + 134}" y="38" font-size="11" fill="${ink('text2')}">With HexSketch</text>`);
+  out.push(`<circle cx="${lx}" cy="34" r="5" fill="${ink('without')}"/><text x="${lx + 9}" y="38" font-size="11" fill="${ink('text2')}">SMILES</text>`);
+  out.push(`<circle cx="${lx + 125}" cy="34" r="5" fill="${ink('with')}"/><text x="${lx + 134}" y="38" font-size="11" fill="${ink('text2')}">HexSketch drawing + tools</text>`);
   out.push('</svg>');
   return out.join('');
 }

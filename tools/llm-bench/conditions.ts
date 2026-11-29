@@ -3,10 +3,10 @@
  *
  * Through OpenRouter, for any model:
  *
- * smiles     Without HexSketch: the chemist types the question and pastes the
+ * smiles     No tools: the chemist types the question and pastes the
  *            structures as SMILES, with the reagents written out. No tools.
  *            The model answers in text.
- * hexsketch  With HexSketch, as on hexsketch.com: the question is typed in
+ * hexsketch  HexSketch's drawing and tools, as on hexsketch.com: the question is typed in
  *            the chat beside the editor, which holds the chemist's drawing.
  *            The model gets HexSketch's own system prompt, its tools, and the
  *            drawing as HexSketch describes it with each message; it answers
@@ -40,7 +40,7 @@ export type Condition = 'smiles' | 'smiles-tools' | 'name' | 'molfile' | 'selfie
  * nor drawing. HexSketch above it is the drawing; HexSketch level with it is the toolkit, and the
  * drawing is worth less than the headline says.
  */
-export const CONDITIONS: Condition[] = ['smiles', 'smiles-tools', 'name', 'hexsketch'];
+export const CONDITIONS: Condition[] = ['name', 'smiles', 'smiles-tools', 'hexsketch'];
 export const ALL_CONDITIONS: Condition[] = ['smiles', 'smiles-tools', 'name', 'molfile', 'selfies', 'hexsketch', 'cc-plain', 'cc-name', 'cc-hexsketch', 'cc-drawn'];
 /**
  * The Claude Code conditions: the model runs inside Claude Code itself
@@ -68,20 +68,28 @@ export const CLAUDE_CODE: Condition[] = ['cc-plain', 'cc-name', 'cc-hexsketch', 
 /** The two conditions a Claude Code run compares unless told otherwise: the question typed, and drawn. */
 /** The three a Claude Code run compares unless told otherwise: typed, named, and drawn. The same
  * three channels an OpenRouter run compares, so the two surfaces answer the same question. */
-export const CLAUDE_CODE_PAIR: Condition[] = ['cc-plain', 'cc-name', 'cc-drawn'];
+export const CLAUDE_CODE_PAIR: Condition[] = ['cc-name', 'cc-plain', 'cc-drawn'];
 
 /** What each condition is called in a report, so four columns can be told apart. */
+/**
+ * What each condition is called in a report.
+ *
+ * Named for what the model is given, not for whether HexSketch is present, because on that reading
+ * three of the four conditions would be "without HexSketch" and one of them is not: `smiles-tools`
+ * is HexSketch, with its instructions and every tool that answers in text, and only the drawing
+ * taken away. Calling it "without HexSketch" overstated every result measured against it.
+ */
 export const CONDITION_NAME: Record<Condition, string> = {
-  smiles: 'Without HexSketch',
-  'smiles-tools': "Without HexSketch, with HexSketch's tools",
-  name: 'Without HexSketch, structures named',
-  molfile: 'Without HexSketch, structures as molfiles',
-  selfies: 'Without HexSketch, structures as SELFIES',
-  hexsketch: 'With HexSketch',
-  'cc-plain': 'Claude Code, no tools',
-  'cc-name': 'Claude Code, structures named',
-  'cc-hexsketch': 'Claude Code with HexSketch',
-  'cc-drawn': 'Claude Code with HexSketch, question drawn',
+  name: 'Names',
+  smiles: 'SMILES',
+  'smiles-tools': 'SMILES + HexSketch tools',
+  hexsketch: 'HexSketch drawing + tools',
+  molfile: 'Molfiles',
+  selfies: 'SELFIES',
+  'cc-plain': 'Claude Code: SMILES, no tools',
+  'cc-name': 'Claude Code: names, no tools',
+  'cc-hexsketch': 'Claude Code: SMILES + HexSketch tools',
+  'cc-drawn': 'Claude Code: HexSketch, question drawn',
 };
 
 /** The system prompt without HexSketch: neutral, so only HexSketch's own instructions differ. */

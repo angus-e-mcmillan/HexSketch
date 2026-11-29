@@ -52,7 +52,7 @@ const cssInk: Ink = (r) => `var(--${r})`;
 const hexInk: Ink = (r) => LIGHT[r];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const SERIES = [{ key: 'smiles', name: 'Without HexSketch', role: 'without' as Role }, { key: 'hexsketch', name: 'With HexSketch', role: 'with' as Role }];
+const SERIES = [{ key: 'smiles', name: 'SMILES', role: 'without' as Role }, { key: 'hexsketch', name: 'HexSketch drawing + tools', role: 'with' as Role }];
 
 interface Bars {
   id: string; title: string; subtitle: string;
