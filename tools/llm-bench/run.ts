@@ -181,7 +181,7 @@ async function runOne(job: Job): Promise<RunRecord> {
     writeFileSync(new URL(`transcripts/${job.key}.json`, outDir), JSON.stringify({ record: rec, prompt: start.user }, null, 2));
     return rec;
   }
-  let answering = false;
+  let answering = false, retried = false;
   try {
     for (;;) {
       // Out of rounds, or the tools have said all they usefully can: one last turn without them, so
@@ -212,7 +212,12 @@ async function runOne(job: Job): Promise<RunRecord> {
       if (m.content) rec.text += `${m.content}\n`;
       // The thinking goes back with the turn (reasoning_details), as Claude's API needs for tool use; hexsketch.com does not send it.
       messages.push({ role: 'assistant', content: m.content ?? '', ...(m.tool_calls?.length ? { tool_calls: m.tool_calls } : {}), ...(m.reasoning_details && !web ? { reasoning_details: m.reasoning_details } : {}) });
-      if (!m.tool_calls?.length) { rec.final = m.content ?? ''; break; }
+      if (!m.tool_calls?.length) {
+        // An answering turn that came back empty: deepseek-v4.1-flash did this, ending the run with
+        // no answer at all. Give it the tools back and one more turn rather than record a blank.
+        if (!m.content?.trim() && answering && !retried) { retried = true; answering = false; continue; }
+        rec.final = m.content ?? ''; break;
+      }
       let again = false;
       for (const call of m.tool_calls) {
         const out = await runTool(editor, call.function.name, call.function.arguments);
@@ -220,11 +225,16 @@ async function runOne(job: Job): Promise<RunRecord> {
         messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(out.result) });
         if (out.error || needsAnotherTurn(out.result)) again = true;
       }
-      // As hexsketch.com now runs it: a model that has written its reply alongside its tool calls is
-      // asked again only when a result needs it to act. The results still go into the conversation,
+      // As hexsketch.com now runs it: a model that has already ANSWERED alongside its tool calls is
+      // not asked again when the results need no action. The results still go into the conversation,
       // so the next turn sees them; what is skipped is a round trip that re-sends every tool schema
       // to be told nothing. See needsAnotherTurn in the toolkit for what counts.
-      if (!again && m.content?.trim()) { rec.final = m.content; break; }
+      //
+      // It must be the answer and not merely words. A first version broke on any content at all, and
+      // cut models off mid-thought: glm-5.3-flash narrates while it works ("Let me draw the
+      // product.", then a tool call), so it was stopped three tool calls in, before it had answered,
+      // and scored zero on a question it was getting right.
+      if (!again && finalAnswer(m.content ?? '').answer) { rec.final = m.content!; break; }
       // Nothing in the results needs a tool to put right, so the next turn is the answer: ask for it
       // without the schemas. Where something does, the tools go up again so the model can fix it.
       answering = !again;
