@@ -81,5 +81,9 @@
  "BrCC1=CC(F)=CC=C1C#N": 72,
  "BrCCCc1ccc(Cl)cc1": 56,
  "N#Cc1c(CBr)cc(F)cc1": 72,
- "N3CCC[C@@H](NC(=O)OC(C)(C)C)C3": 64
+ "N3CCC[C@@H](NC(=O)OC(C)(C)C)C3": 64,
+ "N=C(c1ccccc1)c1ccccc1": 75,
+ "CC(C)(C)OC(=O)N1CCC(I)CC1": 70,
+ "OC(=O)c1cccc(Br)n1": 81,
+ "CC(C)(C)OC(=O)N[C@H]1CCCNC1": 69
 }
