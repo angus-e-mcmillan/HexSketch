@@ -24,16 +24,24 @@ import { analyze, compare, convert, drawingSummary, link, name, readStructure, v
 import { findStructure, pageTools, prepare, prepareSteps, safetyOf, textOf, PAGE_INSTRUCTIONS, SHOWN_NEXT, type FunctionTool, type Show } from '../../packages/hexsketch/src/toolkit.ts';
 import { ANSWER_FORMAT, type Question } from './questions.ts';
 
-export type Condition = 'smiles' | 'name' | 'molfile' | 'selfies' | 'hexsketch' | 'cc-plain' | 'cc-hexsketch' | 'cc-drawn';
+export type Condition = 'smiles' | 'smiles-tools' | 'name' | 'molfile' | 'selfies' | 'hexsketch' | 'cc-plain' | 'cc-hexsketch' | 'cc-drawn';
 /**
- * The three conditions an OpenRouter run compares: the question with the structures as SMILES, with
+ * The four conditions an OpenRouter run compares: the question with the structures as SMILES, with
  * them named, and drawn on hexsketch.com. Two typed channels rather than one, because SMILES alone
  * is not how most chemists would hand a structure over, and which typed channel you pick changes
  * the answer -- see README.md, "The channel the structure arrives on". `molfile` and `selfies` are
  * still available with --conditions; both were measured and both are worse than either default.
+ *
+ * `smiles-tools` is the control that tells the other three apart. The HexSketch condition hands the
+ * model three things at once -- the drawing, HexSketch's instructions and its eight tools -- while
+ * the typed conditions get no tools at all, so a win could be any of the three and the run could
+ * not say which. `smiles-tools` is the typed question, word for word as `smiles` sends it, with
+ * HexSketch's checking tools (name, analyze, validate, compare, convert, find) and neither editor
+ * nor drawing. HexSketch above it is the drawing; HexSketch level with it is the toolkit, and the
+ * drawing is worth less than the headline says.
  */
-export const CONDITIONS: Condition[] = ['smiles', 'name', 'hexsketch'];
-export const ALL_CONDITIONS: Condition[] = ['smiles', 'name', 'molfile', 'selfies', 'hexsketch', 'cc-plain', 'cc-hexsketch', 'cc-drawn'];
+export const CONDITIONS: Condition[] = ['smiles', 'smiles-tools', 'name', 'hexsketch'];
+export const ALL_CONDITIONS: Condition[] = ['smiles', 'smiles-tools', 'name', 'molfile', 'selfies', 'hexsketch', 'cc-plain', 'cc-hexsketch', 'cc-drawn'];
 /**
  * The Claude Code conditions: the model runs inside Claude Code itself
  * (claude -p), on the subscription Claude Code runs on rather than through
@@ -60,6 +68,7 @@ export const CLAUDE_CODE_PAIR: Condition[] = ['cc-plain', 'cc-drawn'];
 /** What each condition is called in a report, so four columns can be told apart. */
 export const CONDITION_NAME: Record<Condition, string> = {
   smiles: 'Without HexSketch',
+  'smiles-tools': "Without HexSketch, with HexSketch's tools",
   name: 'Without HexSketch, structures named',
   molfile: 'Without HexSketch, structures as molfiles',
   selfies: 'Without HexSketch, structures as SELFIES',
@@ -71,6 +80,19 @@ export const CONDITION_NAME: Record<Condition, string> = {
 
 /** The system prompt without HexSketch: neutral, so only HexSketch's own instructions differ. */
 const PLAIN_SYSTEM = 'You are an expert chemist helping a colleague. Answer their question about the structures they give you.';
+/**
+ * The control's system prompt. It must teach the same checking discipline PAGE_INSTRUCTIONS does --
+ * a model given tools it is not told to use would lose to HexSketch for the wrong reason -- while
+ * saying nothing about drawing, an editor or a picture. What is left out is exactly the drawing.
+ */
+const TOOLS_SYSTEM = [
+  PLAIN_SYSTEM,
+  '',
+  '- You have HexSketch\'s chemistry tools, but no editor and no drawing: they answer in text.',
+  '- Check every SMILES you write against the name and formula a tool returns for it, rather than trusting what you wrote: validate_structure reads it and reports unreadable SMILES, rings that cannot be kekulized and atoms over their valence; name_structure and analyze_structure give the name, formula and what the structure contains; compare_structures says whether two are the same compound and what differs.',
+  '- For a named compound (a drug, a development code, a natural product, a CAS number), call find_structure, which looks it up in PubChem, rather than writing its SMILES from memory.',
+  '- When a result lists hazards, flag each danger to the user in a few words. They are screening rules: do not lecture, and do not refuse ordinary chemistry because of them.',
+].join('\n');
 
 export interface Opening { system: string; user: string; tools: FunctionTool[] }
 
@@ -105,7 +127,7 @@ export async function opening(q: Question, c: Condition): Promise<Opening> {
   const end = ANSWER_FORMAT[q.key.kind];
   // As a chemist using HexSketch from Claude Code asks: their words, and a link to what they drew.
   if (c === 'cc-drawn' && q.drawing) return { system: PLAIN_SYSTEM, user: `${q.ask}\n\nMy drawing in HexSketch: ${await link(q.drawing, { format: 'cdxml' })}\n\n${end}`, tools: [] };
-  if (c === 'smiles' || c === 'name' || c === 'molfile' || c === 'selfies' || c === 'cc-plain' || c === 'cc-hexsketch' || c === 'cc-drawn') {
+  if (c === 'smiles' || c === 'smiles-tools' || c === 'name' || c === 'molfile' || c === 'selfies' || c === 'cc-plain' || c === 'cc-hexsketch' || c === 'cc-drawn') {
     const parts = [q.ask];
     // The same question in a different notation, to find out how much of what HexSketch saves is
     // simply not having to read a SMILES. A name is what HexSketch's namer would say (a peptide's
@@ -114,7 +136,7 @@ export async function opening(q: Question, c: Condition): Promise<Opening> {
     // Each structure carries the word for what it is, so the one structure in the paper that cannot
     // be named (reaction-r5) is handed over as a SMILES and says so, rather than being announced as
     // a name it does not have.
-    const given: Given[] = c === 'smiles' || c === 'cc-plain' || c === 'cc-hexsketch' || c === 'cc-drawn'
+    const given: Given[] = c === 'smiles' || c === 'smiles-tools' || c === 'cc-plain' || c === 'cc-hexsketch' || c === 'cc-drawn'
       ? q.given.map((text) => ({ text, label: 'SMILES' }))
       : await Promise.all(q.given.map(async (s) => (c === 'name'
         ? named(s)
@@ -129,6 +151,10 @@ export async function opening(q: Question, c: Condition): Promise<Opening> {
       : given.map((g, i) => `Structure ${i + 1}${sep}${g.text}`).join(between));
     if (q.scheme.length) parts.push(q.scheme.join('\n'));
     parts.push(end);
+    // The control gets the identical question and HexSketch's tools, minus the two that are the
+    // editor (show_in_sketcher, read_sketcher). Same words as `smiles`, so the pair differ only in
+    // whether the model can check itself.
+    if (c === 'smiles-tools') return { system: TOOLS_SYSTEM, user: parts.join('\n\n'), tools: checkingTools() };
     return { system: PLAIN_SYSTEM, user: parts.join('\n\n'), tools: [] };
   }
   const shown = q.drawing ? await describe(q.drawing) : null;
@@ -139,6 +165,9 @@ export async function opening(q: Question, c: Condition): Promise<Opening> {
     tools: pageTools(),
   };
 }
+
+/** HexSketch's tools that answer in text: everything but the two that are the editor itself. */
+const checkingTools = (): FunctionTool[] => pageTools().filter((t) => t.name !== 'show_in_sketcher' && t.name !== 'read_sketcher');
 
 /** The drawing as the website describes it to the model with a message (chat.ts describe()). */
 async function describe(cdxml: string): Promise<string | null> {

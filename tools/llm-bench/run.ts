@@ -181,15 +181,19 @@ async function runOne(job: Job): Promise<RunRecord> {
     writeFileSync(new URL(`transcripts/${job.key}.json`, outDir), JSON.stringify({ record: rec, prompt: start.user }, null, 2));
     return rec;
   }
+  let answering = false;
   try {
     for (;;) {
-      // Out of rounds: one last turn without tools, so the model has to answer.
-      const toolsNow = start.tools.length && rec.rounds < maxRounds;
+      // Out of rounds, or the tools have said all they usefully can: one last turn without them, so
+      // the model has to answer. The schemas are then left out of the request rather than sent with
+      // tool_choice 'none', which costs the same tokens and buys nothing: on the exam they are 6393
+      // tokens, about three fifths of everything sent on a turn.
+      const toolsNow = start.tools.length > 0 && rec.rounds < maxRounds && !answering;
       const reply = await ask({
         model, messages: cached(model, messages), max_tokens: web ? WEBSITE.maxTokens(model) : maxTokens,
         // --effort none for a model without a thinking mode: require_parameters would otherwise rule out every provider.
         ...(web ? { reasoning: { effort: WEBSITE.effort } } : opt.effort === 'none' ? {} : { reasoning: { effort: opt.effort } }),
-        ...(start.tools.length ? { tools: start.tools.map((t) => ({ type: 'function', function: t })), tool_choice: toolsNow ? 'auto' : 'none' } : {}),
+        ...(toolsNow ? { tools: start.tools.map((t) => ({ type: 'function', function: t })) } : {}),
         provider: { ...(opt.provider ? { order: [opt.provider], allow_fallbacks: false } : {}), require_parameters: true },
         usage: { include: true },
       }, deadline);
@@ -221,6 +225,9 @@ async function runOne(job: Job): Promise<RunRecord> {
       // so the next turn sees them; what is skipped is a round trip that re-sends every tool schema
       // to be told nothing. See needsAnotherTurn in the toolkit for what counts.
       if (!again && m.content?.trim()) { rec.final = m.content; break; }
+      // Nothing in the results needs a tool to put right, so the next turn is the answer: ask for it
+      // without the schemas. Where something does, the tools go up again so the model can fix it.
+      answering = !again;
     }
   } catch (err) {
     const message = (err as Error).message;
