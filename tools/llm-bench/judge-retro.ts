@@ -73,6 +73,9 @@ const described = async (smiles: string) => {
   return `${smiles}${formula ? `  (${formula}${named ? `, ${named}` : ''})` : ''}`;
 };
 
+/** A reply that cannot be read is not a rejection: it is a judgement that did not happen. */
+class Unjudged extends Error {}
+
 async function judge(target: string, precursors: string[]): Promise<{ works: boolean; why: string }> {
   const prompt = [
     'You are marking an organic chemistry exam. A candidate was asked for starting materials for a ONE-STEP synthesis of a target compound.',
@@ -94,18 +97,32 @@ async function judge(target: string, precursors: string[]): Promise<{ works: boo
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key || 'proxy-injects-the-real-one'}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: opt.model, messages: [{ role: 'user', content: prompt }], max_tokens: 400 }),
+    // The judge is a reasoning model: at 400 tokens it spent them all thinking and returned content
+    // null, every time, and an empty reply was being read as a rejection. All 94 of the first run's
+    // verdicts were that artefact. Room to think and then answer, and effort kept low because the
+    // question is a short one.
+    body: JSON.stringify({
+      model: opt.model,
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 4000,
+      reasoning: { effort: 'low' },
+    }),
   });
   if (!res.ok) throw new Error(`judge: ${res.status} ${(await res.text()).slice(0, 200)}`);
-  const body = await res.json() as { choices?: { message?: { content?: string } }[] };
-  const text = body.choices?.[0]?.message?.content ?? '';
+  const body = await res.json() as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
+  const choice = body.choices?.[0];
+  const text = choice?.message?.content ?? '';
+  const verdict = /^\s*VERDICT:\s*(YES|NO)\b/im.exec(text)?.[1]?.toUpperCase();
+  // No verdict means the judge did not answer -- it ran out of tokens, or replied in some other
+  // shape. Rejecting on that would mark a candidate wrong because the marker failed.
+  if (!verdict) throw new Unjudged(`no verdict in the reply (${choice?.finish_reason ?? 'no finish reason'}, ${text.length} chars)`);
   return {
-    works: /^\s*VERDICT:\s*YES/im.test(text),
+    works: verdict === 'YES',
     why: (/^\s*WHY:\s*(.+)$/im.exec(text)?.[1] ?? text.replace(/\s+/g, ' ')).trim().slice(0, 300),
   };
 }
 
-let yes = 0, no = 0;
+let yes = 0, no = 0, unjudged = 0;
 for (const [id, { q, precursors }] of proposals) {
   try {
     const verdict = await judge(q.given[0]!, precursors);
@@ -114,7 +131,11 @@ for (const [id, { q, precursors }] of proposals) {
     console.log(`${verdict.works ? 'YES' : 'NO '}  ${id.split('|')[0]}  ${verdict.why.slice(0, 110)}`);
     writeFileSync(GRADES, JSON.stringify(grades, null, 1) + '\n');
   } catch (err) {
-    console.log(`ERR  ${id.split('|')[0]}  ${(err as Error).message.slice(0, 120)}`);
+    // Left out of grades.json entirely, so it is judged again next time rather than counted as a no.
+    unjudged++;
+    console.log(`SKIP ${id.split('|')[0]}  ${(err as Error).message.slice(0, 120)}`);
   }
 }
-console.log(`\njudged ${yes + no}: ${yes} would give the target, ${no} would not. Re-mark with --run to apply.`);
+console.log(`\njudged ${yes + no}: ${yes} would give the target, ${no} would not.`
+  + (unjudged ? ` ${unjudged} could not be judged and were left ungraded.` : '')
+  + ' Re-mark with --run to apply.');
