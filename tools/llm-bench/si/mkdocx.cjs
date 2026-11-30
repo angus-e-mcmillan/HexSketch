@@ -156,17 +156,17 @@ if (REPRO) {
     new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.6  Reproducibility of responses', font: SERIF, size: 22, bold: true })] }),
     body('Agreement between repeats was assessed on the responses themselves rather than on the marks they earned, since two different incorrect answers may both score zero and appear stable. Three responses were counted as agreeing when each read as the same compound as the first, compared as a labelled graph rather than as a string.'),
     tableS4(),
-    caption('Table S4.', 'Proportion of questions for which all three repeats returned the same compound, by model and channel.'));
+    caption('Table S2.', 'Proportion of questions for which all three repeats returned the same compound, by model and channel.'));
 }
 
 children.push(
   new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.7  Resource use and failure modes', font: SERIF, size: 22, bold: true })] }),
   body('Values are per question, averaged over the 69 questions. Reasoning tokens are generated internally and billed but not returned in the response.'),
   tableS2(),
-  caption('Table S2.', 'Resource use and failure modes by model and input channel.'),
+  caption('Table S3.', 'Resource use and failure modes by model and input channel.'),
   new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.8  Summary of all measurements', font: SERIF, size: 22, bold: true })] }),
   tableS3(),
-  caption('Table S3.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
+  caption('Table S4.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
 
 const doc = new Document({
   styles: { default: {

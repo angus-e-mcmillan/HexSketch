@@ -39,7 +39,7 @@ const pngSize = (b) => ({ w: b.readUInt32BE(16), h: b.readUInt32BE(20) });
     new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 140, line: 276 }, children: [new TextRun({
       text: 'In the tables below, each cell shows the response given on the first of the three repeats, rendered as a structure; for the HexSketch channel this is the structure the model drew in the editor where it drew one. Beneath each response are the marks awarded on all three repeats, in order, so that a cell reports both what the model answered and whether it answered the same way again. Light green shading indicates full marks on all three repeats and light red zero on all three; a dash indicates a repeat for which no response was recorded.', font: SERIF, size: 21 })] }),
     new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 240, line: 276 }, children: [
-      new TextRun({ text: 'Table S3. ', font: SERIF, size: 21, bold: true }),
+      new TextRun({ text: 'Table S5. ', font: SERIF, size: 21, bold: true }),
       new TextRun({ text: 'Responses of five language models to each of the 69 examination questions, by input channel, with marks from three independent repeats.', font: SERIF, size: 21 })] }),
   ];
   for (const f of shots) {

@@ -130,7 +130,7 @@ svg{max-width:100%;height:auto}
 <dt>Dashes</dt><dd>A repeat for which no response was recorded.</dd>
 <dt>Italic notes</dt><dd>&ldquo;No response&rdquo;, where the model returned no answer line; &ldquo;not a valid structure&rdquo;, where the answer it returned could not be parsed.</dd>
 </dl>
-<p class="cap" style="margin-top:8px"><b>Table S3.</b> Responses of five language models to each of the 69 examination questions, by input channel, with marks from three independent repeats.</p>
+<p class="cap" style="margin-top:8px"><b>Table S5.</b> Responses of five language models to each of the 69 examination questions, by input channel, with marks from three independent repeats.</p>
 </div>
 ${parts.join('\n')}`);
 console.log('answers.html written,', parts.length, 'questions');
