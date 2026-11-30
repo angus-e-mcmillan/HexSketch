@@ -62,5 +62,472 @@
   "2026-11-11-nemotron-3.5-super-free/structure-5.hexsketch.1": {
    "pick": "hexsketch"
   }
+ },
+ "retro": {
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@]2(C)C(=CC[C@H]3[C@@H]4CC=C(OS(=O)(=O)C(F)(F)F)[C@@]4(C)CC[C@@H]32)C1.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "The Suzuki coupling of the C17 vinyl triflate with 3-pyridylboronic acid would give the right skeleton, but the candidate's C10 configuration is inverted (10S versus the target's 10R, which the SMILES neighbour ordering confirms), so the product would be a different stereoisomer.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1nc2cc(Cl)c(Cl)cc2[nH]1.CC(=O)OC[C@H]1O[C@@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O": {
+   "works": true,
+   "why": "A Vorbrüggen-type N-glycosylation (Lewis-acid-promoted coupling of the 2-bromo-5,6-dichlorobenzimidazole with the 1-OAc tetra-O-acetyl ribofuranose, with 2-OAc neighbouring-group participation giving the β-anomer) would give the target in one step, with the 2,3,5-triacetyl ribofuranosyl skeleton mat",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)C(=CC[C@H]3[C@H]4CC=C(OS(=O)(=O)C(F)(F)F)[C@@]4(C)CC[C@@H]32)C1.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "The Suzuki coupling of the C17 vinyl triflate with 3-pyridylboronic acid would correctly give the 17-(pyridin-3-yl)-5,16-diene skeleton, but the candidate's C14 configuration is 14R while the target requires 14S, so the product would be the 14-epimer, not the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)C(=CC[C@H]3[C@H]2CC[C@]4(C)[C@@H]3CC=C4OS(=O)(=O)C(F)(F)F)C1.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "The Suzuki coupling of the C17 vinyl triflate with 3-pyridylboronic acid would give the right skeleton, but the candidate's C13 configuration is opposite to the target's (13R vs 13S, confirmed by the SMILES neighbour order), so the product would be a diastereomer and not the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)N1C(=O)C(Br)=CC1=O.CC(N)C1=CC=CC=C1": {
+   "works": false,
+   "why": "The candidate maleimide is a five-membered ring, so amination would give 3-(1-phenylethylamino)-1-isopropylmaleimide rather than the six-membered uracil target. The target needs an extra ring carbon and an N1-H, which this starting material cannot supply in one step.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d3|CN1C[C@H](N)CC[C@H]1c2nc3ccccc3[nH]2.O=C=Nc1ccc(C#N)cc1": {
+   "works": false,
+   "why": "The candidate amine is (3R,6S)-6-(benzimidazolyl)-1-methylpiperidin-3-amine, which places the NH2 1,4 to the benzimidazole carbon across the ring, whereas the target needs the urea nitrogen at C4, 1,3 to the C2 benzimidazole, so the urea product would be a regioisomer with the wrong skeleton.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)OC1CCC2(C)C3CC=C4CC(=O)C=C(C4(C)C3CC=C2C1)S(=O)(=O)C(F)(F)F.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "Suzuki coupling of the vinyl triflate with pyridin-3-ylboronic acid would install the pyridyl group, but the candidate's carbon skeleton is a chrysene-type 6-membered D-ring with an extra enone ketone and no five-membered D-ring, so the product would not be the 3-acetoxy-17-(3-pyridyl)androsta-5,16-",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|BrC1=Nc2cc(Cl)c(Cl)cc2N1.CC(=O)OC[C@H]1O[C@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O": {
+   "works": false,
+   "why": "The sugar stereochemistry does not match: relative to the target, the candidate's C2, C3 and C4 are all inverted (C1 matches), so it is not the D-ribofuranose precursor, and the one-step Vorbrüggen-type N-glycosylation would give the wrong stereoisomer.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)CC=C3[C@H](CC[C@]3(C)[C@H]2C1)=COS(=O)(=O)C(F)(F)F.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "The enol triflate (C19H26F3O5S) has only 16 steroid-core carbons rather than the 19 in the target's androstane skeleton, so the Suzuki coupling would give a carbon-deficient, different compound even though the C17 enol triflate/pyridyl boronic acid Suzuki coupling would otherwise be a sensible one-s",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)C(=CC[C@H]3[C@@H]2CC[C@]4(C)C(=COS(=O)(=O)C(F)(F)F)=CC[C@@H]34)C1.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "The candidate's enol triflate carries an extra exocyclic carbon (a C17=CH–OTf unit, drawn as a cumulene), so Suzuki coupling would give a 17-(pyridylmethylene) product with one carbon too many (C27), not the 17-(pyridin-3-yl) C26 target with its Δ16 ring alkene.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|NCCc1ccc(C(F)(F)F)cc1.O=C1CCN(c2ncccn2)CC1": {
+   "works": false,
+   "why": "Reductive amination of the piperidin-4-one with 2-(4-CF3-phenyl)ethylamine would give an N-phenethyl amine (ArCH2CH2NH-), one CH2 longer than the target's benzylic ArCH2NH- linkage, so the product would be C18H21F3N4 rather than the target C17H19F3N4.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|CC(=O)OC[C@@H]1O[C@@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O.c1cc(Cl)c(Cl)cc1n2c(Br)nc2": {
+   "works": false,
+   "why": "Candidate 1 is not 2-bromo-5,6-dichlorobenzimidazole: its SMILES `n2c(Br)nc2` closes a four-membered azole ring, so the skeleton is wrong, even though the tetra-O-acetyl ribofuranose (candidate 2) would work in a Vorbrüggen N-glycosylation.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)N1C(=O)C=C(Cl)NC1=O.C[C@@H](N)c1ccccc1": {
+   "works": false,
+   "why": "SNAr displacement of the 6-chloro group by the amine would give the right 6-aminouracil skeleton, but the candidate's (R)-1-phenylethylamine would give the (R)-product, whereas the target requires the (S)-configured stereocentre.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1nc2cc(Cl)c(Cl)cc2[nH]1.CC(=O)OC[C@H]1O[C@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O": {
+   "works": false,
+   "why": "The benzimidazole and tetraacetyl ribofuranose donor would undergo a Vorbrüggen-type N-glycosylation at N1, but the sugar's configuration is wrong: all four stereocentres of the candidate's donor are the inverse of the target's (R,R,R,R versus S,S,S,S), so it is the enantiomeric sugar and the produc",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]3CC[C@@]4(C)[C@H]2CC=C1[C@@H](CC=C1OS(=O)(=O)C(F)(F)F)[C@@H]2CC[C@]34C.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "The Suzuki coupling of a 17-enol triflate with 3-pyridylboronic acid is the right logic (it gives abiraterone acetate-type product), but the candidate's tetracyclo[7.7.0.0]hexadecane core has only 16 ring atoms, one short of the 17-atom steroid skeleton, so the product would be a nor-steroid and not",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)N1C(=O)C(Cl)=CC1=O.C[C@@H](N)c1ccccc1": {
+   "works": false,
+   "why": "The chloromaleimide is a five-membered ring, so amine substitution would give a 3-(1-phenylethylamino)maleimide, not the six-membered uracil; the target's N1–C2(=O) urea unit (N1H–C2(=O)–N3-isopropyl) is absent from the candidate's starting materials, so the skeleton cannot be formed in one step.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|C1=C2C(=CC(=C1Cl)Cl)N=C(N2)Br.CC(=O)O[C@@H]1[C@@H](OC(C)=O)[C@H](OC(C)=O)[C@@H](COC(C)=O)O1": {
+   "works": false,
+   "why": "The candidate sugar has the opposite configuration at the CH2OAc-bearing ring carbon compared with the target (the target's ring is D-configured, and the candidate's is not), so a Vorbrüggen-type N-glycosylation would give a stereochemically different product, not the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)N1C(=O)C(Cl)=CNC1=O.C[C@@H](N)c1ccccc1": {
+   "works": false,
+   "why": "The chlorine sits at C5 rather than C6, so a direct amine displacement cannot give the 6-amino product, and the candidate's (R)-1-phenylethylamine would give the (R) target epimer, whereas the target is (S).",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|B(c1cccnc1)(O)O.CC(=O)O[C@H]1CC[C@@]2(C)C=CC3[C@@H]2CC[C@]4(C)C(=CC[C@@]34)OS(=O)(=O)C(F)(F)F": {
+   "works": false,
+   "why": "The Suzuki coupling of the 17-vinyl triflate with 3-pyridylboronic acid would correctly install the pyridyl group, but the candidate's steroid core is wrong: its ring-A alkene sits at C1=C2 rather than the target's Δ5(6), and its SMILES has an unclosed ring label, so the skeleton does not match the ",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)C(=CC[C@H]3[C@@H]2CC[C@]4(C)C(C=C4)C3=C(OS(=O)(=O)C(F)(F)F))C1.c1cc(ccn1)B(O)O": {
+   "works": false,
+   "why": "Candidate 1 has a strained cyclobutene-containing skeleton rather than the steroid D-ring, and the Suzuki-type partner is pyridin-4-yl boronic acid, which would give a 4-pyridyl product, not the required pyridin-3-yl target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|FC(F)(F)c1ccc(cc1)C=O.c1nccc(n1)N2CCC(N)CC2": {
+   "works": false,
+   "why": "The candidate amine is 1-(pyrimidin-4-yl)piperidin-4-amine, whereas the target requires a pyrimidin-2-yl group, so reductive amination with 4-(trifluoromethyl)benzaldehyde would give a regioisomer, not the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d3|CN1CC[C@H](N)C[C@H]1c2[nH]c3ccccc3n2.O=C=Nc1ccc(C#N)cc1": {
+   "works": false,
+   "why": "The bond formed (urea from the 4-amine plus the aryl isocyanate) is reasonable, but the candidate amine is (2S,4S) while the target is (2R,4R), so both stereocentres are inverted (the enantiomeric piperidine core), and the stereochemistry therefore does not match.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|FC(F)(F)c1ccc(CN)cc1.c1nc(nc1)N2CCC(=O)CC2": {
+   "works": true,
+   "why": "Reductive amination (e.g., NaBH(OAc)3) of 1-(pyrimidin-2-yl)piperidin-4-one with 4-(trifluoromethyl)benzylamine forms the C4–NH bond and gives the target secondary amine, with the same skeleton and no stereocentres to match.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)C(=CC[C@@H]3[C@@H]2CC[C@]4(C)C(=COS(=O)(=O)C(F)(F)F)CC[C@H]34)C1.c1cc(ccn1)B(O)O": {
+   "works": false,
+   "why": "The candidate triflate is a 17-(triflyloxymethylene) enol triflate, so Suzuki coupling would attach the pyridyl to the exocyclic CH, giving a 17-(pyridylmethylene) product. That is not the target, which needs the pyridin-3-yl group directly on C17 with a Δ16 ring alkene. The boronic acid is also the",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|C1CN(CCN1)C2=NC=CC=N2.FC(F)(F)C1=CC=C(C=O)C=C1": {
+   "works": false,
+   "why": "Reductive amination of 4-(trifluoromethyl)benzaldehyde with 1-(pyrimidin-2-yl)piperazine gives 1-[4-(trifluoromethyl)benzyl]-4-(pyrimidin-2-yl)piperazine (C16H17F3N4), not the target. The target needs a piperidine ring with the benzylamino group on C4 and only one ring nitrogen, so the piperazine st",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2([C@H]3CC[C@]4(C(=OS(=O)(=O)C(F)(F)F)=CC[C@@H]34)[C@H]2CC=C1C)C.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "The vinyl triflate (Suzuki partner) is the right D-ring handle, but the steroid core is wrong: the triflate fragment carries an extra methyl on the A-ring alkene (C4-methyl) and its ring connectivity does not match the 3-acetoxy-Δ5 steroid, so the Suzuki coupling with pyridin-3-ylboronic acid would ",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|C1=C2C(=CC(=C1Cl)Cl)N=C(N2)Br.CC(=O)OC[C@H]1O[C@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O": {
+   "works": true,
+   "why": "A Vorbrüggen-type N-glycosylation (silylated 2-bromo-5,6-dichlorobenzimidazole with 1,2,3,5-tetra-O-acetylribofuranose under a Lewis acid such as TMSOTf) would displace the anomeric acetate and give the β-N-nucleoside, with C2-acetate neighbouring-group participation favouring the target's β-configu",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|CC(=O)OC[C@H]1O[C@@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O.Clc1cc2[nH]c(Br)nc2cc1Cl": {
+   "works": false,
+   "why": "The sugar reagent's stereocentres at the CH2OAc-bearing, C3 and C4 carbons carry the opposite CIP descriptors to the target (R,R,R vs S,S,S), so it is the enantiomeric (L-type) sugar and the Vorbrüggen-type coupling would give the wrong skeleton stereochemistry, even though the benzimidazole and the",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1nc2cc(Cl)c(Cl)cc2[nH]1.CC(=O)OC[C@@H]1O[C@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O": {
+   "works": true,
+   "why": "A Vorbrüggen-type N-glycosylation (silylated 2-bromo-5,6-dichlorobenzimidazole with 1,2,3,5-tetra-O-acetyl-ribofuranose under Lewis acid such as TMSOTf) forms the N1–C1' bond, and the 2-OAc neighbouring-group participation should deliver the 1,2-trans β-nucleoside, matching the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)[C@H](CC[C@]3(C)[C@@H]4CC=C(OS(=O)(=O)C(F)(F)F)[C@H]4CC[C@H]23)C1.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "A Suzuki coupling of the 17-triflate with pyridin-3-ylboronic acid would install the correct 17-pyridyl-Δ16 unit, but the candidate lacks the Δ5(6) double bond present in the target (its C5 is saturated), and its ring/methyl numbering (8,10-dimethyl) does not match the target's 10,13-dimethyl skelet",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|CC(=O)OC[C@H]1O[C@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O.n1c(Br)nc2cc(Cl)c(Cl)cc12": {
+   "works": true,
+   "why": "A Vorbrüggen-type N-glycosylation (silylated 2-bromo-5,6-dichlorobenzimidazole with the 1,2,3,5-tetra-O-acetyl ribofuranose under a Lewis acid such as TMSOTf) displaces the anomeric acetate, and the C2-acetate's neighbouring-group participation should deliver the β-N-nucleoside target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|FC(F)(F)c1ccc(C=O)cc1.c1nc(nc1)N2CCC(N)CC2": {
+   "works": false,
+   "why": "The second reagent, c1nc(nc1)N2CCC(N)CC2, is a five-membered imidazol-2-yl group, not the six-membered pyrimidin-2-yl group in the target, so reductive amination with 4-(trifluoromethyl)benzaldehyde would give a different compound (an imidazole analogue).",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|C1=CN=CC=C1B(O)O.CC(=O)O[C@H]1CC[C@H]2[C@@H]3CCC4=C(OS(=O)(=O)C(F)(F)F)C=C[C@]4(C)[C@H]3CC[C@]12C": {
+   "works": false,
+   "why": "The candidate triflate sits on a ring-A-type dienyl system rather than the C17 enol position needed for the target's Δ16-17 pyridyl group, and the boronic acid is 4-pyridyl whereas the target requires 3-pyridyl, so the Suzuki coupling would give the wrong skeleton and regiochemistry.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|CC(=O)OC[C@H]1O[C@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O.Clc1cc2c(cc1Cl)nc(Br)[nH]2": {
+   "works": true,
+   "why": "A Vorbrüggen N-glycosylation (silylated 2-bromo-5,6-dichlorobenzimidazole with the 1,2,3,5-tetra-O-acetyl ribofuranose under a Lewis acid such as TMSOTf) displaces the anomeric acetate to form the N-C1' bond, and the 2-acetoxy group should direct β-selectivity to give the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)[C@H](CC[C@H]3[C@@H]2CC=C4[C@@]3(CC=C4OS(=O)(=O)C(F)(F)F)C)C1.OB(O)c1cccnc1": {
+   "works": false,
+   "why": "The Suzuki coupling of the vinyl triflate with 3-pyridylboronic acid would be a reasonable route, but the candidate triflate's unsaturation and ring connectivity do not match the target: its name shows only a Δ16 alkene (C5 sp3), whereas the target is the Δ5,16-diene, and the SMILES appears to place",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|CC(=O)OCC1OC(OC(C)=O)C(OC(C)=O)C1OC(C)=O.Clc1cc2nc(Br)[nH]c2cc1Cl": {
+   "works": true,
+   "why": "A Vorbrüggen (silyl-Hilbert-Johnson type) N-glycosylation of 2-bromo-5,6-dichlorobenzimidazole with 1,2,3,5-tetra-O-acetyl-ribofuranose under Lewis acid catalysis (e.g. TMSOTf) forms the N-C1' bond, and the 2-O-acetyl group directs β-selectivity to give the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|CC(=O)OC[C@@H]1O[C@H](OC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O.ClC2=CC=1N=C(Br)N([H])C1C=C2Cl": {
+   "works": true,
+   "why": "A one-step Vorbrüggen-type N-glycosylation of 2-bromo-5,6-dichlorobenzimidazole with the 1,2,3,5-tetra-O-acetyl ribofuranose donor (Lewis acid, e.g. TMSOTf) would form the N1–C1' bond, with 2-O-acetyl participation favouring the β-anomer, though the descriptor-level stereochemistry was not fully ver",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d3|CN1CC[C@@H](N2C(=NC3=CC=CC=C32)N)C[C@@H](N)C1.N#Cc1ccc(N=C=O)cc1": {
+   "works": false,
+   "why": "The candidate's diamine is an N-linked 2-aminobenzimidazole on a seven-membered azepane, whereas the target needs a C2-linked benzimidazole on a six-membered piperidine, so the skeleton, ring size and connectivity do not match, even though isocyanate plus amine urea formation would otherwise be reas",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)N1C(Br)=CC(=O)NC(=O)N1.C[C@H](N)c1ccccc1": {
+   "works": false,
+   "why": "The bromo-triazepinedione is a seven-membered 1,2,4-triazepine, not the six-membered pyrimidine-2,4-dione (uracil) core of the target, so amine substitution would give a 7-amino triazepine rather than the target. The (S)-1-phenylethylamine stereochemistry is correct, but the ring skeleton does not m",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-h1|C1=CC(=CC=C1NN)S(=O)(=O)N.CC1=CC=C(C=C1)C(=O)CC(=O)C(F)(F)F.Cl": {
+   "works": true,
+   "why": "This is a Knorr pyrazole cyclocondensation (the celecoxib route): the arylhydrazine NH₂ condenses with the CF₃ ketone and the N-aryl nitrogen closes onto the p-tolyl ketone, giving the 1,5-diaryl-3-CF₃ pyrazole with HCl as the acid catalyst or hydrochloride salt.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|Clc1ncccn1.NC1CCN(Cc2ccc(C(F)(F)F)cc2)CC1": {
+   "works": false,
+   "why": "The candidate's amine is the free primary 4-amino group, so SNAr with 2-chloropyrimidine would give N-(pyrimidin-2-yl)-1-(4-CF3-benzyl)piperidin-4-amine, which has the pyrimidine and benzyl groups swapped relative to the target (target has pyrimidine on the ring N and the 4-CF3-benzyl on the exocycl",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|Brc1cccnc1.CC(=O)O[C@H]1CC[C@@H]2[C@@H]1CC[C@H]1[C@@H]2CC[C@@H]2CC(=O)CC[C@]12C": {
+   "works": false,
+   "why": "The candidate steroid has its acetate at C17 and a saturated 3-ketone with no Δ5 bond, whereas the target has a 3-acetoxy-Δ5 A-ring and a 17-(3-pyridyl)-Δ16 D-ring, so reaching the target needs several steps (ketone reduction, Δ5 introduction, C17 enol triflate formation, Suzuki-type coupling with 3",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|B(O)(O)c1cccnc1.CC(=O)O[C@H]5CC[C@@]1(C)C(=CC[C@@H]3[C@@H]1CC[C@]4(C)C(Cl)=CC[C@@H]34)C5": {
+   "works": true,
+   "why": "A Suzuki–Miyaura cross-coupling of the 17-chloro-16-ene (vinyl chloride) with 3-pyridylboronic acid forms the C17–pyridyl bond with retention of the alkene and all stereocentres, giving the target (C26H33NO2), though the vinyl chloride is less reactive and needs a suitable Pd/ligand system.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|B(O)(O)c1cccnc1.CC(=O)O[C@H]5CC[C@@]1(C)C(=CC[C@@H]3[C@@H]1CC[C@]4(C)C(I)=CC[C@@H]34)C5": {
+   "works": true,
+   "why": "A Suzuki-Miyaura cross-coupling of the 17-iodo-Δ16 vinyl iodide with pyridin-3-ylboronic acid replaces I with the 3-pyridyl group, keeping the Δ16 alkene, the 3-acetate and all stereocentres, giving C26H33NO2, the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1[nH]c2cc(Cl)c(Cl)cc2n1.CC(=O)OCC1OC(OC(C)=O)C(OC(C)=O)C1OC(C)=O": {
+   "works": true,
+   "why": "This is a Vorbrüggen-type N-glycosylation, where Lewis-acid activation (e.g. TMSOTf) of the anomeric acetate of the tetra-O-acetyl ribofuranose donor, coupled with the silylated benzimidazole, forms the N1–C1' bond, and 2-O-acetyl participation should deliver the β-nucleoside (the stereochemistry is",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)n1c(=O)C=CNC1=O.N[C@@H](C)c1ccccc1": {
+   "works": false,
+   "why": "3-isopropyluracil has only a C6–H, not a leaving group, so reacting it with (S)-1-phenylethylamine would not form the C6–N bond in one step; the reaction needs a 6-halo or 6-alkylthio uracil (or an equivalent activated precursor) for an addition–elimination (SNAr-type) amination.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|Clc1ncccn1.N(Cc2ccc(C(F)(F)F)cc2)C3CCNCC3": {
+   "works": true,
+   "why": "A one-step SNAr reaction of 2-chloropyrimidine with the free ring NH of N-(4-(trifluoromethyl)benzyl)piperidin-4-amine forms the C–N bond at the piperidine nitrogen and gives the target, though the exocyclic secondary amine could compete and reduce selectivity.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)N1C(=O)C(Br)=CC1=O.C[C@@H](N)c1ccccc1": {
+   "works": false,
+   "why": "The bromomaleimide is a five-membered ring, so SNV amination with (R)-1-phenylethylamine would give a 3-aminomaleimide, not the six-membered 6-aminouracil skeleton of the target, which needs an extra ring carbon and N1 (and the amine is (R) where the target is (S)).",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|B(O)(O)c1ccccn1.CC(=O)O[C@H]5CC[C@@]1(C)C(=CC[C@@H]3[C@@H]1CC[C@]4(C)C(Br)=CC[C@@H]34)C5": {
+   "works": false,
+   "why": "The Suzuki coupling of the C17 vinyl bromide with this reagent would give the pyridin-2-yl isomer, because the boron sits on the carbon next to the ring nitrogen, whereas the target requires pyridin-3-yl (N at the meta position), so the product would be a different compound.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|CC(=O)OC[C@@H]3O[C@H](OC(C)=O)[C@@H](OC(C)=O)[C@H]3OC(C)=O.[Si](C)(C)(C)N2C(Br)=N[Si](C)(C)C1=CC(Cl)=C(Cl)C=C12": {
+   "works": false,
+   "why": "The silylated partner is not a bis-N-silylated 2-bromo-5,6-dichlorobenzimidazole: its SiMe2 unit is inserted into the ring, bonded to an aromatic carbon, so a Vorbrüggen-type coupling would not give the target's benzimidazole skeleton. The tetra-O-acetylribofuranose (candidate 1) would be a reasonab",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)N1C(=O)NC(=O)CC1=O.C[C@H](N)c1ccccc1": {
+   "works": true,
+   "why": "Condensation of (S)-1-phenylethylamine with the C4 carbonyl of 1-isopropylbarbituric acid (adjacent to the N–H), with loss of water, gives the 6-aminouracil enaminone tautomer, which is the target with the stereocentre retained.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|BrC1=NC2=CC(Cl)=C(Cl)C=C2N1.CC(=O)O[C@@H]1O[C@H](COC(C)=O)[C@@H](OC(C)=O)[C@H]1OC(C)=O": {
+   "works": false,
+   "why": "The candidate sugar (1-O-acetyl-2,3,5-tri-O-acetyl pentofuranose) would undergo a Vorbrüggen-type N-glycosylation with the benzimidazole, which is a reasonable one-step route, but the C4 ring carbon bearing the CH2OAc group has the opposite configuration in the candidate SMILES compared with the tar",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-h1|CC(C)=CC(=O)C(F)(F)F.O=S(=O)(N)c1ccc(NN)cc1": {
+   "works": false,
+   "why": "The enone supplies no p-tolyl group, so a Knorr-type condensation with the sulfonamidophenylhydrazine would give a dimethyl-substituted CF3 pyrazoline (C12 skeleton) rather than the 5-(p-tolyl)-3-CF3 pyrazole; the required tolyl-bearing 1,3-dicarbonyl (e.g., 4,4,4-trifluoro-1-(p-tolyl)butane-1,3-dio",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)N1C(=O)NC(=O)C=C1Cl.C[C@@H](N)c1ccccc1": {
+   "works": false,
+   "why": "The candidate's 6-chloro-1-isopropyluracil places the isopropyl on N1, next to the C6 leaving group, whereas the target has it on N3 between the two carbonyls, so SNAr with (R)-1-phenylethylamine would give the wrong regioisomer (1-isopropyl-6-amino rather than 3-isopropyl-6-amino) and the (S)/(R) c",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O.O[C@H]5CC[C@@]1(C)C(=CC[C@@H]3[C@@H]1CC[C@]4(C)C(C2=CC=CN=C2)=CC[C@@H]34)C5": {
+   "works": true,
+   "why": "Fischer esterification of the 3-hydroxy steroid with acetic acid under acid catalysis and water removal gives the 3-acetate with the skeleton and stereocentres intact (C24H31NO + C2H4O2 − H2O = C26H33NO2, the target formula).",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d3|C[C@@H]1N(C)CC(N)CC1c1nc2ccccc2[nH]1.O=C=Nc1ccc(C#N)cc1": {
+   "works": false,
+   "why": "The candidate amine is a different skeleton: it has an extra C-methyl on the ring carbon next to N and places the benzimidazole at C5 rather than C2 (alpha to N), with the amine at C3 rather than C4, so no single bond-forming step to the isocyanate can give the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-h1|CC(=O)CC(C(F)(F)F)=O.CC1=CC=C(NNC2=CC=C(S(=O)(=O)N)C=C2)C=C1": {
+   "works": false,
+   "why": "The proposed diketone supplies a methyl group, not a p-tolyl group, and the 1,2-diarylhydrazine cannot undergo a Knorr-type cyclisation to a neutral pyrazole, so the product would not be the target. A valid one-step route would use 4-hydrazinylbenzenesulfonamide with 4,4,4-trifluoro-1-(p-tolyl)butan",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d3|CN2CC[C@@H](N)C[C@@H]2c3nc4ccccc4n3.O=C=Nc1ccc(C#N)cc1": {
+   "works": true,
+   "why": "Nucleophilic addition of the piperidine primary amine to the aryl isocyanate gives the target urea in one step, with the existing (2R,4R) stereocentres unchanged because their SMILES neighbour ordering is preserved.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|Clc1ncccn1.NCC1CCN(Cc2ccc(C(F)(F)F)cc2)CC1": {
+   "works": false,
+   "why": "The candidate's diamine has a CH2 spacer and carries the 4-CF3-benzyl group on the piperidine nitrogen, so SNAr with 2-chloropyrimidine would attach the pyrimidine to the exocyclic primary amine and give a different skeleton from the target, which has the pyrimidine on the piperidine N and a direct ",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-h1|Cc1ccc(NN)cc1.NS(=O)(=O)c1ccc(C(=O)CC(=O)C(F)(F)F)cc1": {
+   "works": false,
+   "why": "The candidate's combination would give 1-(p-tolyl)-5-(4-sulfamoylphenyl)-3-CF3-pyrazole, which swaps the two aryl groups relative to the target (the target has the sulfamoylphenyl on N1 and p-tolyl on C5), so it is a different compound.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|FC(F)(F)Cc1ccc(CCl)cc1.N1CCC(N2N=CC=CC=2)CC1": {
+   "works": false,
+   "why": "The benzyl chloride carries a CH2CF3 group rather than the aryl CF3 the target needs, and the piperidine partner is 4-(pyrazol-1-yl)piperidine, which has no C4 amine and no pyrimidine, so no single reaction can give the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-h1|CC1=CC=C(C=C1)C(=O)CC(=O)C(F)(F)F.Nc1ccc(S(=O)(=O)NN)cc1": {
+   "works": false,
+   "why": "The diketone is correct for celecoxib, but the hydrazine partner is wrong: 4-hydrazinylbenzenesulfonamide (ArNHNH2 with SO2NH2) is needed, whereas the candidate's ArSO2NHNH2 with a free aniline would give an N-sulfonyl pyrazole bearing an NH2 group, not the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|OC[C@@H]3O[C@H](OC(C)=O)[C@@H](OC(C)=O)[C@H]3OC(C)=O.[NH]2C(Br)=NC1=CC(Cl)=C(Cl)C=C12": {
+   "works": false,
+   "why": "The candidate sugar has a free 5-OH, so Vorbrüggen-type N-glycosylation (displacing the anomeric OAc with the benzimidazole) would give the 5-hydroxy nucleoside (C16H15BrCl2N2O6), not the target (C18H17BrCl2N2O7), which needs an extra O-acetyl at C5, so a second acetylation step is required.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)n1c(=O)[nH]c(=O)cc1Cl.C[C@H](N)c1ccccc1": {
+   "works": false,
+   "why": "The candidate's chloro-uracil carries the isopropyl on N1 (flanking C6-Cl), whereas the target has it on N3 between the two carbonyls, so SNAr with (S)-1-phenylethylamine would give the wrong regioisomer, 1-isopropyl-6-amino-uracil rather than the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-h1|Cc1ccc(NNc2ccc(S(N)(=O)=O)cc2)cc1.FC(F)(F)C(=O)CC(=O)c1ccc(C)cc1": {
+   "works": false,
+   "why": "The proposed hydrazine is 1,2-diarylated (Ar-NH-NH-Ar'), so condensing it with the trifluoro-diketone would give a cationic N,N'-diaryl pyrazolium salt rather than the neutral 1-aryl pyrazole target; the correct Knorr-type partner is the mono-aryl hydrazine 4-hydrazinylbenzenesulfonamide (as in the ",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1[nH]c2cc(Cl)c(Cl)cc2n1.CC(=O)OC1C(OC(C)=O)C(OC(C)=O)C1(COC(C)=O)OCC(=O)C": {
+   "works": false,
+   "why": "The second partner is a cyclobutane bearing a 2-oxopropoxy group, not a tetra-acetylated ribofuranose with an anomeric leaving group, so the skeleton is wrong and no reasonable one-step coupling (e.g., Vorbrüggen glycosylation) would give the target's tetrahydrofuran nucleoside.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1nc2ccc(Cl)c(Cl)c2[nH]1.CC(=O)OC[C@@H]3O[C@H](Br)[C@@H](OC(C)=O)[C@H]3OC(C)=O": {
+   "works": false,
+   "why": "The candidate benzimidazole (Brc1nc2ccc(Cl)c(Cl)c2[nH]1) is the 6,7-dichloro isomer, so glycosylation at N1 would give a 6,7-dichloro regioisomer, whereas the target has the sugar on the nitrogen next to the CH carbon (5,6-dichloro pattern), so the product would be a different compound.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|N1CCN(CC1)C2=NC=CC=N2.O=CC1=CC=C(C(F)(F)F)C=C1": {
+   "works": false,
+   "why": "Reductive amination of 1-(pyrimidin-2-yl)piperazine with the aldehyde would attach the benzyl group to the piperazine ring nitrogen, giving 1-(4-CF3-benzyl)-4-(pyrimidin-2-yl)piperazine (C16H17F3N4), not the target. The target needs a piperidin-4-amine (the NH on a ring carbon with the pyrimidine on",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|C1CCN(CC1)C2=NC=CC=N2.FC(F)(F)c1ccc(C=O)cc1": {
+   "works": false,
+   "why": "2-(piperidin-1-yl)pyrimidine has no primary amine at the piperidine 4-position, so reductive amination with 4-(trifluoromethyl)benzaldehyde cannot form the required C4–NH–CH2Ar bond; the correct precursor would be 1-(pyrimidin-2-yl)piperidin-4-amine.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|C1=CC(OB(O)O)=NC=C1.CC(=O)O[C@H]1CC[C@]2(C)CC[C@]3(C)C(=CC[C@@]4(I)[C@@H]3CC[C@]2(C)C1)C": {
+   "works": false,
+   "why": "The boron partner is a 2-pyridyl O-boronate (C–O–B(OH)₂, not a C–B bond), so it cannot deliver the required 3-pyridyl C–C bond at C17, and the candidate's steroid fragment also does not match the target's Δ5 and 16-ene pattern, so no one-step route gives the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|ClCc1ccc(C(F)(F)F)cc1.N1CCN(CC1)C2=NC=CC=N2": {
+   "works": false,
+   "why": "The piperazine candidate has a second ring nitrogen where the target has a CH carbon, so N-alkylation would give 1-(4-CF3-benzyl)-4-(pyrimidin-2-yl)piperazine (C16H17F3N4), a different compound from the target's piperidin-4-amine skeleton (C17H19F3N4) with its exocyclic NH-CH2-Ar linkage.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|B(O)(O)c1cccnc1.CC(=O)O[C@H]1CC[C@]2(C)C(=CCC3C2CC[C@](C)(C(I)=CC4)[C@H]34)C1": {
+   "works": false,
+   "why": "The iodo-diene and 3-pyridylboronic acid would give the correct skeleton via Suzuki coupling, but the candidate's C10 configuration is inverted relative to the target (10S versus 10R, and the SMILES chirality at C10 is opposite), and C8/C9 stereocentres are unspecified, so the product would not be t",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|CC(=O)OC[C@H]1O[C@H](Br)[C@H](OC(C)=O)[C@@H]1OC(C)=O.Clc1cc2nc[nH]c2c1Cl": {
+   "works": false,
+   "why": "The second starting material, 5,6-dichlorobenzimidazole, lacks the C2-bromo group present in the target, and no reasonable one-step glycosylation (e.g., Vorbrüggen or Hilbert–Johnson type coupling of the anomeric bromide) would install it, so the product would be the 2-unsubstituted N-glycoside rath",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|FC(F)(F)c1ccc(C=O)cc1.N1CCN(CC1)c1ncccn1": {
+   "works": false,
+   "why": "Reductive amination of the aldehyde with 1-(pyrimidin-2-yl)piperazine would give a 4-benzylpiperazine (C16H17F3N4), which has a piperazine ring and a tertiary benzylic amine, whereas the target is a piperidin-4-amine with a secondary NH-benzyl linkage and one more carbon (C17H19F3N4), so the skeleto",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)n1c(=O)[nH]c(Cl)c(=O)[nH]1.CC(N)(c1ccccc1)": {
+   "works": false,
+   "why": "Candidate 1 is a 1,2,4-triazine-type ring with an N–N bond and three ring nitrogens, not the pyrimidine-2,4-dione skeleton of the target, so SNAr of its C–Cl by 1-phenylethylamine would give the wrong heterocycle (and the isopropyl sits on the wrong nitrogen).",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1nc2cc(Cl)c(Cl)cc2[nH]1.CC(=O)OC[C@@H]3O[C@@H](OC(C)=O)[C@@H](OC(C)=O)[C@H]3OC(C)=O": {
+   "works": true,
+   "why": "A Vorbrüggen-type N-glycosylation (silylated 2-bromo-5,6-dichlorobenzimidazole with the tetra-O-acetyl ribofuranose, activated by a Lewis acid such as TMSOTf) displaces the anomeric acetate to give the target, with the C2-acetate neighbouring-group participation favouring the β-nucleoside.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1nc2ccc(Cl)c(Cl)c2[nH]1.CC(=O)O[C@H]1O[C@@H](COC(C)=O)[C@H](OC(C)=O)[C@@H]1OC(C)=O": {
+   "works": true,
+   "why": "A one-step Vorbrüggen (silyl-Hilbert-Johnson) N-glycosylation of the 2-bromo-5,6-dichlorobenzimidazole tautomer (formed from the candidate's base, with the sugar going to the less hindered N next to the CH) with 1,2,3,5-tetra-O-acetyl-ribofuranose, using Lewis acid and neighbouring-group participati",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|B(O)(O)c1cccnc1.CC12CC=C3C(C1CC=C2OS(=O)(=O)C(F)(F)F)CC[C@@H]5[C@@]3(CC[C@@H](C5)OC(C)=O)C": {
+   "works": false,
+   "why": "The Suzuki coupling of the 17-triflate with 3-pyridylboronic acid would give the correct 17-pyridyl-16-ene skeleton, but the candidate's steroid core has a Δ9(11) double bond instead of the target's Δ5 double bond, so the product would be a different constitutional isomer.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)C(=CC[C@@H]3[C@@H]2CC[C@]2(C)C(I)=CC[C@@H]32)C1.OB(O)c1cccnc1": {
+   "works": true,
+   "why": "A Suzuki-Miyaura cross-coupling of the C17 vinyl iodide (retaining the 5,16-diene and 3-acetate with no stereocentre change) with pyridin-3-ylboronic acid forms the C17–pyridyl bond and gives the target (C26H33NO2).",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)NC(=O)N[C@@H](C)c1ccccc1.N#CCC(=O)O": {
+   "works": false,
+   "why": "The urea condensation with cyanoacetic acid would place the 1-phenylethyl group on ring N1 and leave the C6 amino group as NH2 (from the nitrile), whereas the target has N1-H and the 1-phenylethyl group on the exocyclic C6 amine, so the product would be a different compound.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]5CC[C@@]1(C)C(=CC[C@@H]3[C@@H]1CC[C@]4(C)C(I)=CC[C@@H]34)C5.OB(O)c1cccnc1": {
+   "works": true,
+   "why": "A Suzuki-Miyaura cross-coupling of the 17-vinyl iodide with pyridin-3-ylboronic acid forms the C17–pyridyl bond, retaining the C16=C17 alkene, the 3-acetate and all stereocentres to give the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|B(O)(O)c1cccnc1.CC(=O)O[C@H]1CC[C@@]2(C)C3CC[C@]4(C)C(OS(=O)(=O)C(F)(F)F)=CC[C@H]4[C@@H]3CC=C2C1": {
+   "works": false,
+   "why": "The Suzuki coupling of the C17 vinyl triflate with 3-pyridylboronic acid gives the right skeleton, but the candidate's C10 configuration is opposite to the target's (the SMILES and the 10S vs 10R descriptors both show this), so the product would be a 10-epimer, not the target.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]1CC[C@@]2(C)[C](C1)=CC[C@@H]3[C@@H]2CC[C@@]4(C)[C@H]3CC=C4Br.OB(O)c1cccnc1": {
+   "works": true,
+   "why": "A Suzuki-Miyaura cross-coupling of the 17-bromo-androsta-5,16-diene 3-acetate (vinyl bromide) with 3-pyridylboronic acid under Pd catalysis and base forms the C17-pyridyl bond, giving the target with the 5,6- and 16,17-alkenes and all stereocentres intact (formula C26H33NO2 matches).",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|B(O)(O)c1cccnc1.CC(=O)O[C@H]5CC[C@@]1(C)C(=CC[C@@H]3[C@@H]1CC[C@]4(C)C(Br)=CC[C@@H]34)C5": {
+   "works": true,
+   "why": "A Suzuki-Miyaura cross-coupling of the C17 vinyl bromide with pyridin-3-ylboronic acid forms the C17-pyridyl bond, giving the target with the 16-ene, 3-acetate and steroid stereocentres unchanged (C21H29BrO2 minus Br plus C5H4N gives C26H33NO2).",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1nc2cc(Cl)c(Cl)cc2[nH]1.CC(=O)OC1OC(COC(C)=O)C(OC(C)=O)C1OC(C)=O": {
+   "works": true,
+   "why": "This is a Vorbrüggen-type N-glycosylation: the silylated 2-bromo-5,6-dichlorobenzimidazole couples with 1,2,3,5-tetra-O-acetyl-β-D-ribofuranose under Lewis acid (e.g. TMSOTf), with 2-OAc neighbouring-group participation giving the β-N-nucleoside.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d1|CC(C)N1C(=O)C=C(Br)NC1=O.N[C@@H](C)c1ccccc1": {
+   "works": true,
+   "why": "Direct nucleophilic substitution (addition-elimination, SNAr-type) of (S)-1-phenylethylamine at C6 of 6-bromo-3-isopropyluracil displaces bromide and gives the target, with the N3-isopropyl skeleton and the (S) stereocentre retained (C15H19N3O2 = sum of reactants minus HBr).",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1nc2cc(Cl)c(Cl)cc2[nH]1.CC(=O)OC[C@@H]1O[C@@H](Br)[C@@H](OC(C)=O)[C@H]1OC(C)=O": {
+   "works": true,
+   "why": "A Koenigs–Knorr-type (Hilbert–Johnson/Vorbrüggen-type) N-glycosylation of 2-bromo-5,6-dichlorobenzimidazole with the glycosyl bromide, where the 2-O-acetyl group gives 1,2-trans stereocontrol via an acetoxonium ion, would form the target's N1–C1' bond, though the candidate bromide's anomeric SMILES ",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-h1|CC1=CC=C(C=C1)C(=O)CC(=O)C(F)(F)F.[Cl-].[NH3+]Nc1ccc(S(N)(=O)=O)cc1": {
+   "works": true,
+   "why": "This is the Knorr pyrazole synthesis (condensation of an arylhydrazine hydrochloride with a 1,3-diketone in refluxing ethanol), which gives celecoxib with the required 1,5-diaryl-3-CF3 regiochemistry.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O[C@H]5CC[C@@]1(C)C(=CC[C@@H]3[C@@H]1CC[C@]4(C)C(Br)=CC[C@@H]34)C5.OB(O)c1cccnc1": {
+   "works": true,
+   "why": "A Suzuki-Miyaura cross-coupling of the 17-bromo-16-ene steroid vinyl bromide with pyridin-3-ylboronic acid forms the C17-pyridyl bond, giving the target with the same skeleton, 5-ene/16-ene pattern, acetate and stereocentres.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|OB(O)c1cccnc1.OC1CCC2(C)C3CCC4(C)C(Br)=CCC4C3CC=C2C1": {
+   "works": false,
+   "why": "The Suzuki coupling of the 17-bromo-16-ene with 3-pyridylboronic acid would correctly install the pyridyl group, but the candidate's free 3-OH would remain unacylated, giving the 3-ol rather than the 3-acetate target, so an extra acetylation step is needed.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d5|Brc1nc2cc(Cl)c(Cl)cc2[nH]1.CC(=O)OC[C@@H]1O[C@H](Br)[C@@H](OC(C)=O)[C@H]1OC(C)=O": {
+   "works": true,
+   "why": "Direct N-glycosylation (Hilbert-Johnson/Koenigs-Knorr-type) of 2-bromo-5,6-dichlorobenzimidazole at N1 with the tri-O-acetyl glycosyl bromide, where the C2-acetoxy group gives 1,2-trans (β) selectivity, forms the target's C1'–N1 bond with the correct stereochemistry.",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d4|CC(=O)O.C[C@]12CC[C@H](O)CC1=CC[C@H]3[C@@H]2CC[C@@]4(C)[C@H]3CCC4c1cccnc1": {
+   "works": false,
+   "why": "The candidate alcohol is the saturated 16,17-dihydro compound (C24H33NO), lacking the Δ16 C16=C17 alkene present in the target, and acetic acid is not a practical acylating agent for this one-step esterification (it would need Ac2O or AcCl, or a Fischer esterification that is not a reasonable one-st",
+   "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-3|Clc1ncccn1.FC(F)(F)c1ccc(CN2CCNCC2)cc1": {
+   "works": false,
+   "why": "SNAr of 2-chloropyrimidine with 1-(4-CF3-benzyl)piperazine would give 4-(4-CF3-benzyl)-1-(pyrimidin-2-yl)piperazine (C16H17F3N4), a piperazine with the benzyl on ring nitrogen, whereas the target is a piperidine (C17H19F3N4) with the benzylamino group on C4, so the skeleton and formula do not match.",
+   "by": "anthropic/claude-haiku-5.5"
+  }
  }
 }

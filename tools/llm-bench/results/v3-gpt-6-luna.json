@@ -1,6 +1,6 @@
 {
   "run": "v3-gpt-6-luna",
-  "date": "2026-11-30T14:06:34.820Z",
+  "date": "2026-11-30T14:36:19.386Z",
   "model": "openai/gpt-6-luna",
   "served": [
     "openai/gpt-6-luna"
@@ -33,15 +33,15 @@
       "hazard": 7
     }
   },
-  "commit": "6d8b8de",
+  "commit": "e975947",
   "failedRuns": 0,
   "totalCost": 1.451585599999999,
   "conditions": {
     "name": {
-      "score": 174.66666666666666,
+      "score": 181.33333333333334,
       "scoreRange": [
-        162,
-        184.5
+        167,
+        194.5
       ],
       "outOf": 285,
       "byType": {
@@ -58,7 +58,7 @@
           "outOf": 25
         },
         "retrosynthesis": {
-          "score": 18.333333333333332,
+          "score": 25,
           "outOf": 30
         },
         "route": {
@@ -79,11 +79,11 @@
         }
       },
       "correct": {
-        "rate": 0.5893719806763285,
+        "rate": 0.6086956521739131,
         "n": 207
       },
       "stereo": {
-        "rate": 0.09178743961352658,
+        "rate": 0.0821256038647343,
         "n": 207
       },
       "valid": {
@@ -117,9 +117,9 @@
       "toolCalls": 0
     },
     "smiles": {
-      "score": 216.36666666666667,
+      "score": 218.03333333333333,
       "scoreRange": [
-        210.5,
+        215.3,
         223.3
       ],
       "outOf": 285,
@@ -137,7 +137,7 @@
           "outOf": 25
         },
         "retrosynthesis": {
-          "score": 28.333333333333332,
+          "score": 30,
           "outOf": 30
         },
         "route": {
@@ -158,7 +158,7 @@
         }
       },
       "correct": {
-        "rate": 0.7294685990338164,
+        "rate": 0.7342995169082126,
         "n": 207
       },
       "stereo": {
@@ -196,10 +196,10 @@
       "toolCalls": 0
     },
     "smiles-tools": {
-      "score": 226.36666666666667,
+      "score": 233.03333333333333,
       "scoreRange": [
-        218.3,
-        232.3
+        228.3,
+        237.3
       ],
       "outOf": 285,
       "byType": {
@@ -216,7 +216,7 @@
           "outOf": 25
         },
         "retrosynthesis": {
-          "score": 21.666666666666668,
+          "score": 28.333333333333332,
           "outOf": 30
         },
         "route": {
@@ -237,7 +237,7 @@
         }
       },
       "correct": {
-        "rate": 0.7729468599033816,
+        "rate": 0.7922705314009661,
         "n": 207
       },
       "stereo": {
@@ -275,10 +275,10 @@
       "toolCalls": 3.3719806763285023
     },
     "hexsketch": {
-      "score": 223.33333333333334,
+      "score": 233.33333333333334,
       "scoreRange": [
-        220,
-        228
+        230,
+        237
       ],
       "outOf": 285,
       "byType": {
@@ -295,7 +295,7 @@
           "outOf": 25
         },
         "retrosynthesis": {
-          "score": 20,
+          "score": 30,
           "outOf": 30
         },
         "route": {
@@ -316,11 +316,11 @@
         }
       },
       "correct": {
-        "rate": 0.7777777777777778,
+        "rate": 0.8067632850241546,
         "n": 207
       },
       "stereo": {
-        "rate": 0.024154589371980676,
+        "rate": 0.01932367149758454,
         "n": 207
       },
       "valid": {
@@ -2610,7 +2610,7 @@
         "toolCalls": 0
       },
       "smiles-tools": {
-        "right": 2,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2692,7 +2692,7 @@
       "type": "retrosynthesis",
       "marks": 5,
       "name": {
-        "right": 0,
+        "right": 1,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2704,7 +2704,7 @@
         "toolCalls": 0
       },
       "smiles": {
-        "right": 2,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2716,7 +2716,7 @@
         "toolCalls": 0
       },
       "smiles-tools": {
-        "right": 0,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2728,7 +2728,7 @@
         "toolCalls": 2.3333333333333335
       },
       "hexsketch": {
-        "right": 1,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2745,7 +2745,7 @@
       "type": "retrosynthesis",
       "marks": 5,
       "name": {
-        "right": 0,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2781,7 +2781,7 @@
         "toolCalls": 2.6666666666666665
       },
       "hexsketch": {
-        "right": 0,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2834,7 +2834,7 @@
         "toolCalls": 3.3333333333333335
       },
       "hexsketch": {
-        "right": 2,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,

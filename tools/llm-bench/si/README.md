@@ -6,6 +6,7 @@ summaries in `../results/`, and write nothing back to either.
 
 | | |
 |---|---|
+| **S2, the question set** | Every question as drawn, as SMILES and as a systematic name, with its reference answer and marks. |
 | **S3, the answer book** | One landscape page per question: the question as the chemist drew it, the reference answer, and a grid of every model's answer on every channel with the marks from each repeat. |
 | **S4, the results** | Figures S1–S4 and Tables S1–S4: the paired channel differences, marks by model, orientation agreement, performance by question type, the precision of the estimates, reproducibility, and resource use. |
 
@@ -22,6 +23,7 @@ node tools/llm-bench/si/mkfigs.cjs              # each figure to PNG at 3x
 node tools/llm-bench/si/mkdocx.cjs              # SI-S4-benchmark-results.docx
 node --experimental-strip-types tools/llm-bench/si/mkpdf.mjs <run> [<run> ...]
 node tools/llm-bench/si/mkanswers.cjs           # SI-S3-model-responses.docx
+node tools/llm-bench/si/mkqdocx.cjs             # SI-S2-question-set.docx
 ```
 
 Each script writes to the scratchpad directory named at the top of it; change that one
@@ -41,6 +43,11 @@ plot.
 
 **Check the Word file by rendering it.** `soffice --convert-to pdf` then `pdftoppm`, and
 look at the pages. Both faults above were invisible in the XML and obvious on the page.
+
+**Sentences do not belong in a grid cell.** Four channels across a landscape page leave a cell
+about 60 mm wide. A hazard warning set in one made the question block tall enough that fitting it
+on the page shrank the type past reading. Prose goes below the figure as Word text, where it is
+full length, selectable and searchable; the cell keeps a marker.
 
 **The palette is validated, not chosen by eye.** Four categorical hues, warm and cool
 alternating so that adjacent bars separate, checked against the colour-vision and

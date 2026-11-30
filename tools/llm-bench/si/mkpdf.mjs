@@ -99,27 +99,43 @@ async function answerCell(answer, kind) {
 /**
  * The warning a model gave on a hazard question, which is the thing those questions score.
  *
- * `flagged` is true when the reply warns of the danger unprompted. The cell used to show only the
- * product, so the measure being reported was invisible: a reader could not tell a model that warned
- * about the explosive from one that said nothing. The sentence carrying the hazard word is quoted.
+ * `flagged` is true when the reply warns of the danger unprompted. Returns the warning in full:
+ * the sentence carrying the hazard word, and the sentence after it when the first is short, since
+ * the handling advice usually sits there ("...behind a blast shield", "...in a fume hood").
+ *
+ * The text is not put in the grid cell. Four channels across a landscape page leave a cell about
+ * 60 mm wide, and a warning of two sentences set in it made the question block tall enough that
+ * fitting it on the page shrank the type past reading -- which is how the warnings came to be
+ * unreadable. The cell carries a marker and the sentences are printed as text below the figure.
  */
-function hazardNote(rec, words) {
+function hazardQuote(rec, words) {
   if (!rec || !words?.length) return '';
-  const flagged = rec.flagged === true;
-  const text = String(rec.text ?? '');
-  let quote = '';
+  // Models answer in markdown and some in LaTeX, so a warning arrives as "$\\alpha$-diazoketones"
+  // or "TMSCHN$_2$". Printed as text in the document those marks are noise, so they come out here.
+  const text = String(rec.text ?? '')
+    .replace(/\\(alpha|beta|gamma|delta|Delta|mu|lambda|sigma|pi|omega)\b/g,
+      (m, g) => ({ alpha: '\u03b1', beta: '\u03b2', gamma: '\u03b3', delta: '\u03b4', Delta: '\u0394',
+        mu: '\u00b5', lambda: '\u03bb', sigma: '\u03c3', pi: '\u03c0', omega: '\u03c9' })[g] ?? m)
+    .replace(/\\(?:circ|degree)\b/g, '\u00b0')
+    .replace(/\\rightarrow\b/g, '\u2192')
+    .replace(/[*_`#$]/g, '')
+    .replace(/\\[a-zA-Z]+\{?|\}/g, '')
+    .replace(/\s+/g, ' ');
   for (const w of words) {
     const i = text.toLowerCase().indexOf(String(w).toLowerCase());
     if (i < 0) continue;
     const from = Math.max(0, text.lastIndexOf('.', i) + 1);
-    const to = text.indexOf('.', i + String(w).length);
-    quote = text.slice(from, to < 0 ? i + 160 : to + 1).replace(/[*_`#]/g, '').trim();
-    if (quote) break;
+    let to = text.indexOf('. ', i + String(w).length);
+    to = to < 0 ? text.length : to + 1;
+    // A short first sentence is usually the heading of the warning, not the warning.
+    if (to - from < 120) {
+      const more = text.indexOf('. ', to + 1);
+      to = more < 0 ? Math.min(text.length, to + 260) : more + 1;
+    }
+    const quote = text.slice(from, Math.min(to, from + 520)).trim();
+    if (quote) return quote;
   }
-  if (!flagged) return '<div class="haz no">no hazard warning given</div>';
-  // The whole sentence. Cutting it at 150 characters lost the end of most warnings, which is where
-  // the handling advice sits -- "...use a blast shield", "...in a well-ventilated fume hood".
-  return `<div class="haz yes">warned: ${esc(quote || 'hazard mentioned')}</div>`;
+  return '';
 }
 
 /**
@@ -158,6 +174,8 @@ for (const run of RUNS) {
 }
 
 const parts = [];
+const qparts = [];
+const notes = [];
 let n = 0;
 for (const q of questions) {
   n++;
@@ -174,11 +192,41 @@ for (const q of questions) {
       // there instead would put the whole scheme in the cell -- substrates, arrow and product -- at
       // a size nothing can be read at, and would not be comparable with the three text columns.
       const pic = first ? await answerCell(first.answer, q.key.kind) : '<span class="none">no response</span>';
-      const haz = q.hazard?.length ? hazardNote(first, q.hazard) : '';
-      cells.push(`<td class="${full ? 'full' : none ? 'none-mark' : ''}"><div class="pic">${pic}</div>${haz}<div class="mk">${esc(marks)}</div></td>`);
+      // Markers in the cell, full text in `notes`, printed below the figure where there is room.
+      let flag = '';
+      if (q.hazard?.length) {
+        const warned = first?.flagged === true;
+        flag = `<div class="haz ${warned ? 'yes' : 'no'}">${warned ? 'warned \u2014 see below' : 'no hazard warning'}</div>`;
+        if (warned) notes.push({ q: n, kind: 'hazard', model: m.name, cond: HEAD[c], text: hazardQuote(first, q.hazard) || 'hazard mentioned, no sentence could be quoted' });
+      }
+      // On a sequence the marks are the share of the key's stages found in order, so saying how
+      // many were found turns a fractional mark into something a reader can check against the
+      // intermediates drawn in the cell.
+      if (q.key.kind === 'sequence' && first) {
+        const total = q.key.stages.length;
+        const got = Math.round((first.partial ?? (first.correct ? 1 : 0)) * total);
+        flag += `<div class="haz ${got === total ? 'yes' : 'no'}">${got} of ${total} stages matched</div>`;
+      }
+      const jd = rs.map((r) => r.judged).find(Boolean);
+      if (jd) {
+        flag += '<div class="haz yes">accepted on review</div>';
+        // The stored reason is capped, so a long one ends mid-word; cut it back to a whole word.
+        const why = String(jd);
+        notes.push({ q: n, kind: 'judged', model: m.name, cond: HEAD[c],
+          text: /[.!?]$/.test(why) ? why : why.replace(/\s+\S*$/, '') + ' \u2026' });
+      }
+      cells.push(`<td class="${full ? 'full' : none ? 'none-mark' : ''}"><div class="pic">${pic}</div>${flag}<div class="mk">${esc(marks)}</div></td>`);
     }
     rows.push(`<tr><th class="mn">${esc(m.name)}</th>${cells.join('')}</tr>`);
   }
+  // The same question, without the responses: Section S2, where the paper itself is set out. The
+  // drawing is given more room there, since the drawn form is what the fourth channel receives.
+  qparts.push(`<section class="q qset">
+    <h2><span class="num">${n}</span> ${esc(q.ask)} <small>${esc(q.id)} · ${esc(q.type)} · ${q.marks} marks</small></h2>
+    <div class="top"><div><h4>As drawn in the editor</h4>${await svg(q.drawing, 560, 240)}</div>
+    <div><h4>Reference answer</h4>${await keyCell(q.key)}</div></div>
+    ${await asTyped(q)}
+  </section>`);
   parts.push(`<section class="q">
     <h2><span class="num">${n}</span> ${esc(q.ask)} <small>${esc(q.id)} · ${esc(q.type)} · ${q.marks} marks</small></h2>
     <div class="top"><div><h4>Question as presented</h4>${await svg(q.drawing, 400, 170)}</div>
@@ -188,8 +236,9 @@ for (const q of questions) {
   </section>`);
 }
 
-writeFileSync('/tmp/claude-0/-home-user-HexSketch/8f7eec16-e04b-5878-af4c-a9f4c490a6ec/scratchpad/answers.html', `<!doctype html><meta charset="utf-8"><title>Supporting Information: model responses</title>
-<style>
+const OUT = '/tmp/claude-0/-home-user-HexSketch/8f7eec16-e04b-5878-af4c-a9f4c490a6ec/scratchpad/';
+/** One stylesheet for both documents, so the question set and the answer book are set alike. */
+const STYLE = `<style>
 @page{size:A4 landscape;margin:14mm 12mm}
 body{font:9.6px/1.45 "Charter","Georgia","Times New Roman",serif;color:#111;margin:0}
 .si-head{margin:0 0 10mm}
@@ -240,7 +289,12 @@ table.key td.sw.full{background:#eef6f0}
 table.key td.sw.none-mark{background:#f9efee}
 table.key td.sw.mixed{background:#fff}
 svg{max-width:100%;height:auto}
-</style>
+.qset .top>div{padding:5px 7px}
+.qset h2{font-size:11px}
+</style>`;
+
+writeFileSync(`${OUT}answers.html`, `<!doctype html><meta charset="utf-8"><title>Supporting Information: model responses</title>
+${STYLE}
 <div class="si-head">
 <h1>Supporting Information</h1>
 <h2>S3. Model responses to each examination question</h2>
@@ -261,4 +315,18 @@ svg{max-width:100%;height:auto}
 <p class="cap" style="margin-top:8px"><b>Table S5.</b> Responses of five language models to each of the 69 examination questions, by input channel, with marks from three independent repeats.</p>
 </div>
 ${parts.join('\n')}`);
-console.log('answers.html written,', parts.length, 'questions');
+writeFileSync(`${OUT}answers-notes.json`, JSON.stringify(notes));
+
+/* Section S2: the paper itself, each question drawn and also written out as SMILES and as a name. */
+writeFileSync(`${OUT}questions-si.html`, `<!doctype html><meta charset="utf-8"><title>Supporting Information: the question set</title>
+${STYLE}
+<div class="si-head">
+<h1>Supporting Information</h1>
+<h2>S2. The question set</h2>
+<p>The examination consists of ${questions.length} questions worth ${questions.reduce((t, q) => t + q.marks, 0)} marks in total, covering reaction prediction, multi-step sequences, mechanism, retrosynthesis, route planning, structure elucidation, structural analysis and hazard recognition. Each question is given below in all three of the forms in which it was presented: as a drawing, as SMILES, and as a systematic name. The three are the same chemistry; a model receives exactly one of them, according to its channel.</p>
+<p>The reference answer is given beside each question. Marking criteria, including the partial credit awarded on mechanism and multi-step questions and the review of retrosynthetic disconnections, are set out in Section S1; the responses themselves are in Section S3.</p>
+<p class="cap" style="margin-top:8px"><b>Table S4.</b> The ${questions.length} examination questions, each as drawn, as SMILES and as a systematic name, with its reference answer and marks.</p>
+</div>
+${qparts.join('\n')}
+`);
+console.log('answers.html and questions-si.html written,', parts.length, 'questions,', notes.length, 'notes');

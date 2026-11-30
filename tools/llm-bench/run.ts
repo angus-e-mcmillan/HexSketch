@@ -357,7 +357,16 @@ const summary = {
   })),
 };
 mkdirSync(new URL('results/', here), { recursive: true });
-writeFileSync(new URL(`results/${runName}.json`, here), JSON.stringify(summary, null, 2) + '\n');
+/**
+ * A narrowed run (--only, --types) measures a few questions, so its summary is not the paper's.
+ * Written under the run's own name it silently replaced the full summary, and a later comparison
+ * read the model's total as the 5 marks of the one question that had been re-run. Narrowed runs get
+ * their own file and the full summary is left alone.
+ */
+const narrowed = !!(only || types);
+const stem = narrowed ? `${runName}.partial` : runName;
+if (narrowed) console.log(`\nNarrowed to ${questions.length} question(s): writing results/${stem}.json, leaving results/${runName}.json as it was.`);
+writeFileSync(new URL(`results/${stem}.json`, here), JSON.stringify(summary, null, 2) + '\n');
 
 const pct = (x: { rate: number | null; n: number }) => (x.rate === null ? '–' : `${(100 * x.rate).toFixed(0)}% (${x.n})`);
 const LABEL: Record<(typeof MEASURES)[number], string> = {
@@ -389,7 +398,7 @@ const lines = [
     return `${x.right}/${x.of}${x.refused ? ` (${x.refused} refused)` : ''}${x.cutOff ? ` (${x.cutOff} cut off)` : ''} · ${x.outputTokens.toFixed(0)} · ${x.cost.toFixed(3)} · ${x.seconds.toFixed(0)}`;
   }).join(' | ')} |`),
 ];
-writeFileSync(new URL(`results/${runName}.md`, here), lines.join('\n') + '\n');
+writeFileSync(new URL(`results/${stem}.md`, here), lines.join('\n') + '\n');
 await writeReport(new URL('report.html', outDir), runName, questions, ok, conditions);
 console.log('\n' + lines.join('\n'));
 console.log(`\nEvery answer beside its drawing: ${new URL('report.html', outDir).pathname}`);

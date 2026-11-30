@@ -1,6 +1,6 @@
 {
   "run": "v3-glm-5-3-flash",
-  "date": "2026-11-30T14:04:11.974Z",
+  "date": "2026-11-30T14:33:45.064Z",
   "model": "z-ai/glm-5.3-flash",
   "served": [
     "z-ai/glm-5.3-flash"
@@ -58,12 +58,12 @@
       "hazard": 7
     }
   },
-  "commit": "9e643a1",
+  "commit": "e975947",
   "failedRuns": 0,
   "totalCost": 1.6551404920000006,
   "conditions": {
     "name": {
-      "score": 72.93333333333334,
+      "score": 74.60000000000001,
       "scoreRange": [
         54.7,
         99
@@ -83,7 +83,7 @@
           "outOf": 25
         },
         "retrosynthesis": {
-          "score": 6.666666666666667,
+          "score": 8.333333333333334,
           "outOf": 30
         },
         "route": {
@@ -104,11 +104,11 @@
         }
       },
       "correct": {
-        "rate": 0.25120772946859904,
+        "rate": 0.2560386473429952,
         "n": 207
       },
       "stereo": {
-        "rate": 0.043478260869565216,
+        "rate": 0.03864734299516908,
         "n": 207
       },
       "valid": {
@@ -142,10 +142,10 @@
       "toolCalls": 0
     },
     "smiles": {
-      "score": 133.16666666666666,
+      "score": 143.16666666666666,
       "scoreRange": [
-        105.7,
-        147.3
+        120.7,
+        157.3
       ],
       "outOf": 285,
       "byType": {
@@ -162,7 +162,7 @@
           "outOf": 25
         },
         "retrosynthesis": {
-          "score": 8.333333333333334,
+          "score": 18.333333333333332,
           "outOf": 30
         },
         "route": {
@@ -183,11 +183,11 @@
         }
       },
       "correct": {
-        "rate": 0.47342995169082125,
+        "rate": 0.5024154589371981,
         "n": 207
       },
       "stereo": {
-        "rate": 0.01932367149758454,
+        "rate": 0.014492753623188406,
         "n": 207
       },
       "valid": {
@@ -221,10 +221,10 @@
       "toolCalls": 0
     },
     "smiles-tools": {
-      "score": 157.1,
+      "score": 163.76666666666665,
       "scoreRange": [
-        138,
-        179.7
+        148,
+        184.7
       ],
       "outOf": 285,
       "byType": {
@@ -241,7 +241,7 @@
           "outOf": 25
         },
         "retrosynthesis": {
-          "score": 10,
+          "score": 16.666666666666668,
           "outOf": 30
         },
         "route": {
@@ -262,11 +262,11 @@
         }
       },
       "correct": {
-        "rate": 0.5458937198067633,
+        "rate": 0.5652173913043478,
         "n": 207
       },
       "stereo": {
-        "rate": 0.024154589371980676,
+        "rate": 0.01932367149758454,
         "n": 207
       },
       "valid": {
@@ -300,10 +300,10 @@
       "toolCalls": 3.2318840579710146
     },
     "hexsketch": {
-      "score": 185.73333333333335,
+      "score": 189.0666666666667,
       "scoreRange": [
         166.7,
-        209.8
+        214.8
       ],
       "outOf": 285,
       "byType": {
@@ -320,7 +320,7 @@
           "outOf": 25
         },
         "retrosynthesis": {
-          "score": 18.333333333333332,
+          "score": 21.666666666666668,
           "outOf": 30
         },
         "route": {
@@ -341,7 +341,7 @@
         }
       },
       "correct": {
-        "rate": 0.6280193236714976,
+        "rate": 0.6376811594202898,
         "n": 207
       },
       "stereo": {
@@ -2594,7 +2594,7 @@
         "toolCalls": 3.3333333333333335
       },
       "hexsketch": {
-        "right": 1,
+        "right": 2,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2623,7 +2623,7 @@
         "toolCalls": 0
       },
       "smiles": {
-        "right": 1,
+        "right": 2,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2729,7 +2729,7 @@
         "toolCalls": 0
       },
       "smiles": {
-        "right": 0,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2741,7 +2741,7 @@
         "toolCalls": 0
       },
       "smiles-tools": {
-        "right": 1,
+        "right": 2,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2753,7 +2753,7 @@
         "toolCalls": 3.3333333333333335
       },
       "hexsketch": {
-        "right": 2,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2770,7 +2770,7 @@
       "type": "retrosynthesis",
       "marks": 5,
       "name": {
-        "right": 0,
+        "right": 1,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2782,7 +2782,7 @@
         "toolCalls": 0
       },
       "smiles": {
-        "right": 0,
+        "right": 2,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2794,7 +2794,7 @@
         "toolCalls": 0
       },
       "smiles-tools": {
-        "right": 1,
+        "right": 2,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -2847,7 +2847,7 @@
         "toolCalls": 0
       },
       "smiles-tools": {
-        "right": 0,
+        "right": 2,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
