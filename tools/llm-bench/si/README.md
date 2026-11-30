@@ -1,6 +1,6 @@
 # Supporting Information
 
-The scripts that turn a set of benchmark runs into the two Word documents the paper
+The scripts that turn a set of benchmark runs into the three Word documents the paper
 carries as Supporting Information. They read the run records in `../out/<run>/` and the
 summaries in `../results/`, and write nothing back to either.
 
