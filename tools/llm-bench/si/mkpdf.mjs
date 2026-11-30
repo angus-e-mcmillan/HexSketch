@@ -16,15 +16,21 @@ const RUNS = process.argv.slice(2);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 const svgCache = new Map();
-async function svg(input, max = 150) {
+async function svg(input, max = 150, maxH = 96) {
   if (!input) return '<span class="none">—</span>';
-  const key = `${input}|${max}`;
+  const key = `${input}|${max}|${maxH}`;
   if (svgCache.has(key)) return svgCache.get(key);
   const p = (async () => {
     try {
       const s = String((await render(input, { padding: 6, abbreviate: true })).data);
-      const w = /width="([\d.]+)pt"/.exec(s)?.[1];
-      const cap = Math.min(max, w ? Math.round(Number(w) * 1.333) : max);
+      // Scale to fit the cell in BOTH directions. Sizing from the width alone, as this did, gives a
+      // tall structure the full column width and a height well past the cell, and the overflow was
+      // then clipped: the molecule ran out of its box and the part below the fold was simply gone.
+      const wpt = Number(/width="([\d.]+)pt"/.exec(s)?.[1] ?? 0);
+      const hpt = Number(/height="([\d.]+)pt"/.exec(s)?.[1] ?? 0);
+      const wpx = wpt * 1.333, hpx = hpt * 1.333;
+      const scale = wpx && hpx ? Math.min(max / wpx, maxH / hpx, 1) : 1;
+      const cap = wpx ? Math.round(wpx * scale) : max;
       return s.replace(/^<svg([^>]*)>/, (m, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} style="width:${cap}px;max-width:100%;height:auto">`);
     } catch { return '<span class="none">not a valid structure</span>'; }
   })();
@@ -35,10 +41,10 @@ async function keyCell(k) {
   const s = keySmiles(k);
   if (!s) return `<b class="written">${esc(keyText(k))}</b>`;
   if (k.kind === 'sequence') {
-    const st = await Promise.all(k.stages.map((x) => svg(x.join('.'), 120)));
+    const st = await Promise.all(k.stages.map((x) => svg(x.join('.'), 120, 140)));
     return `<div class="seq">${st.join('<span class="ar">→</span>')}</div>`;
   }
-  return svg(s, 300);
+  return svg(s, 300, 150);
 }
 
 const questions = readFileSync(`${dir}questions-final.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
@@ -79,7 +85,7 @@ for (const q of questions) {
   }
   parts.push(`<section class="q">
     <h2><span class="num">${n}</span> ${esc(q.ask)} <small>${esc(q.id)} · ${esc(q.type)} · ${q.marks} marks</small></h2>
-    <div class="top"><div><h4>Question as presented</h4>${await svg(q.drawing, 400)}</div>
+    <div class="top"><div><h4>Question as presented</h4>${await svg(q.drawing, 400, 170)}</div>
     <div><h4>Reference answer</h4>${await keyCell(q.key)}</div></div>
     <table class="grid"><thead><tr><th></th>${CONDS.map((c) => `<th>${HEAD[c]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>
   </section>`);
@@ -111,11 +117,18 @@ table.grid{border-collapse:collapse;width:100%;table-layout:fixed;font-family:sy
 table.grid th,table.grid td{border:.5px solid #bbb;padding:2px 3px;vertical-align:top}
 table.grid thead th{background:#f0f0f0;font-size:7.4px;text-transform:uppercase;letter-spacing:.05em;color:#333;text-align:center;font-weight:600}
 th.mn{width:66px;font-size:8px;text-align:left;font-weight:600;background:#f7f7f7;word-break:break-word}
-td .pic{min-height:32px;display:flex;align-items:center;justify-content:center;overflow:hidden;max-height:90px}
+td .pic{min-height:32px;display:flex;align-items:center;justify-content:center;max-height:100px}
 td .mk{font:600 8px ui-monospace,"SF Mono",monospace;color:#222;text-align:center;border-top:.5px dotted #bbb;margin-top:2px;padding-top:1px}
 td.full{background:#eef6f0}
 td.none-mark{background:#f9efee}
 .none{color:#888;font-style:italic}
+table.key{border-collapse:collapse;margin:6px 0 2px;font-family:system-ui,sans-serif;font-size:8.4px}
+table.key td{padding:2px 4px 2px 0;vertical-align:middle;border:0}
+table.key td.kt{padding-right:14px;color:#333}
+table.key td.sw{width:13px;height:13px;border:.5px solid #aaa;padding:0}
+table.key td.sw.full{background:#eef6f0}
+table.key td.sw.none-mark{background:#f9efee}
+table.key td.sw.mixed{background:#fff}
 svg{max-width:100%;height:auto}
 </style>
 <div class="si-head">
@@ -126,10 +139,15 @@ svg{max-width:100%;height:auto}
 <dl>
 <dt>Cell contents</dt><dd>The structure the model gave as its answer on the first of three repeats, drawn from the SMILES it returned. The same is shown for every channel, so that the four are directly comparable; where a model answered in the HexSketch editor, the structure it drew there is recorded separately in the run data.</dd>
 <dt>Figures beneath</dt><dd>Marks awarded on each of the three repeats, in order. A cell therefore reports both what the model answered and whether it answered the same way again.</dd>
-<dt>Shading</dt><dd>Light green, full marks on all three repeats; light red, zero on all three; unshaded, marks varied or were partial.</dd>
+<dt>Shading</dt><dd>See the key below.</dd>
 <dt>Dashes</dt><dd>A repeat for which no response was recorded.</dd>
 <dt>Italic notes</dt><dd>&ldquo;No response&rdquo;, where the model returned no answer line; &ldquo;not a valid structure&rdquo;, where the answer it returned could not be parsed.</dd>
 </dl>
+<table class="key"><tr>
+<td class="sw full"></td><td class="kt"><b>Full marks on all three repeats.</b> The model answered correctly every time.</td>
+<td class="sw none-mark"></td><td class="kt"><b>Zero on all three.</b> Wrong, unparseable or unanswered every time.</td>
+<td class="sw mixed"></td><td class="kt"><b>Anything else.</b> Partial marks, or marks that differed between repeats.</td>
+</tr></table>
 <p class="cap" style="margin-top:8px"><b>Table S5.</b> Responses of five language models to each of the 69 examination questions, by input channel, with marks from three independent repeats.</p>
 </div>
 ${parts.join('\n')}`);

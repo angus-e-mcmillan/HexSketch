@@ -7,11 +7,34 @@
  */
 const fs = require('node:fs');
 const { chromium } = require('playwright');
-const { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType, PageOrientation, BorderStyle } = require('docx');
+const { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType, PageOrientation, BorderStyle,
+        Table, TableRow, TableCell, WidthType, ShadingType } = require('docx');
 
 const S = '/tmp/claude-0/-home-user-HexSketch/8f7eec16-e04b-5878-af4c-a9f4c490a6ec/scratchpad';
 const SERIF = 'Cambria';
 const pngSize = (b) => ({ w: b.readUInt32BE(16), h: b.readUInt32BE(20) });
+
+/** The shading key, as a table of swatches in exactly the fills the cells use. */
+function key() {
+  const swatch = (fill) => new TableCell({
+    width: { size: 340, type: WidthType.DXA }, shading: { type: ShadingType.CLEAR, fill },
+    margins: { top: 30, bottom: 30, left: 30, right: 30 },
+    children: [new Paragraph({ spacing: { after: 0 }, children: [new TextRun({ text: ' ', size: 14 })] })],
+  });
+  const text = (t) => new TableCell({
+    width: { size: 4000, type: WidthType.DXA }, margins: { top: 30, bottom: 30, left: 110, right: 220 },
+    children: [new Paragraph({ spacing: { after: 0 }, children: [new TextRun({ text: t, font: SERIF, size: 18 })] })],
+  });
+  return new Table({
+    columnWidths: [340, 4000, 340, 4000, 340, 4000],
+    width: { size: 13020, type: WidthType.DXA },
+    rows: [new TableRow({ children: [
+      swatch('EEF6F0'), text('Full marks on all three repeats.'),
+      swatch('F9EFEE'), text('Zero on all three repeats.'),
+      swatch('FFFFFF'), text('Partial marks, or marks that differed between repeats.'),
+    ] })],
+  });
+}
 
 (async () => {
   const b = await chromium.launch();
@@ -37,7 +60,8 @@ const pngSize = (b) => ({ w: b.readUInt32BE(16), h: b.readUInt32BE(20) });
     new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 140, line: 276 }, children: [new TextRun({
       text: 'Five language models were presented with the same 69-question organic chemistry examination through four input channels: each structure as a systematic name with no tools; as SMILES with no tools; as SMILES with the HexSketch chemistry tools and no editor; and as a drawing in the HexSketch editor with the same tools. Each question was put to each model three times.', font: SERIF, size: 21 })] }),
     new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 140, line: 276 }, children: [new TextRun({
-      text: 'In the tables below, each cell shows the response given on the first of the three repeats, rendered as a structure; for the HexSketch channel this is the structure the model drew in the editor where it drew one. Beneath each response are the marks awarded on all three repeats, in order, so that a cell reports both what the model answered and whether it answered the same way again. Light green shading indicates full marks on all three repeats and light red zero on all three; a dash indicates a repeat for which no response was recorded.', font: SERIF, size: 21 })] }),
+      text: 'In the tables below, each cell shows the structure the model gave as its answer on the first of the three repeats. Beneath it are the marks awarded on all three repeats, in order, so that a cell reports both what the model answered and whether it answered the same way again. A dash marks a repeat for which no response was recorded; italic text marks a response that returned no answer line, or one that could not be parsed as a structure. The shading of a cell is explained in the key below.', font: SERIF, size: 21 })] }),
+    key(),
     new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 240, line: 276 }, children: [
       new TextRun({ text: 'Table S5. ', font: SERIF, size: 21, bold: true }),
       new TextRun({ text: 'Responses of five language models to each of the 69 examination questions, by input channel, with marks from three independent repeats.', font: SERIF, size: 21 })] }),
