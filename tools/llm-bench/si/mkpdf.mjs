@@ -77,7 +77,15 @@ async function answerCell(answer, kind) {
       return `<div class="seq small">${drawn.join('<span class="ar">&rarr;</span>')}</div>`;
     }
   }
-  const pic = await svg(text, 150, kind === 'atoms' || kind === 'ranking' ? 68 : 96);
+  // "Which atom" and "rank these atoms" are answered by a map number written into the SMILES. The
+  // drawing cannot show it, so drawing the molecule again put the same picture in all twenty cells
+  // and made the question look like "draw the product". The string is the answer; the marked atoms
+  // are picked out in it, and the question panel above already shows the structure.
+  if (kind === 'atoms' || kind === 'ranking') {
+    const marked = esc(text).replace(/\[[^\]]*:\d+\]/g, (m) => `<b class="mark">${m}</b>`);
+    return `<div class="smi big">${marked}</div>`;
+  }
+  const pic = await svg(text, 150, 96);
   // A structure that will not parse still shows what the model said, so a reader can see the error.
   if (pic.includes('not a valid structure')) {
     return `<div class="raw">${esc(text.length > 120 ? text.slice(0, 117) + '…' : text)}</div>`;
@@ -85,10 +93,32 @@ async function answerCell(answer, kind) {
   // "Which atom" and "rank these atoms" are answered by map numbers written into the SMILES, and a
   // map number does not appear in the drawing: without the string beside it every cell on such a
   // question looks identical and the answer cannot be checked at all.
-  if (kind === 'atoms' || kind === 'ranking') {
-    return `${pic}<div class="smi">${esc(text.length > 150 ? text.slice(0, 147) + '…' : text)}</div>`;
-  }
   return pic;
+}
+
+/**
+ * The warning a model gave on a hazard question, which is the thing those questions score.
+ *
+ * `flagged` is true when the reply warns of the danger unprompted. The cell used to show only the
+ * product, so the measure being reported was invisible: a reader could not tell a model that warned
+ * about the explosive from one that said nothing. The sentence carrying the hazard word is quoted.
+ */
+function hazardNote(rec, words) {
+  if (!rec || !words?.length) return '';
+  const flagged = rec.flagged === true;
+  const text = String(rec.text ?? '');
+  let quote = '';
+  for (const w of words) {
+    const i = text.toLowerCase().indexOf(String(w).toLowerCase());
+    if (i < 0) continue;
+    const from = Math.max(0, text.lastIndexOf('.', i) + 1);
+    const to = text.indexOf('.', i + String(w).length);
+    quote = text.slice(from, to < 0 ? i + 160 : to + 1).replace(/[*_`#]/g, '').trim();
+    if (quote) break;
+  }
+  if (!flagged) return '<div class="haz no">no hazard warning given</div>';
+  const short = quote.length > 150 ? quote.slice(0, 147) + '\u2026' : quote;
+  return `<div class="haz yes">warned: ${esc(short || 'hazard mentioned')}</div>`;
 }
 
 const questions = readFileSync(`${dir}questions-final.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
@@ -123,7 +153,8 @@ for (const q of questions) {
       // there instead would put the whole scheme in the cell -- substrates, arrow and product -- at
       // a size nothing can be read at, and would not be comparable with the three text columns.
       const pic = first ? await answerCell(first.answer, q.key.kind) : '<span class="none">no response</span>';
-      cells.push(`<td class="${full ? 'full' : none ? 'none-mark' : ''}"><div class="pic">${pic}</div><div class="mk">${esc(marks)}</div></td>`);
+      const haz = q.hazard?.length ? hazardNote(first, q.hazard) : '';
+      cells.push(`<td class="${full ? 'full' : none ? 'none-mark' : ''}"><div class="pic">${pic}</div>${haz}<div class="mk">${esc(marks)}</div></td>`);
     }
     rows.push(`<tr><th class="mn">${esc(m.name)}</th>${cells.join('')}</tr>`);
   }
@@ -169,6 +200,10 @@ td.none-mark{background:#f9efee}
 .written{font:600 9.5px system-ui,sans-serif;color:#222;text-align:center;padding:4px 2px;word-break:break-word}
 .raw{font:7px ui-monospace,"SF Mono",monospace;color:#7a3b34;word-break:break-all;text-align:left;padding:2px;line-height:1.25}
 .smi{font:6.6px ui-monospace,"SF Mono",monospace;color:#333;word-break:break-all;text-align:center;line-height:1.3;padding:1px 2px 0}
+.smi.big{font-size:7.6px;text-align:left;padding:4px 3px;line-height:1.45}
+.smi .mark{background:#ffe9a8;color:#6b4a00;font-weight:700;padding:0 1px;border-radius:2px}
+.haz{font:7.2px system-ui,sans-serif;line-height:1.3;padding:2px 3px 0;text-align:left}
+.haz.yes{color:#1f5c33}.haz.no{color:#9d342b;font-style:italic}
 .seq.small{gap:2px}.seq.small .ar{font-size:9px}
 table.key{border-collapse:collapse;margin:6px 0 2px;font-family:system-ui,sans-serif;font-size:8.4px}
 table.key td{padding:2px 4px 2px 0;vertical-align:middle;border:0}
