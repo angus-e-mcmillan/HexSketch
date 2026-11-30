@@ -1,6 +1,6 @@
 {
   "run": "v3-gpt-6-luna",
-  "date": "2026-11-30T02:39:24.517Z",
+  "date": "2026-11-30T13:27:07.156Z",
   "model": "openai/gpt-6-luna",
   "served": [
     "openai/gpt-6-luna"
@@ -15,7 +15,7 @@
     "likeWebsite": null,
     "maxRounds": 12,
     "repeats": 3,
-    "timeoutSeconds": 300,
+    "timeoutSeconds": 600,
     "temperature": "default"
   },
   "questions": {
@@ -33,7 +33,7 @@
       "hazard": 7
     }
   },
-  "commit": "9e95482",
+  "commit": "a49e3a1",
   "failedRuns": 0,
   "totalCost": 1.451585599999999,
   "conditions": {

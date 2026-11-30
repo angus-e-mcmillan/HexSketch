@@ -1,6 +1,6 @@
 {
   "run": "v3-deepseek-v4-1-flash",
-  "date": "2026-11-30T03:56:56.842Z",
+  "date": "2026-11-30T13:25:35.165Z",
   "model": "deepseek/deepseek-v4.1-flash",
   "served": [
     "deepseek/deepseek-v4.1-flash"
@@ -33,7 +33,7 @@
     "likeWebsite": null,
     "maxRounds": 12,
     "repeats": 3,
-    "timeoutSeconds": 300,
+    "timeoutSeconds": 600,
     "temperature": "default"
   },
   "questions": {
@@ -51,7 +51,7 @@
       "hazard": 7
     }
   },
-  "commit": "577a7af",
+  "commit": "a49e3a1",
   "failedRuns": 0,
   "totalCost": 7.7853601514,
   "conditions": {
@@ -101,7 +101,7 @@
         "n": 207
       },
       "stereo": {
-        "rate": 0.10628019323671498,
+        "rate": 0.1111111111111111,
         "n": 207
       },
       "valid": {
