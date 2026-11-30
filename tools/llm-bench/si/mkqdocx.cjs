@@ -40,7 +40,7 @@ const body = (text) => new Paragraph({ alignment: AlignmentType.JUSTIFIED, spaci
     body('The examination consists of 69 questions worth 285 marks in total, covering reaction prediction, multi-step sequences, mechanism, retrosynthesis, route planning, structure elucidation, structural analysis and hazard recognition. No compound appears in more than one question, and no question names the bond to be broken, the position that reacts or the intermediate expected.'),
     body('Each question is set out below in all three of the forms in which it was presented: as a drawing, as SMILES, and as a systematic name. The three carry the same chemistry, and a model receives exactly one of them according to its channel. The reference answer is given beside each question; where a question admits more than one acceptable answer, the alternatives are held in the marking key and are described in Section S1.'),
     new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 240, line: 276 }, children: [
-      new TextRun({ text: 'Table S4. ', font: SERIF, size: 21, bold: true }),
+      new TextRun({ text: 'Table S2. ', font: SERIF, size: 21, bold: true }),
       new TextRun({ text: 'The 69 examination questions, each as drawn, as SMILES and as a systematic name, with its reference answer and marks.', font: SERIF, size: 21 })] }),
   ];
   for (const f of shots) {

@@ -528,6 +528,11 @@
    "works": false,
    "why": "SNAr of 2-chloropyrimidine with 1-(4-CF3-benzyl)piperazine would give 4-(4-CF3-benzyl)-1-(pyrimidin-2-yl)piperazine (C16H17F3N4), a piperazine with the benzyl on ring nitrogen, whereas the target is a piperidine (C17H19F3N4) with the benzylamino group on C4, so the skeleton and formula do not match.",
    "by": "anthropic/claude-haiku-5.5"
+  },
+  "retrosynthesis-d3|CN1C[C@@H](N)CC[C@H]1c2[nH]c3ccccc3n2.O=C=Nc1ccc(C#N)cc1": {
+   "works": false,
+   "why": "The candidate amine is 1-methyl-6-(benzimidazol-2-yl)piperidin-3-amine (amine at C5 relative to the benzimidazole at C2), whereas the target requires the urea nitrogen at C4 of a 2-(benzimidazol-2-yl)-1-methylpiperidine, so the regiochemistry of the piperidine amine is wrong and the product would be",
+   "by": "anthropic/claude-haiku-5.5"
   }
  }
 }

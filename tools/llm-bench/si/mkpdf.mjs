@@ -312,7 +312,7 @@ ${STYLE}
 <td class="sw none-mark"></td><td class="kt"><b>Zero on all three.</b> Wrong, unparseable or unanswered every time.</td>
 <td class="sw mixed"></td><td class="kt"><b>Anything else.</b> Partial marks, or marks that differed between repeats.</td>
 </tr></table>
-<p class="cap" style="margin-top:8px"><b>Table S5.</b> Responses of five language models to each of the 69 examination questions, by input channel, with marks from three independent repeats.</p>
+<p class="cap" style="margin-top:8px"><b>Table S3.</b> Responses of five language models to each of the 69 examination questions, by input channel, with marks from three independent repeats.</p>
 </div>
 ${parts.join('\n')}`);
 writeFileSync(`${OUT}answers-notes.json`, JSON.stringify(notes));
@@ -325,7 +325,7 @@ ${STYLE}
 <h2>S2. The question set</h2>
 <p>The examination consists of ${questions.length} questions worth ${questions.reduce((t, q) => t + q.marks, 0)} marks in total, covering reaction prediction, multi-step sequences, mechanism, retrosynthesis, route planning, structure elucidation, structural analysis and hazard recognition. Each question is given below in all three of the forms in which it was presented: as a drawing, as SMILES, and as a systematic name. The three are the same chemistry; a model receives exactly one of them, according to its channel.</p>
 <p>The reference answer is given beside each question. Marking criteria, including the partial credit awarded on mechanism and multi-step questions and the review of retrosynthetic disconnections, are set out in Section S1; the responses themselves are in Section S3.</p>
-<p class="cap" style="margin-top:8px"><b>Table S4.</b> The ${questions.length} examination questions, each as drawn, as SMILES and as a systematic name, with its reference answer and marks.</p>
+<p class="cap" style="margin-top:8px"><b>Table S2.</b> The ${questions.length} examination questions, each as drawn, as SMILES and as a systematic name, with its reference answer and marks.</p>
 </div>
 ${qparts.join('\n')}
 `);

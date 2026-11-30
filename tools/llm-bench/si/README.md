@@ -1,14 +1,15 @@
 # Supporting Information
 
-The scripts that turn a set of benchmark runs into the three Word documents the paper
+The scripts that turn a set of benchmark runs into the four Word documents the paper
 carries as Supporting Information. They read the run records in `../out/<run>/` and the
 summaries in `../results/`, and write nothing back to either.
 
 | | |
 |---|---|
+| **S1, the marking criteria** | How an answer was read and matched, what each question type is worth, and the partial credit on mechanisms, disconnections and routes. Every count in it is read from the question set. |
 | **S2, the question set** | Every question as drawn, as SMILES and as a systematic name, with its reference answer and marks. |
 | **S3, the answer book** | One landscape page per question: the question as the chemist drew it, the reference answer, and a grid of every model's answer on every channel with the marks from each repeat. |
-| **S4, the results** | Figures S1–S4 and Tables S1–S4: the paired channel differences, marks by model, orientation agreement, performance by question type, the precision of the estimates, reproducibility, and resource use. |
+| **S4, the results** | Figures S1–S4 and Tables S4–S7: the paired channel differences, marks by model, orientation agreement, performance by question type, the precision of the estimates, reproducibility, and resource use. |
 
 ## Making them
 
@@ -20,6 +21,7 @@ python3 tools/llm-bench/si/plotdata.py > /tmp/chartdata.json
 node --experimental-strip-types tools/llm-bench/si/repro.mjs <run> [<run> ...] > /tmp/repro.json
 python3 tools/llm-bench/si/mkcharts.py          # the HTML report the figures are rendered from
 node tools/llm-bench/si/mkfigs.cjs              # each figure to PNG at 3x
+node tools/llm-bench/si/mks1docx.cjs            # SI-S1-marking-criteria.docx
 node tools/llm-bench/si/mkdocx.cjs              # SI-S4-benchmark-results.docx
 node --experimental-strip-types tools/llm-bench/si/mkpdf.mjs <run> [<run> ...]
 node tools/llm-bench/si/mkanswers.cjs           # SI-S3-model-responses.docx
@@ -48,6 +50,10 @@ look at the pages. Both faults above were invisible in the XML and obvious on th
 about 60 mm wide. A hazard warning set in one made the question block tall enough that fitting it
 on the page shrank the type past reading. Prose goes below the figure as Word text, where it is
 full length, selectable and searchable; the cell keeps a marker.
+
+**Table numbers run across the documents, not within them.** S1 holds Table S1, S2 Table S2,
+S3 Table S3, and S4 Tables S4 to S7. Numbering each document from S1 put two different tables
+under the same number, which only showed up when all four were read together.
 
 **The palette is validated, not chosen by eye.** Four categorical hues, warm and cool
 alternating so that adjacent bars separate, checked against the colour-vision and

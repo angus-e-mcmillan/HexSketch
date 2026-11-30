@@ -47,7 +47,7 @@ const cell = (text, opts = {}) => new TableCell({
   })],
 });
 
-/* ---- Table S2: resource use and failure modes --------------------------------------------- */
+/* ---- Table S6: resource use and failure modes --------------------------------------------- */
 const ROWS = [['Reasoning tokens per question', 'thinking', (v) => v.toLocaleString()],
               ['Output tokens per question', 'output', (v) => v.toLocaleString()],
               ['Input tokens per question', 'input', (v) => v.toLocaleString()],
@@ -81,7 +81,7 @@ function tableS2() {
   return new Table({ columnWidths: W, width: { size: W.reduce((a, b) => a + b), type: WidthType.DXA }, rows });
 }
 
-/* ---- Table S3: summary of all measurements ------------------------------------------------ */
+/* ---- Table S7: summary of all measurements ------------------------------------------------ */
 const W3 = [2300, 2050, 2050, 2050, 2050];
 function tableS3() {
   const rows = [new TableRow({ tableHeader: true, children: [
@@ -102,7 +102,7 @@ function tableS3() {
   return new Table({ columnWidths: W3, width: { size: W3.reduce((a, b) => a + b), type: WidthType.DXA }, rows });
 }
 
-/* ---- Table S4: reproducibility ------------------------------------------------------------ */
+/* ---- Table S5: reproducibility ------------------------------------------------------------ */
 const W4 = [2300, 2050, 2050, 2050, 2050];
 function tableS4() {
   if (!REPRO) return null;
@@ -150,7 +150,7 @@ const children = [
   new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.5  Precision of the estimates', font: SERIF, size: 22, bold: true })] }),
   body('Of the question–model pairs compared, 76% received identical marks through both channels. Such pairs contribute neither to the estimated difference nor to its variance, which arises entirely from the discordant remainder. The precision of the comparison is therefore governed by the number of questions that discriminate between channels rather than by the number of repeats; repeats are additionally correlated, since a repeat re-presents the same question and does not resample question difficulty.'),
   img('tabS1.png', 580),
-  caption('Table S1.', 'Width of the 95% confidence interval on the pooled paired difference under alternative designs.'),
+  caption('Table S4.', 'Width of the 95% confidence interval on the pooled paired difference under alternative designs.'),
 ];
 
 if (REPRO) {
@@ -158,17 +158,17 @@ if (REPRO) {
     new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.6  Reproducibility of responses', font: SERIF, size: 22, bold: true })] }),
     body('Agreement between repeats was assessed on the responses themselves rather than on the marks they earned, since two different incorrect answers may both score zero and appear stable. Three responses were counted as agreeing when each read as the same compound as the first, compared as a labelled graph rather than as a string.'),
     tableS4(),
-    caption('Table S2.', 'Proportion of questions for which all three repeats returned the same compound, by model and channel.'));
+    caption('Table S5.', 'Proportion of questions for which all three repeats returned the same compound, by model and channel.'));
 }
 
 children.push(
   new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.7  Resource use and failure modes', font: SERIF, size: 22, bold: true })] }),
   body('Values are per question, averaged over the 69 questions. Reasoning tokens are generated internally and billed but not returned in the response.'),
   tableS2(),
-  caption('Table S3.', 'Resource use and failure modes by model and input channel.'),
+  caption('Table S6.', 'Resource use and failure modes by model and input channel.'),
   new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.8  Summary of all measurements', font: SERIF, size: 22, bold: true })] }),
   tableS3(),
-  caption('Table S4.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
+  caption('Table S7.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
 
 const doc = new Document({
   styles: { default: {
