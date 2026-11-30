@@ -106,8 +106,16 @@ export async function measure(q: Question, text: string, final: string, named: s
   if (valid) for (const s of all) { const v = await validate(s); if (!v.ok || v.issues.some((i) => i.severity === 'error')) { valid = false; break; } }
 
   // Correct, or right but for the stereochemistry.
+  //
+  // A single structure that will not parse is simply wrong, so the answer has to parse whole. A
+  // mechanism is not: it is many species over several stages, and one malformed co-product should
+  // not void the intermediates that are right. Haiku wrote the Boc removal correctly and gave the
+  // tert-butyl cation as "CC(C)(C)[+]", a bracket atom with no element; it scored 0, while the
+  // repeat that omitted the cation scored 5. Showing a co-product must not be the riskier answer.
+  // A species that will not parse matches nothing (matchSet skips it); it no longer silences the
+  // comparison. `valid` above still records that the answer did not parse.
   let correct = false, stereo = false;
-  if (mols.every(Boolean)) {
+  if (q.key.kind === 'sequence' ? mols.some(Boolean) : mols.every(Boolean)) {
     const keys = q.key.kind === 'structure' ? [[[q.key.smiles]], ...(q.key.also ?? []).map((s) => [[s]])]
       : q.key.kind === 'structures' ? [[q.key.smiles], ...(q.key.also ?? []).map((s) => [s])]
         : [q.key.stages, ...(q.key.also ?? [])];
