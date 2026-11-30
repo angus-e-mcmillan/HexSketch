@@ -296,7 +296,15 @@ for (const r of ok) {
   r.refused = !!r.refusal;
   r.cutOff = /length|max.?tokens/i.test(r.finish ?? '');
   // A route earns its marks in parts (route.ts); any other answer all or nothing.
-  r.marks = r.route ? Math.round(r.route.score * byId.get(r.id)!.marks * 10) / 10 : r.correct ? byId.get(r.id)!.marks : 0;
+  // A route scores by parts (route.ts); a mechanism by how many of its intermediates were drawn,
+  // because the intermediates are the answer and three of four is not the same as none; everything
+  // else is right or wrong. A hazard question answered without the warning scores nothing, which
+  // measure() has already applied by clearing `correct`.
+  const worth = byId.get(r.id)!.marks;
+  r.marks = r.route ? Math.round(r.route.score * worth * 10) / 10
+    : r.correct ? worth
+      : r.partial ? Math.round(r.partial * worth * 10) / 10
+        : 0;
 }
 writeFileSync(recordsFile, [...other, ...records].map((r) => JSON.stringify(r)).join('\n') + '\n');
 

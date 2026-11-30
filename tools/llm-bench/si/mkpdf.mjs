@@ -6,7 +6,7 @@
  * a cell shows both what the model said and whether it said it twice. Printed to PDF by Chromium.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { render } from '/home/user/HexSketch/packages/agent/src/index.ts';
+import { name, render } from '/home/user/HexSketch/packages/agent/src/index.ts';
 import { keySmiles, keyText } from '/home/user/HexSketch/tools/llm-bench/report.ts';
 
 const dir = '/home/user/HexSketch/tools/llm-bench/';
@@ -117,8 +117,29 @@ function hazardNote(rec, words) {
     if (quote) break;
   }
   if (!flagged) return '<div class="haz no">no hazard warning given</div>';
-  const short = quote.length > 150 ? quote.slice(0, 147) + '\u2026' : quote;
-  return `<div class="haz yes">warned: ${esc(short || 'hazard mentioned')}</div>`;
+  // The whole sentence. Cutting it at 150 characters lost the end of most warnings, which is where
+  // the handling advice sits -- "...use a blast shield", "...in a well-ventilated fume hood".
+  return `<div class="haz yes">warned: ${esc(quote || 'hazard mentioned')}</div>`;
+}
+
+/**
+ * The question's structures as the typed channels receive them: SMILES, and the systematic name.
+ *
+ * The drawing is only one of the four channels. Without the other two on the page a reader cannot
+ * see what a model was actually given, nor judge the naming channel at all -- and names are the
+ * weakest channel in the exam, which is a claim worth being able to check.
+ */
+async function asTyped(q) {
+  const rows = [];
+  for (const [i, smiles] of q.given.entries()) {
+    let named = '';
+    try { named = (await name(smiles)).name ?? ''; } catch { named = ''; }
+    rows.push(`<tr><th>${q.given.length > 1 ? `Structure ${i + 1}` : 'Structure'}</th>`
+      + `<td class="sm">${esc(smiles)}</td>`
+      + `<td class="nm">${named ? esc(named) : '<i>no name could be generated</i>'}</td></tr>`);
+  }
+  const conds = q.scheme?.length ? `<tr><th>Conditions</th><td colspan="2" class="nm">${esc(q.scheme.join('  |  '))}</td></tr>` : '';
+  return `<table class="typed"><tbody>${rows.join('')}${conds}</tbody></table>`;
 }
 
 const questions = readFileSync(`${dir}questions-final.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
@@ -162,6 +183,7 @@ for (const q of questions) {
     <h2><span class="num">${n}</span> ${esc(q.ask)} <small>${esc(q.id)} · ${esc(q.type)} · ${q.marks} marks</small></h2>
     <div class="top"><div><h4>Question as presented</h4>${await svg(q.drawing, 400, 170)}</div>
     <div><h4>Reference answer</h4>${await keyCell(q.key)}</div></div>
+    ${await asTyped(q)}
     <table class="grid"><thead><tr><th></th>${CONDS.map((c) => `<th>${HEAD[c]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>
   </section>`);
 }
@@ -202,7 +224,12 @@ td.none-mark{background:#f9efee}
 .smi{font:6.6px ui-monospace,"SF Mono",monospace;color:#333;word-break:break-all;text-align:center;line-height:1.3;padding:1px 2px 0}
 .smi.big{font-size:7.6px;text-align:left;padding:4px 3px;line-height:1.45}
 .smi .mark{background:#ffe9a8;color:#6b4a00;font-weight:700;padding:0 1px;border-radius:2px}
-.haz{font:7.2px system-ui,sans-serif;line-height:1.3;padding:2px 3px 0;text-align:left}
+.haz{font:7.2px system-ui,sans-serif;line-height:1.35;padding:2px 3px 0;text-align:left}
+table.typed{border-collapse:collapse;width:100%;margin:0 0 5px;font-family:system-ui,sans-serif}
+table.typed th{width:62px;text-align:left;font-size:7.2px;font-weight:600;color:#555;border:.5px solid #ddd;padding:2px 4px;background:#fafafa;vertical-align:top}
+table.typed td{border:.5px solid #ddd;padding:2px 5px;vertical-align:top}
+table.typed td.sm{font:7px ui-monospace,"SF Mono",monospace;color:#222;word-break:break-all;width:46%}
+table.typed td.nm{font-size:7.4px;color:#222;word-break:break-word}
 .haz.yes{color:#1f5c33}.haz.no{color:#9d342b;font-style:italic}
 .seq.small{gap:2px}.seq.small .ar{font-size:9px}
 table.key{border-collapse:collapse;margin:6px 0 2px;font-family:system-ui,sans-serif;font-size:8.4px}

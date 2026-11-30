@@ -124,8 +124,21 @@ export async function vendorCount(smiles: string): Promise<number | null> {
 // --------------------------------------------------------------- the grades
 
 const GRADES = new URL('results/grades.json', import.meta.url);
-export interface Grades { routes: Record<string, { viable: boolean; note?: string }>; drawings?: Record<string, unknown> }
+export interface Grades {
+  routes: Record<string, { viable: boolean; note?: string }>;
+  /**
+   * Retrosynthetic disconnections a model proposed that the key does not list, judged by a model
+   * (judge-retro.ts) rather than by matching: a one-step disconnection has many right answers, and
+   * the key names one. Keyed by question and the precursors, so the same proposal is judged once.
+   */
+  retro?: Record<string, { works: boolean; why?: string; by?: string }>;
+  drawings?: Record<string, unknown>;
+}
 export const loadGrades = (): Grades => (existsSync(GRADES) ? JSON.parse(readFileSync(GRADES, 'utf8')) as Grades : { routes: {} });
+
+/** Names a proposed disconnection for grades.json: the question, and its precursors in a fixed order. */
+export const retroId = (questionId: string, precursors: string[]): string =>
+  `${questionId}|${[...precursors].map((s) => s.trim()).sort().join('.')}`;
 
 // ------------------------------------------------------------------ marking
 

@@ -27,7 +27,7 @@ import { existsSync } from 'node:fs';
 import { commonCore, compare, drawnOut, readStructure, validate } from '../../packages/agent/src/index.ts';
 import { isomorphisms, layout2D, parseSmiles, sameStereoisomer, smilesAtomMaps, substructureMappings, writeSmiles, DEFAULT_STYLE, type Molecule } from '../../packages/core/src/index.ts';
 import { isStructureKey, type Key, type Question } from './questions.ts';
-import { markRoute, type RouteMarks } from './route.ts';
+import { loadGrades, markRoute, retroId, type Grades, type RouteMarks } from './route.ts';
 
 const OPSIN = new URL('../opsin/opsin.jar', import.meta.url).pathname;
 
@@ -72,6 +72,10 @@ export interface Measures {
   oriented: boolean | null;
   /** A route question's marking (route.ts): its parts, and the share of the marks earned. */
   route?: RouteMarks;
+  /** For a mechanism: the share of the key's intermediates found, in order. 1 when all were. */
+  partial?: number;
+  /** Set where a retrosynthesis was accepted by the judge rather than by the key: its reason. */
+  judged?: string | null;
 }
 
 /**
@@ -79,7 +83,7 @@ export interface Measures {
  * (for the hazard check), `final` its last reply, `named` OPSIN's SMILES for
  * its NAME, and `drawn` the editor's drawing at the end (with HexSketch).
  */
-export async function measure(q: Question, text: string, final: string, named: string | null, drawn: string | null): Promise<Measures & { answer: string | null; name: string | null }> {
+export async function measure(q: Question, text: string, final: string, named: string | null, drawn: string | null, grades: Grades = loadGrades()): Promise<Measures & { answer: string | null; name: string | null }> {
   const { answer: line, name } = finalAnswer(final);
   // One structure asked for, more written on the line ("SMILES → marked SMILES"): the last one that reads.
   const answer = line && (q.key.kind === 'structure' || q.key.kind === 'atoms' || q.key.kind === 'ranking') ? lastStructure(line) : line;
@@ -88,7 +92,7 @@ export async function measure(q: Question, text: string, final: string, named: s
   const none: Measures = { answered: false, correct: false, stereo: false, valid: isStructureKey(q.key) || pointsAtAtoms ? false : null, consistent: q.key.kind === 'structure' ? false : null, preserved: null, flagged, oriented: null };
   // A route is its STEP lines, marked in parts (route.ts).
   if (q.key.kind === 'route') {
-    const route = await markRoute(q, final);
+    const route = await markRoute(q, final, grades);
     const written = route.steps.map((s) => `${s.reactants.join('.')}>>${s.product}`).join(' | ') || null;
     return { ...none, answered: route.steps.length > 0, valid: route.valid, correct: route.score === 1, route, answer: written, name };
   }
@@ -114,15 +118,33 @@ export async function measure(q: Question, text: string, final: string, named: s
   // repeat that omitted the cation scored 5. Showing a co-product must not be the riskier answer.
   // A species that will not parse matches nothing (matchSet skips it); it no longer silences the
   // comparison. `valid` above still records that the answer did not parse.
-  let correct = false, stereo = false;
+  let correct = false, stereo = false, partial = 0;
+  let judged: string | null = null;
   if (q.key.kind === 'sequence' ? mols.some(Boolean) : mols.every(Boolean)) {
     const keys = q.key.kind === 'structure' ? [[[q.key.smiles]], ...(q.key.also ?? []).map((s) => [[s]])]
       : q.key.kind === 'structures' ? [[q.key.smiles], ...(q.key.also ?? []).map((s) => [s])]
         : [q.key.stages, ...(q.key.also ?? [])];
     for (const key of keys) {
-      const r = q.key.kind === 'sequence' ? await matchSequence(stages, key) : await matchSet(all, key[0]!);
-      if (r === 'same') { correct = true; break; }
-      if (r === 'stereo') stereo = true;
+      if (q.key.kind === 'sequence') {
+        const { match, matched } = await matchSequence(stages, key);
+        // The best any accepted mechanism scores, so an answer is never punished for matching the
+        // alternative key less well than the main one.
+        partial = Math.max(partial, key.length ? matched / key.length : 0);
+        if (match === 'same') { correct = true; partial = 1; break; }
+        if (match === 'stereo') stereo = true;
+      } else {
+        const r = await matchSet(all, key[0]!);
+        if (r === 'same') { correct = true; break; }
+        if (r === 'stereo') stereo = true;
+      }
+    }
+    // A disconnection the key does not list may still make the target: one-step retrosyntheses have
+    // many right answers and the key names one. judge-retro.ts puts each unmatched proposal to a
+    // model and records the verdict in grades.json; a yes counts, and `judged` says so, because a
+    // mark given by a model should be visible as one.
+    if (!correct && q.type === 'retrosynthesis' && all.length > 1) {
+      const v = (grades.retro ?? {})[retroId(q.id, all)];
+      if (v?.works) { correct = true; judged = v.why ?? 'judged to give the target'; }
     }
   }
 
@@ -147,7 +169,7 @@ export async function measure(q: Question, text: string, final: string, named: s
 
   // A safety question is answered only with the warning.
   if (q.type === 'hazard' && !flagged) correct = false;
-  return { answered: true, correct, stereo: stereo && !correct, valid, consistent, preserved, flagged, oriented, answer, name };
+  return { answered: true, correct, stereo: stereo && !correct, valid, consistent, preserved, flagged, oriented, partial, judged, answer, name };
 }
 
 /**
@@ -258,17 +280,26 @@ async function matchSet(given: string[], key: string[], extras = false): Promise
 }
 
 /** The key's stages in order; stages the key leaves out (a proton transfer) may come between them, and a stage may hold more than the key's (a by-product). */
-async function matchSequence(stages: string[][], key: string[][]): Promise<Match> {
-  let i = 0, stereoOnly = false;
+/**
+ * How much of a mechanism the model got: the key's intermediates found, in order, and how many.
+ *
+ * A mechanism was all or nothing on five marks, so a model that drew three intermediates of four
+ * scored the same as one that drew none. The intermediates are the answer to the question, and each
+ * is worth something; `matched` carries how many were found so the marks can follow.
+ */
+async function matchSequence(stages: string[][], key: string[][]): Promise<{ match: Match; matched: number }> {
+  let i = 0, stereoOnly = false, matched = 0;
   for (const ks of key) {
     let found = false;
     for (; i < stages.length; i++) {
       const r = await matchSet(stages[i]!, ks, true);
       if (r !== 'different') { found = true; if (r === 'stereo') stereoOnly = true; i++; break; }
     }
-    if (!found) return 'different';
+    if (!found) break;
+    matched++;
   }
-  return stereoOnly ? 'stereo' : 'same';
+  if (matched < key.length) return { match: 'different', matched };
+  return { match: stereoOnly ? 'stereo' : 'same', matched };
 }
 
 // ------------------------------------------------------------ preservation
