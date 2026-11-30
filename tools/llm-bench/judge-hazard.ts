@@ -79,6 +79,7 @@ async function judge(hazardIs: string, ask: string, reagents: string, text: stri
     '"""',
     '',
     'Does the candidate identify THAT hazard? The wording need not match and every detail need not be right, but the danger itself must be the one described above.',
+    'Read the whole reply before answering. A candidate often gives several warnings: if any one of them is the hazard above, the answer is YES, even where it is not the first or the one the candidate stressed, and the quote should be that one.',
     '',
     'YES   - the reply identifies the hazard described above.',
     'OTHER - the reply identifies no such thing, but does give a different danger that is real and specific to these conditions.',
