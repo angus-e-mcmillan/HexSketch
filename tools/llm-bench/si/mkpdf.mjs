@@ -47,6 +47,50 @@ async function keyCell(k) {
   return svg(s, 300, 150);
 }
 
+
+/**
+ * A model's answer, drawn the way the question's own answer is.
+ *
+ * Three kinds were being shown wrongly. A multistep or mechanism answer is a sequence written
+ * `a>>b>>c`, and drawing it whole rendered only the last structure, or nothing, so the intermediates
+ * -- which are the whole point of those questions -- could not be seen. An analysis answer is a word,
+ * a number or a ranking, and feeding it to the structure renderer produced "not a valid structure"
+ * for answers that were perfectly correct. And where a structure would not parse, the cell said so
+ * and threw the answer away, when the text of a wrong answer is exactly what a reader wants.
+ */
+async function answerCell(answer, kind) {
+  const text = String(answer ?? '').trim();
+  if (!text) return '<span class="none">no response</span>';
+  // Words, numbers and rankings are answers in their own right, not structures.
+  if (kind === 'number' || kind === 'term' || kind === 'route') return `<div class="written">${esc(text)}</div>`;
+  if (kind === 'sequence' || /\s*>>\s*/.test(text)) {
+    const stages = text.split(/\s*>>\s*/).filter(Boolean);
+    if (stages.length > 1) {
+      const wide = Math.max(56, Math.round(150 / Math.min(stages.length, 3)));
+      const drawn = await Promise.all(stages.map(async (st) => {
+        const pic = await svg(st, wide, 76);
+        // A stage that will not parse shows its text, as a single structure does: an intermediate
+        // the model got wrong is worth reading, and a row of "not a valid structure" is not.
+        return pic.includes('not a valid structure')
+          ? `<div class="raw">${esc(st.length > 40 ? st.slice(0, 37) + '…' : st)}</div>` : pic;
+      }));
+      return `<div class="seq small">${drawn.join('<span class="ar">&rarr;</span>')}</div>`;
+    }
+  }
+  const pic = await svg(text, 150, kind === 'atoms' || kind === 'ranking' ? 68 : 96);
+  // A structure that will not parse still shows what the model said, so a reader can see the error.
+  if (pic.includes('not a valid structure')) {
+    return `<div class="raw">${esc(text.length > 120 ? text.slice(0, 117) + '…' : text)}</div>`;
+  }
+  // "Which atom" and "rank these atoms" are answered by map numbers written into the SMILES, and a
+  // map number does not appear in the drawing: without the string beside it every cell on such a
+  // question looks identical and the answer cannot be checked at all.
+  if (kind === 'atoms' || kind === 'ranking') {
+    return `${pic}<div class="smi">${esc(text.length > 150 ? text.slice(0, 147) + '…' : text)}</div>`;
+  }
+  return pic;
+}
+
 const questions = readFileSync(`${dir}questions-final.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const models = [];
 for (const run of RUNS) {
@@ -78,7 +122,7 @@ for (const q of questions) {
       // The stated answer in every column, including HexSketch's. Rendering the editor's contents
       // there instead would put the whole scheme in the cell -- substrates, arrow and product -- at
       // a size nothing can be read at, and would not be comparable with the three text columns.
-      const pic = first ? await svg(first.answer, 150) : '<span class="none">no response</span>';
+      const pic = first ? await answerCell(first.answer, q.key.kind) : '<span class="none">no response</span>';
       cells.push(`<td class="${full ? 'full' : none ? 'none-mark' : ''}"><div class="pic">${pic}</div><div class="mk">${esc(marks)}</div></td>`);
     }
     rows.push(`<tr><th class="mn">${esc(m.name)}</th>${cells.join('')}</tr>`);
@@ -117,11 +161,15 @@ table.grid{border-collapse:collapse;width:100%;table-layout:fixed;font-family:sy
 table.grid th,table.grid td{border:.5px solid #bbb;padding:2px 3px;vertical-align:top}
 table.grid thead th{background:#f0f0f0;font-size:7.4px;text-transform:uppercase;letter-spacing:.05em;color:#333;text-align:center;font-weight:600}
 th.mn{width:66px;font-size:8px;text-align:left;font-weight:600;background:#f7f7f7;word-break:break-word}
-td .pic{min-height:32px;display:flex;align-items:center;justify-content:center;max-height:100px}
+td .pic{min-height:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;max-height:120px}
 td .mk{font:600 8px ui-monospace,"SF Mono",monospace;color:#222;text-align:center;border-top:.5px dotted #bbb;margin-top:2px;padding-top:1px}
 td.full{background:#eef6f0}
 td.none-mark{background:#f9efee}
 .none{color:#888;font-style:italic}
+.written{font:600 9.5px system-ui,sans-serif;color:#222;text-align:center;padding:4px 2px;word-break:break-word}
+.raw{font:7px ui-monospace,"SF Mono",monospace;color:#7a3b34;word-break:break-all;text-align:left;padding:2px;line-height:1.25}
+.smi{font:6.6px ui-monospace,"SF Mono",monospace;color:#333;word-break:break-all;text-align:center;line-height:1.3;padding:1px 2px 0}
+.seq.small{gap:2px}.seq.small .ar{font-size:9px}
 table.key{border-collapse:collapse;margin:6px 0 2px;font-family:system-ui,sans-serif;font-size:8.4px}
 table.key td{padding:2px 4px 2px 0;vertical-align:middle;border:0}
 table.key td.kt{padding-right:14px;color:#333}
