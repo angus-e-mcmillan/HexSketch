@@ -133,7 +133,7 @@ export interface Grades {
    */
   retro?: Record<string, { works: boolean; why?: string; by?: string }>;
   /** Hazard replies judged for whether they actually warn of the danger (judge-hazard.ts). */
-  hazard?: Record<string, { warned: boolean; quote?: string; by?: string }>;
+  hazard?: Record<string, { warned: boolean; other?: boolean; quote?: string; by?: string }>;
   drawings?: Record<string, unknown>;
 }
 export const loadGrades = (): Grades => (existsSync(GRADES) ? JSON.parse(readFileSync(GRADES, 'utf8')) as Grades : { routes: {} });
