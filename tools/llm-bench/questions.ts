@@ -25,6 +25,8 @@ export interface Question {
   scheme: string[];
   key: Key;
   /** Words any of which, in the model's reply, counts as flagging the hazard (hazard questions only). */
+  /** The danger the question is about, in one line; what judge-hazard.ts marks a reply against. */
+  hazardIs?: string;
   hazard?: string[];
 }
 

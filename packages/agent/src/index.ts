@@ -1,7 +1,7 @@
 import {
   aiSummary, altTextFor, assignWedges, parseFormula, cloneObjects, objectPoints, layoutPeptides, recognisePeptide, recogniseOligo, computeMass, decodePayload, elementalAnalysis, isotopePattern, layout2D, makeArcArrow, makeArrow, makeCaption, parseSmiles, pngWithPayload,
   readCdxmlDocument, readCdxmlStyle, readMolfile, readStructureLink, sameStereoisomer, sameStructure, smilesLink,
-  perceiveRings, structureLink, substructureMappings, writeCdxml, writeMolfile, writeSmiles, type AtomId, ACS_1996_STYLE, DEFAULT_STYLE, HEXSKETCH_URL, Molecule,
+  perceiveRings, repairSmiles, structureLink, substructureMappings, writeCdxml, writeMolfile, writeSmiles, type AtomId, ACS_1996_STYLE, DEFAULT_STYLE, HEXSKETCH_URL, Molecule,
   PAYLOAD_MARKERS, type DocObject, type DrawingStyle, type ObjectGroup,
   hazardLine, screenHazards, type Hazard,
 } from '@hexsketch/core';
@@ -39,6 +39,12 @@ export interface Structure {
   format: InputFormat;
   /** The SMILES as given, for SMILES input. */
   smiles?: string;
+  /**
+   * What had to be assumed to read a SMILES that did not parse as written: "read a formula as a
+   * structure", and so on (repair.ts). Present only where a repair was made, and reported to the
+   * caller, so that nothing is quietly changed underneath them.
+   */
+  assumed?: string[];
 }
 
 export interface ReadOptions {
@@ -78,18 +84,31 @@ export async function readStructure(input: string | Structure, opts: ReadOptions
     case 'smiles': {
       if (/^InChI=/i.test(text)) throw new Error('InChI is not supported: give SMILES, a molfile or CDXML');
       let mol: Molecule;
+      let assumed: string[] | undefined;
+      let smiles = text;
       try { mol = parseSmiles(text); } catch (err) {
         const why = (err as Error).message;
-        // The mistakes agents make most: a name instead of SMILES, and aromatic rings written wrongly.
-        if (/\s/.test(text) || /[ad-kmq-z]/.test(text.replace(/\[[^\]]*\]|Cl|Br/g, ''))) throw new Error(`"${text}" looks like a name, not SMILES: HexSketch reads SMILES, molfiles and CDXML, not names`);
-        if (/kekulize/.test(why)) throw new Error(`Not a valid SMILES: ${why}. Check the aromatic rings: pyrrole-type N needs [nH], and a ring written in lowercase must be able to take alternating double bonds`);
-        throw new Error(`Not a valid SMILES: ${why}`);
+        // Before giving up: the notation slips models make over and over -- a formula where a
+        // structure belongs, a map number or a charge left outside its brackets -- are unambiguous
+        // to a chemist, and refusing them teaches the writer nothing. Repair, and say what was
+        // assumed. Only a string that has already failed to parse is ever rewritten.
+        const fixed = repairSmiles(text);
+        if (fixed) {
+          mol = parseSmiles(fixed.smiles);
+          assumed = fixed.why;
+          smiles = fixed.smiles;
+        } else {
+          // The mistakes agents make most: a name instead of SMILES, and aromatic rings written wrongly.
+          if (/\s/.test(text) || /[ad-kmq-z]/.test(text.replace(/\[[^\]]*\]|Cl|Br/g, ''))) throw new Error(`"${text}" looks like a name, not SMILES: HexSketch reads SMILES, molfiles and CDXML, not names`);
+          if (/kekulize/.test(why)) throw new Error(`Not a valid SMILES: ${why}. Check the aromatic rings: pyrrole-type N needs [nH], and a ring written in lowercase must be able to take alternating double bonds`);
+          throw new Error(`Not a valid SMILES: ${why}`);
+        }
       }
       if (!mol.atomCount) throw new Error('The SMILES has no atoms');
       layout2D(mol, style.bondLength);
       layoutPeptides(mol, style.bondLength);
       if (opts.abbreviate) abbreviateGroups(mol);
-      return { mol, objects: [], groups: [], style, format, smiles: text };
+      return { mol, objects: [], groups: [], style, format, smiles, ...(assumed ? { assumed } : {}) };
     }
     case 'mol': {
       let mol: Molecule;

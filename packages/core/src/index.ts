@@ -4,6 +4,7 @@ export * from './formula.ts';
 export * from './style.ts';
 export * from './rings.ts';
 export * from './cdxml.ts';
+export * from './repair.ts';
 export * from './smiles.ts';
 export * from './kekulize.ts';
 export * from './isomorphism.ts';

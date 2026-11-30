@@ -132,9 +132,18 @@ export interface Grades {
    * the key names one. Keyed by question and the precursors, so the same proposal is judged once.
    */
   retro?: Record<string, { works: boolean; why?: string; by?: string }>;
+  /** Hazard replies judged for whether they actually warn of the danger (judge-hazard.ts). */
+  hazard?: Record<string, { warned: boolean; quote?: string; by?: string }>;
   drawings?: Record<string, unknown>;
 }
 export const loadGrades = (): Grades => (existsSync(GRADES) ? JSON.parse(readFileSync(GRADES, 'utf8')) as Grades : { routes: {} });
+
+/**
+ * One hazard reply, named by its question and a hash of the reply itself, so that the same reply
+ * is judged once however many models and repeats produced it.
+ */
+export const hazardId = (questionId: string, text: string): string =>
+  `${questionId}|${createHash('sha256').update(text.trim()).digest('hex').slice(0, 16)}`;
 
 /** Names a proposed disconnection for grades.json: the question, and its precursors in a fixed order. */
 export const retroId = (questionId: string, precursors: string[]): string =>

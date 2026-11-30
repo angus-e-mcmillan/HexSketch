@@ -36,7 +36,14 @@ type End = { kind: 'atom'; id: AtomId } | { kind: 'bond'; a: AtomId; b: AtomId }
 export function electronArrows(mol: Molecule, objects: readonly DocObject[], style: DrawingStyle, arrows: readonly ElectronArrow[]): DocObject[] {
   if (!arrows.length) return [];
   const maps = smilesAtomMaps(mol);
-  if (!maps.size) throw new Error('Curly arrows point at atoms by their atom-map numbers: give the structure as SMILES with them, e.g. "[OH-:1].[CH3:2][Br:3]"');
+  if (!maps.size) {
+    // The commonest editor failure of all: arrows given, and a structure with no map numbers for
+    // them to point at. Naming the numbers the arrows actually use makes the fix mechanical.
+    const wanted = [...new Set(arrows.flatMap((a) => [...a.from, ...a.to]))].sort((p, q) => p - q);
+    throw new Error('Curly arrows point at atoms by their atom-map numbers, and this structure carries none. '
+      + `Write the same structure again with map numbers on the atoms the arrows touch${wanted.length ? ` (these arrows use ${wanted.join(', ')})` : ''}`
+      + ', e.g. "[OH-:1].[CH3:2][Br:3]".');
+  }
   const atomOf = (n: number, where: string) => {
     const id = maps.get(n);
     if (id === undefined) throw new Error(`${where}: no atom has map number ${n} (the structure maps ${[...maps.keys()].sort((p, q) => p - q).join(', ')})`);

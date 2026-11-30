@@ -342,8 +342,11 @@ export const prepareSteps = async (steps: Show[], before: Molecule | undefined, 
   const prepared: Awaited<ReturnType<typeof prepare>>[] = [];
   let like = before;
   for (const [i, step] of steps.entries()) {
+    // Both species written into one step: draw it as the reaction it describes.
+    const split = step.structure ? splitWhereMapsRepeat(step.structure) : null;
+    const use: Show = split ? { ...step, structure: undefined, reaction: { stages: [split.before, split.after] } } : step;
     let p;
-    try { p = await prepare(step, like, current); } catch (err) { throw new Error(`Step ${i + 1}: ${(err as Error).message}`); }
+    try { p = await prepare(use, like, current); } catch (err) { sameAtomTwice(err as Error, i + 1); }
     prepared.push(p);
     if (p.update.structure) { current = p.update.structure; like = p.mol ?? like; }
   }
@@ -370,9 +373,51 @@ const isMechanism = (steps: Show[]) => isSpecies(steps) && steps.some((x) => x.a
 /** In a mechanism every species is drawn, so each step should have the atoms and charge of the one before. */
 const MECHANISM_BALANCE = 'In a mechanism each step should have the same atoms and total charge as the one before. Unless a species joins or leaves on purpose (a proton from the solvent, say), check the step and show it again.';
 
+/**
+ * "A.B" where B repeats A's map numbers: the species before the arrows and the species after them,
+ * written into one step. It is the commonest way a model gets the editor wrong -- 27 of 77 failed
+ * calls in one probe -- and it is not really an error, it is the step and its outcome together. So
+ * it is read as what it means, a reaction from the one to the other, rather than refused.
+ *
+ * Only a repeat that starts a new dot-separated species counts. A number repeated inside a single
+ * species is a genuine mistake, and still fails, because there is no way to tell which atom is meant.
+ */
+export function splitWhereMapsRepeat(smiles: string): { before: string; after: string } | null {
+  const parts = smiles.split('.').map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const seen = new Set<number>();
+  for (const [i, part] of parts.entries()) {
+    const maps = [...part.matchAll(/:(\d+)\]/g)].map((m) => Number(m[1]));
+    if (new Set(maps).size !== maps.length) return null;
+    if (i > 0 && maps.some((n) => seen.has(n))) {
+      return { before: parts.slice(0, i).join('.'), after: parts.slice(i).join('.') };
+    }
+    for (const n of maps) seen.add(n);
+  }
+  return null;
+}
+
 /** The steps of a mechanism, checked one by one and drawn together on one page. */
 export async function mechanismOf(steps: { structure?: string; arrows?: Show['arrows']; note?: string }[], opts: { abbreviate?: boolean; style?: 'hexsketch' | 'acs'; cycle?: boolean } = {}): Promise<{ drawing: Structure; report: Record<string, unknown> }> {
-  const drawing = await mechanism(steps.map((x, i) => {
+  const drawing = await mechanismDrawing(steps, opts);
+  return mechanismReport(drawing, steps, opts);
+}
+
+/**
+ * A duplicate map number in a step almost always means the same mistake: the writer has put both
+ * the species before the arrows and the species after them into one step. Saying so is the whole
+ * value of the message -- "atom map number 2 is used twice" sends a model round the same loop.
+ */
+function sameAtomTwice(err: Error, step: number): never {
+  const n = /atom map number (\d+) is used twice/.exec(err.message)?.[1];
+  if (!n) throw new Error(`Step ${step}: ${err.message}`);
+  throw new Error(`Step ${step}: atom map number ${n} appears twice, so this step holds the species both before and after the arrows. `
+    + 'A step is the species as they stand at that moment: draw them here with their map numbers and the curly arrows that act on them, '
+    + 'and give what those arrows produce as the next step, keeping the same map numbers.');
+}
+
+async function mechanismDrawing(steps: { structure?: string; arrows?: Show['arrows']; note?: string }[], opts: { abbreviate?: boolean; style?: 'hexsketch' | 'acs'; cycle?: boolean }) {
+  const prepared = steps.map((x, i) => {
     if (!x.structure) throw new Error(`Step ${i + 1}: give its species as SMILES, with atom-map numbers on the atoms the arrows touch`);
     const ref = (v: unknown) => Array.isArray(v) && (v.length === 1 || v.length === 2) && v.every((n) => Number.isInteger(n) && n >= 0);
     for (const a of (x.arrows ?? []) as unknown[]) {
@@ -382,7 +427,19 @@ export async function mechanismOf(steps: { structure?: string; arrows?: Show['ar
       }
     }
     return { structure: x.structure, ...(x.arrows ? { arrows: curlyArrows(x.arrows)! } : {}), ...(x.note ? { note: x.note } : {}) };
-  }), { ...opts, maxWidth: SCHEME_WIDTH });
+  });
+  try {
+    return await mechanism(prepared, { ...opts, maxWidth: SCHEME_WIDTH });
+  } catch (err) {
+    // Which step failed is not in the message, so find it by reading each one on its own.
+    for (const [i, x] of steps.entries()) {
+      try { await readStructure(x.structure!); } catch (e) { sameAtomTwice(e as Error, i + 1); }
+    }
+    throw err;
+  }
+}
+
+async function mechanismReport(drawing: Structure, steps: { structure?: string; arrows?: Show['arrows']; note?: string }[], opts: { cycle?: boolean } = {}) {
   const each = await Promise.all(steps.map((x) => readStructure(x.structure!)));
   const unbalanced: string[] = [];
   // Round a catalytic cycle, substrates join and products leave at each step: their balance says nothing.
