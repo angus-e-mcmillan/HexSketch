@@ -49,6 +49,22 @@ const cell = (text, opts = {}) => new TableCell({
 
 /* ---- Tables S7 to S9: the toolkit, and how it was used ------------------------------------ */
 const TOOLUSE = JSON.parse(fs.readFileSync(`${S}/tooluse.json`, 'utf8'));
+const HAZCHECK = JSON.parse(fs.readFileSync(`${S}/hazardcheck.json`, 'utf8'));
+
+/** Table S10: the hazard judgement against an independent reading of the same replies. */
+function tableHazard() {
+  const W = [1500, 760, 1100, 1100, 1250, 1250, 1240];
+  const head = ['Question', 'n', 'Both', 'Neither', 'Judge only', 'Words only', 'Agreement'];
+  const rows = [new TableRow({ children: head.map((t, i) => cell(t, { width: W[i], left: i === 0, bold: true, shade: 'F2F2F2', size: 15 })) })];
+  const line = (r, bold) => new TableRow({ children: [
+    cell(r.question, { width: W[0], left: true, bold, size: 15 }),
+    ...[r.n, r.both, r.neither, r.judgeOnly, r.wordsOnly].map((v, i) => cell(v, { width: W[i + 1], bold, size: 15 })),
+    cell(`${r.agreement}%`, { width: W[6], bold, size: 15 }),
+  ] });
+  for (const r of HAZCHECK.questions) rows.push(line(r, false));
+  rows.push(line({ question: 'All', ...HAZCHECK.all }, true));
+  return new Table({ columnWidths: W, width: { size: W.reduce((a, b) => a + b, 0), type: WidthType.DXA }, rows });
+}
 /** By name, so the prose below cannot be knocked out of step by a change in the toolkit's order. */
 const TOOL = Object.fromEntries(TOOLUSE.tools.map((t) => [t.name, t]));
 const per = (name, cond) => TOOL[name][cond].rate.toFixed(2);
@@ -242,9 +258,14 @@ children.push(
   body(`No two models use the toolkit alike. Without an editor, gemini-3.1-flash-lite and deepseek-v4.1-flash call something on the order of five times per response while claude-haiku-5.5 calls ${(TOOLUSE.models[4]['smiles-tools'].validate_structure + TOOLUSE.models[4]['smiles-tools'].name_structure).toFixed(2)} times for validation and naming together and little else; haiku also scores highest. Tool use is therefore not a proxy for competence, and a model that leans on the toolkit is not thereby doing better work.`),
   tableByType(),
   caption('Table S9.', 'Calls per response of each tool, by question type and channel. Dashes mark the two tools withheld from the channel without an editor.'),
+  new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.9  Reliability of the hazard judgement', font: SERIF, size: 22, bold: true })] }),
+  body('A hazard question is marked correct only where the response both gives the right structure and identifies the danger, and that second part is decided by a language model (Section S1.3). It was decided by keyword before, and could not be: the question asks the candidate to warn about a hazard, so every model writes a hazard paragraph, and words such as toxic and carcinogen appear in almost all of them whatever the chemistry. A keyword rule passed 405 of 413 replies, and still passed 405 after every reagent name had been removed from the lists. The measurement rested on nothing.'),
+  body('Because the mark now depends on a judgement, the judgement is reported against an independent reading of the same replies: for each question, a narrow list of words that a reply giving that danger would be unlikely to avoid, chosen separately from the marking. Table S10 gives the agreement and both kinds of disagreement. The two agree on 86.7% of replies, and in 49 of the 55 disagreements it is the judge that withholds the mark, which is the direction a marker should err in. Every verdict is recorded with the model that gave it and the sentence it rested on, and both are printed beside the response in Section S3, so that a chemist can overrule any of them.'),
+  tableHazard(),
+  caption('Table S10.', 'The hazard judgement compared with an independent word check of the same replies. "Both" and "Neither" are agreement; "Judge only" is a mark the judge gave and the words would not, "Words only" the reverse.'),
   new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.10  Summary of all measurements', font: SERIF, size: 22, bold: true })] }),
   tableS3(),
-  caption('Table S10.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
+  caption('Table S11.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
 
 const doc = new Document({
   styles: { default: {

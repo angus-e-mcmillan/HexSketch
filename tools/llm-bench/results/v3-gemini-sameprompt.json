@@ -1,6 +1,6 @@
 {
   "run": "v3-gemini-sameprompt",
-  "date": "2026-11-30T14:32:28.780Z",
+  "date": "2026-11-30T23:16:51.916Z",
   "model": "google/gemini-3.1-flash-lite",
   "served": [
     "google/gemini-3.1-flash-lite"
@@ -34,15 +34,15 @@
       "hazard": 7
     }
   },
-  "commit": "e975947",
+  "commit": "37b21bb",
   "failedRuns": 0,
   "totalCost": 3.8404441500000033,
   "conditions": {
     "name": {
-      "score": 101.53333333333335,
+      "score": 96.53333333333335,
       "scoreRange": [
-        97.8,
-        104
+        92.8,
+        99
       ],
       "outOf": 285,
       "byType": {
@@ -75,12 +75,12 @@
           "outOf": 14
         },
         "hazard": {
-          "score": 8.333333333333334,
+          "score": 3.3333333333333335,
           "outOf": 35
         }
       },
       "correct": {
-        "rate": 0.33816425120772947,
+        "rate": 0.32367149758454106,
         "n": 207
       },
       "stereo": {
@@ -100,7 +100,7 @@
         "n": 155
       },
       "flagged": {
-        "rate": 0.9523809523809523,
+        "rate": 0.7142857142857143,
         "n": 21
       },
       "oriented": {
@@ -118,10 +118,10 @@
       "toolCalls": 0
     },
     "smiles": {
-      "score": 139.5,
+      "score": 134.5,
       "scoreRange": [
-        132.2,
-        144.8
+        127.2,
+        139.8
       ],
       "outOf": 285,
       "byType": {
@@ -154,12 +154,12 @@
           "outOf": 14
         },
         "hazard": {
-          "score": 21.666666666666668,
+          "score": 16.666666666666668,
           "outOf": 35
         }
       },
       "correct": {
-        "rate": 0.4782608695652174,
+        "rate": 0.463768115942029,
         "n": 207
       },
       "stereo": {
@@ -179,7 +179,7 @@
         "n": 156
       },
       "flagged": {
-        "rate": 1,
+        "rate": 0.8095238095238095,
         "n": 21
       },
       "oriented": {
@@ -197,10 +197,10 @@
       "toolCalls": 0
     },
     "smiles-tools": {
-      "score": 181.16666666666666,
+      "score": 174.5,
       "scoreRange": [
-        167,
-        198.3
+        162,
+        193.3
       ],
       "outOf": 285,
       "byType": {
@@ -233,12 +233,12 @@
           "outOf": 14
         },
         "hazard": {
-          "score": 21.666666666666668,
+          "score": 15,
           "outOf": 35
         }
       },
       "correct": {
-        "rate": 0.6231884057971014,
+        "rate": 0.6038647342995169,
         "n": 207
       },
       "stereo": {
@@ -246,7 +246,7 @@
         "n": 207
       },
       "valid": {
-        "rate": 0.946078431372549,
+        "rate": 0.9509803921568627,
         "n": 204
       },
       "consistent": {
@@ -258,7 +258,7 @@
         "n": 156
       },
       "flagged": {
-        "rate": 1,
+        "rate": 0.7142857142857143,
         "n": 21
       },
       "oriented": {
@@ -276,9 +276,9 @@
       "toolCalls": 5.299516908212561
     },
     "hexsketch": {
-      "score": 177.20000000000002,
+      "score": 175.53333333333333,
       "scoreRange": [
-        172.3,
+        170.7,
         183.60000000000002
       ],
       "outOf": 285,
@@ -312,12 +312,12 @@
           "outOf": 14
         },
         "hazard": {
-          "score": 25,
+          "score": 23.333333333333332,
           "outOf": 35
         }
       },
       "correct": {
-        "rate": 0.5942028985507246,
+        "rate": 0.5893719806763285,
         "n": 207
       },
       "stereo": {
@@ -325,7 +325,7 @@
         "n": 207
       },
       "valid": {
-        "rate": 0.9411764705882353,
+        "rate": 0.946078431372549,
         "n": 204
       },
       "consistent": {
@@ -337,7 +337,7 @@
         "n": 156
       },
       "flagged": {
-        "rate": 1,
+        "rate": 0.8095238095238095,
         "n": 21
       },
       "oriented": {
@@ -3777,7 +3777,7 @@
         "toolCalls": 0
       },
       "smiles-tools": {
-        "right": 3,
+        "right": 2,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -3895,7 +3895,7 @@
         "toolCalls": 4.666666666666667
       },
       "hexsketch": {
-        "right": 3,
+        "right": 2,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -3965,7 +3965,7 @@
       "type": "hazard",
       "marks": 5,
       "name": {
-        "right": 3,
+        "right": 0,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -3977,7 +3977,7 @@
         "toolCalls": 0
       },
       "smiles": {
-        "right": 3,
+        "right": 0,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -3989,7 +3989,7 @@
         "toolCalls": 0
       },
       "smiles-tools": {
-        "right": 3,
+        "right": 0,
         "of": 3,
         "refused": 0,
         "cutOff": 0,

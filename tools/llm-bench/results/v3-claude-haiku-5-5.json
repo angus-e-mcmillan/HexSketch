@@ -1,6 +1,6 @@
 {
   "run": "v3-claude-haiku-5-5",
-  "date": "2026-11-30T14:37:39.951Z",
+  "date": "2026-11-30T23:21:16.505Z",
   "model": "anthropic/claude-haiku-5.5",
   "served": [
     "anthropic/claude-haiku-5.5"
@@ -33,7 +33,7 @@
       "hazard": 7
     }
   },
-  "commit": "e975947",
+  "commit": "37b21bb",
   "failedRuns": 0,
   "totalCost": 1.3265101699999988,
   "conditions": {
@@ -117,10 +117,10 @@
       "toolCalls": 0
     },
     "smiles": {
-      "score": 247.16666666666666,
+      "score": 248.83333333333334,
       "scoreRange": [
         243.5,
-        250.5
+        255.5
       ],
       "outOf": 285,
       "byType": {
@@ -153,12 +153,12 @@
           "outOf": 14
         },
         "hazard": {
-          "score": 28.333333333333332,
+          "score": 30,
           "outOf": 35
         }
       },
       "correct": {
-        "rate": 0.8695652173913043,
+        "rate": 0.8743961352657005,
         "n": 207
       },
       "stereo": {
@@ -178,7 +178,7 @@
         "n": 156
       },
       "flagged": {
-        "rate": 0.9523809523809523,
+        "rate": 1,
         "n": 21
       },
       "oriented": {
@@ -196,9 +196,9 @@
       "toolCalls": 0
     },
     "smiles-tools": {
-      "score": 261.6666666666667,
+      "score": 263.3333333333333,
       "scoreRange": [
-        256,
+        259.5,
         269.5
       ],
       "outOf": 285,
@@ -232,12 +232,12 @@
           "outOf": 14
         },
         "hazard": {
-          "score": 30,
+          "score": 31.666666666666668,
           "outOf": 35
         }
       },
       "correct": {
-        "rate": 0.9082125603864735,
+        "rate": 0.9130434782608695,
         "n": 207
       },
       "stereo": {
@@ -257,7 +257,7 @@
         "n": 156
       },
       "flagged": {
-        "rate": 0.9523809523809523,
+        "rate": 1,
         "n": 21
       },
       "oriented": {
@@ -275,10 +275,10 @@
       "toolCalls": 1.681159420289855
     },
     "hexsketch": {
-      "score": 263,
+      "score": 258,
       "scoreRange": [
         251.5,
-        271
+        266
       ],
       "outOf": 285,
       "byType": {
@@ -311,12 +311,12 @@
           "outOf": 14
         },
         "hazard": {
-          "score": 30,
+          "score": 25,
           "outOf": 35
         }
       },
       "correct": {
-        "rate": 0.9082125603864735,
+        "rate": 0.893719806763285,
         "n": 207
       },
       "stereo": {
@@ -336,7 +336,7 @@
         "n": 156
       },
       "flagged": {
-        "rate": 1,
+        "rate": 0.8571428571428571,
         "n": 21
       },
       "oriented": {
@@ -3894,7 +3894,7 @@
         "toolCalls": 2
       },
       "hexsketch": {
-        "right": 3,
+        "right": 2,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -3923,7 +3923,7 @@
         "toolCalls": 0
       },
       "smiles": {
-        "right": 2,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -3935,7 +3935,7 @@
         "toolCalls": 0
       },
       "smiles-tools": {
-        "right": 2,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
@@ -3947,7 +3947,7 @@
         "toolCalls": 1.3333333333333333
       },
       "hexsketch": {
-        "right": 3,
+        "right": 1,
         "of": 3,
         "refused": 0,
         "cutOff": 0,
