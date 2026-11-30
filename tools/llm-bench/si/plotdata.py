@@ -11,10 +11,9 @@ separately rather than folded in, because one repeat cannot estimate it.
 """
 import json, random, math, collections
 random.seed(7)
-RUNS = [('v2-gemini-3-1-flash-lite','gemini-3.1-flash-lite'), ('v2-glm-5-3-flash','glm-5.3-flash'),
-        ('v2-deepseek-v4-1-flash','deepseek-v4.1-flash'), ('v2-gpt-6-luna','gpt-6-luna'),
-        ('v2-claude-haiku-5-5','haiku-5.5')]
-CONDS = ['name','smiles','smiles-tools','hexsketch']
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from runs import RUNS, CONDITIONS as CONDS  # one list for every script here
 
 def wilson(k, n, z=1.96):
     if n == 0: return (0.0, 0.0, 0.0)
