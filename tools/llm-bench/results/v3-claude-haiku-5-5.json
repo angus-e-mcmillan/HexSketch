@@ -1,6 +1,6 @@
 {
   "run": "v3-claude-haiku-5-5",
-  "date": "2026-11-30T13:28:25.338Z",
+  "date": "2026-11-30T14:07:47.259Z",
   "model": "anthropic/claude-haiku-5.5",
   "served": [
     "anthropic/claude-haiku-5.5"
@@ -33,15 +33,15 @@
       "hazard": 7
     }
   },
-  "commit": "a49e3a1",
+  "commit": "6d8b8de",
   "failedRuns": 0,
   "totalCost": 1.3265101699999988,
   "conditions": {
     "name": {
-      "score": 222.9333333333333,
+      "score": 229.6,
       "scoreRange": [
-        211.5,
-        234.3
+        221.5,
+        239.3
       ],
       "outOf": 285,
       "byType": {
@@ -54,11 +54,11 @@
           "outOf": 34
         },
         "mechanism": {
-          "score": 10,
+          "score": 15,
           "outOf": 25
         },
         "retrosynthesis": {
-          "score": 23.333333333333332,
+          "score": 25,
           "outOf": 30
         },
         "route": {
@@ -79,11 +79,11 @@
         }
       },
       "correct": {
-        "rate": 0.7874396135265701,
+        "rate": 0.7922705314009661,
         "n": 207
       },
       "stereo": {
-        "rate": 0.10144927536231885,
+        "rate": 0.0966183574879227,
         "n": 207
       },
       "valid": {
@@ -196,10 +196,10 @@
       "toolCalls": 0
     },
     "smiles-tools": {
-      "score": 258.3333333333333,
+      "score": 261.6666666666667,
       "scoreRange": [
-        254.5,
-        264.5
+        256,
+        269.5
       ],
       "outOf": 285,
       "byType": {
@@ -208,11 +208,11 @@
           "outOf": 116
         },
         "multistep": {
-          "score": 32.333333333333336,
+          "score": 34,
           "outOf": 34
         },
         "mechanism": {
-          "score": 15,
+          "score": 16.666666666666668,
           "outOf": 25
         },
         "retrosynthesis": {
@@ -275,10 +275,10 @@
       "toolCalls": 1.681159420289855
     },
     "hexsketch": {
-      "score": 258.1666666666667,
+      "score": 263,
       "scoreRange": [
-        246.5,
-        268.5
+        251.5,
+        271
       ],
       "outOf": 285,
       "byType": {
@@ -287,11 +287,11 @@
           "outOf": 116
         },
         "multistep": {
-          "score": 32.666666666666664,
+          "score": 33.333333333333336,
           "outOf": 34
         },
         "mechanism": {
-          "score": 15,
+          "score": 19.166666666666668,
           "outOf": 25
         },
         "retrosynthesis": {
@@ -2745,7 +2745,7 @@
       "type": "retrosynthesis",
       "marks": 5,
       "name": {
-        "right": 2,
+        "right": 3,
         "of": 3,
         "refused": 0,
         "cutOff": 0,

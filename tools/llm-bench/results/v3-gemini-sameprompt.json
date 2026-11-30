@@ -1,6 +1,6 @@
 {
   "run": "v3-gemini-sameprompt",
-  "date": "2026-11-30T13:23:22.583Z",
+  "date": "2026-11-30T14:03:02.595Z",
   "model": "google/gemini-3.1-flash-lite",
   "served": [
     "google/gemini-3.1-flash-lite"
@@ -34,15 +34,15 @@
       "hazard": 7
     }
   },
-  "commit": "a49e3a1",
+  "commit": "9e643a1",
   "failedRuns": 0,
   "totalCost": 3.8404441500000033,
   "conditions": {
     "name": {
-      "score": 87.66666666666667,
+      "score": 98.2,
       "scoreRange": [
-        82,
-        94
+        92.8,
+        104
       ],
       "outOf": 285,
       "byType": {
@@ -51,11 +51,11 @@
           "outOf": 116
         },
         "multistep": {
-          "score": 8,
+          "score": 13.533333333333333,
           "outOf": 34
         },
         "mechanism": {
-          "score": 1.6666666666666667,
+          "score": 6.666666666666667,
           "outOf": 25
         },
         "retrosynthesis": {
@@ -118,10 +118,10 @@
       "toolCalls": 0
     },
     "smiles": {
-      "score": 127.43333333333334,
+      "score": 139.5,
       "scoreRange": [
-        122,
-        137.3
+        132.2,
+        144.8
       ],
       "outOf": 285,
       "byType": {
@@ -130,11 +130,11 @@
           "outOf": 116
         },
         "multistep": {
-          "score": 7.666666666666667,
+          "score": 16.400000000000002,
           "outOf": 34
         },
         "mechanism": {
-          "score": 6.666666666666667,
+          "score": 10,
           "outOf": 25
         },
         "retrosynthesis": {
@@ -197,10 +197,10 @@
       "toolCalls": 0
     },
     "smiles-tools": {
-      "score": 170.03333333333333,
+      "score": 177.83333333333334,
       "scoreRange": [
-        155.3,
-        190.8
+        167,
+        193.3
       ],
       "outOf": 285,
       "byType": {
@@ -209,11 +209,11 @@
           "outOf": 116
         },
         "multistep": {
-          "score": 24,
+          "score": 26.8,
           "outOf": 34
         },
         "mechanism": {
-          "score": 6.666666666666667,
+          "score": 11.666666666666666,
           "outOf": 25
         },
         "retrosynthesis": {
@@ -276,10 +276,10 @@
       "toolCalls": 5.299516908212561
     },
     "hexsketch": {
-      "score": 163.93333333333334,
+      "score": 175.53333333333333,
       "scoreRange": [
-        160.8,
-        169.5
+        172.3,
+        178.60000000000002
       ],
       "outOf": 285,
       "byType": {
@@ -288,11 +288,11 @@
           "outOf": 116
         },
         "multistep": {
-          "score": 14.666666666666666,
+          "score": 22.099999999999998,
           "outOf": 34
         },
         "mechanism": {
-          "score": 10,
+          "score": 14.166666666666666,
           "outOf": 25
         },
         "retrosynthesis": {
