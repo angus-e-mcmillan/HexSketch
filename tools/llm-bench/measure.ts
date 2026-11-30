@@ -226,12 +226,19 @@ async function matchSet(given: string[], key: string[], extras = false): Promise
   if (extras ? given.length < key.length : given.length !== key.length) return 'different';
   const used = new Set<number>();
   let stereoOnly = false;
+  // A species the model writes that will not parse cannot match anything, but it must not stop the
+  // rest of the answer being compared. A mechanism is several species a stage, and one malformed
+  // co-product used to throw out of here and score the whole mechanism zero: Haiku wrote the
+  // tert-butyl cation as "CC(C)(C)[+]", a bracket atom with no element, and lost five marks for a
+  // mechanism whose every keyed intermediate was right. Showing a co-product at all is the better
+  // answer, so it must not be the riskier one.
+  const mols = given.map((g) => { try { return parseSmiles(g); } catch { return null; } });
   for (const k of key) {
     const km = parseSmiles(k);
     let hit = -1, partial = -1;
     for (const [i, g] of given.entries()) {
-      if (used.has(i)) continue;
-      const r = sameAsKey(parseSmiles(g), km);
+      if (used.has(i) || !mols[i]) continue;
+      const r = sameAsKey(mols[i]!, km);
       if (r === 'same') { hit = i; break; }
       if (r === 'stereo' && partial < 0) partial = i;
     }
