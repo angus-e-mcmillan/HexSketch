@@ -47,6 +47,71 @@ const cell = (text, opts = {}) => new TableCell({
   })],
 });
 
+/* ---- Tables S7 to S9: the toolkit, and how it was used ------------------------------------ */
+const TOOLUSE = JSON.parse(fs.readFileSync(`${S}/tooluse.json`, 'utf8'));
+/** By name, so the prose below cannot be knocked out of step by a change in the toolkit's order. */
+const TOOL = Object.fromEntries(TOOLUSE.tools.map((t) => [t.name, t]));
+const per = (name, cond) => TOOL[name][cond].rate.toFixed(2);
+
+/** The eight tools: what each does, which channels have it, how often it was called, how often it failed. */
+function tableToolkit() {
+  const W = [2050, 3600, 900, 900, 900];
+  const row = (cs) => new TableRow({ children: cs });
+  const rows = [row([
+    cell('Tool', { width: W[0], left: true, bold: true, shade: 'F2F2F2' }),
+    cell('What it does', { width: W[1], left: true, bold: true, shade: 'F2F2F2' }),
+    cell('SMILES + tools', { width: W[2], bold: true, shade: 'F2F2F2', size: 14 }),
+    cell('HexSketch', { width: W[3], bold: true, shade: 'F2F2F2', size: 14 }),
+    cell('Failed', { width: W[4], bold: true, shade: 'F2F2F2', size: 14 }),
+  ])];
+  for (const t of TOOLUSE.tools) {
+    const failed = [t['smiles-tools'].failed, t.hexsketch.failed].filter((x) => x !== null);
+    const worst = failed.length ? Math.max(...failed) : null;
+    rows.push(row([
+      cell(t.name, { width: W[0], left: true, size: 15 }),
+      cell(t.what, { width: W[1], left: true, size: 15 }),
+      cell(t.editorOnly ? '\u2014' : t['smiles-tools'].rate.toFixed(2), { width: W[2], size: 15 }),
+      cell(t.hexsketch.rate.toFixed(2), { width: W[3], size: 15 }),
+      cell(worst === null ? '\u2013' : `${worst.toFixed(1)}%`, { width: W[4], size: 15 }),
+    ]));
+  }
+  return new Table({ columnWidths: W, width: { size: W.reduce((a, b) => a + b, 0), type: WidthType.DXA }, rows });
+}
+
+const TOOL_SHORT = { show_in_sketcher: 'show', read_sketcher: 'read', find_structure: 'find', name_structure: 'name',
+  analyze_structure: 'analyse', validate_structure: 'validate', compare_structures: 'compare', convert_structure: 'convert' };
+
+/**
+ * Calls per response of each tool, by model or by question type, in both tool-bearing channels.
+ * `rows` is whichever breakdown is wanted; each entry carries a label and a rate per tool.
+ */
+function toolGrid(rows, label, head) {
+  const names = TOOLUSE.tools.map((t) => t.name);
+  const W = [1500, 1150, ...names.map(() => 780)];
+  const out = [new TableRow({ children: [
+    cell(head, { width: W[0], left: true, bold: true, shade: 'F2F2F2', size: 14 }),
+    cell('Channel', { width: W[1], left: true, bold: true, shade: 'F2F2F2', size: 14 }),
+    ...names.map((n, i) => cell(TOOL_SHORT[n], { width: W[i + 2], bold: true, shade: 'F2F2F2', size: 13 })),
+  ] })];
+  for (const r of rows) {
+    for (const [j, c] of TOOLUSE.conditions.entries()) {
+      out.push(new TableRow({ children: [
+        cell(j === 0 ? label(r) : '', { width: W[0], left: true, size: 14 }),
+        cell(c === 'hexsketch' ? 'Drawing' : 'SMILES', { width: W[1], left: true, size: 14 }),
+        ...names.map((n, i) => cell(c === 'smiles-tools' && TOOLUSE.tools[i].editorOnly ? '\u2014' : r[c][n].toFixed(2),
+          { width: W[i + 2], size: 14 })),
+      ] }));
+    }
+  }
+  return new Table({ columnWidths: W, width: { size: W.reduce((a, b) => a + b, 0), type: WidthType.DXA }, rows: out });
+}
+
+/** Calls per response of each tool, by question type, in each of the two tool-bearing channels. */
+const tableByType = () => toolGrid(TOOLUSE.types, (t) => t.type.charAt(0).toUpperCase() + t.type.slice(1), 'Question type');
+
+/** The same, by model: which model reaches for which tool, and how that changes with an editor. */
+const tableByModel = () => toolGrid(TOOLUSE.models, (m) => m.model, 'Model');
+
 /* ---- Table S6: resource use and failure modes --------------------------------------------- */
 const ROWS = [['Reasoning tokens per question', 'thinking', (v) => v.toLocaleString()],
               ['Output tokens per question', 'output', (v) => v.toLocaleString()],
@@ -166,9 +231,20 @@ children.push(
   body('Values are per question, averaged over the 69 questions. Reasoning tokens are generated internally and billed but not returned in the response.'),
   tableS2(),
   caption('Table S6.', 'Resource use and failure modes by model and input channel.'),
-  new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.8  Summary of all measurements', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.8  Use of the HexSketch tools', font: SERIF, size: 22, bold: true })] }),
+  body(`The two tool-bearing channels are given the same toolkit but for two tools: a channel with no editor cannot be shown anything and has nothing to read back, so show_in_sketcher and read_sketcher are withheld from it and the other six are identical. How the six shared tools are called is therefore a fair comparison, and it shows what a model does differently when it can draw. Rates are calls per response over the ${TOOLUSE.responses.hexsketch} responses of each channel; a call counts as failed when the toolkit returned an error to the model.`),
+  tableToolkit(),
+  caption('Table S7.', 'The HexSketch toolkit: what each tool does, how often each was called per response in the two tool-bearing channels, and the higher of the two failure rates.'),
+  body(`Given an editor, a model stops interrogating structures in text and draws instead. Calls to analyze_structure fall from ${per('analyze_structure', 'smiles-tools')} per response to ${per('analyze_structure', 'hexsketch')} and calls to find_structure from ${per('find_structure', 'smiles-tools')} to ${per('find_structure', 'hexsketch')}, while show_in_sketcher is called ${per('show_in_sketcher', 'hexsketch')} times per response: the drawing does the work the text tools were doing. Validation is the exception and survives in both channels, at ${per('validate_structure', 'smiles-tools')} and ${per('validate_structure', 'hexsketch')} calls per response, which is a model checking its own SMILES before it answers.`),
+  body(`One failure stands out. show_in_sketcher is the tool that draws, and across all responses it returned an error on ${TOOL.show_in_sketcher.hexsketch.failed}% of calls \u2014 but the rate is not uniform. On mechanism questions it failed on ${TOOLUSE.showByType.mechanism.failed}% of ${TOOLUSE.showByType.mechanism.calls} calls, against ${TOOLUSE.showByType.reaction.failed}% on reaction questions. Drawing a mechanism means supplying each step as mapped species with its curly arrows, and that is the part of the interface models most often get wrong. The rate also varies by model, from ${TOOLUSE.showByModel['gpt-6-luna'].failed}% for gpt-6-luna to ${TOOLUSE.showByModel['gemini-3.1-flash-lite'].failed}% for gemini-3.1-flash-lite, so it reflects both the interface and the model writing to it. Within question type, responses containing a failed call did not reliably score less than those without, so no cost in marks is claimed here; the reason each call was rejected was not recorded in these runs.`),
+  tableByModel(),
+  caption('Table S8.', 'Calls per response of each tool, by model and channel. Dashes mark the two tools withheld from the channel without an editor.'),
+  body(`No two models use the toolkit alike. Without an editor, gemini-3.1-flash-lite and deepseek-v4.1-flash call something on the order of five times per response while claude-haiku-5.5 calls ${(TOOLUSE.models[4]['smiles-tools'].validate_structure + TOOLUSE.models[4]['smiles-tools'].name_structure).toFixed(2)} times for validation and naming together and little else; haiku also scores highest. Tool use is therefore not a proxy for competence, and a model that leans on the toolkit is not thereby doing better work.`),
+  tableByType(),
+  caption('Table S9.', 'Calls per response of each tool, by question type and channel. Dashes mark the two tools withheld from the channel without an editor.'),
+  new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.10  Summary of all measurements', font: SERIF, size: 22, bold: true })] }),
   tableS3(),
-  caption('Table S7.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
+  caption('Table S10.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
 
 const doc = new Document({
   styles: { default: {

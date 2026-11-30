@@ -117,7 +117,7 @@ export interface RunRecord extends Partial<Measures> {
   cutOff?: boolean;
   /** Marks earned: the question's marks when correct, else 0. */
   marks?: number;
-  rounds: number; tools: { name: string; error: boolean }[]; finish: string | null;
+  rounds: number; tools: { name: string; error: boolean; why?: string }[]; finish: string | null;
   /** cached: input tokens read from the provider's prompt cache (charged at a fraction). */
   tokens: { prompt: number; completion: number; reasoning: number; cached?: number }; cost: number; ms: number; error?: string;
   /** In Claude Code: the tools, MCP servers and skills it said it loaded, the proof a run had nothing but HexSketch. */
@@ -221,7 +221,11 @@ async function runOne(job: Job): Promise<RunRecord> {
       let again = false;
       for (const call of m.tool_calls) {
         const out = await runTool(editor, call.function.name, call.function.arguments);
-        rec.tools.push({ name: call.function.name, error: out.error });
+        // The reason, not only the fact: show_in_sketcher rejected a fifth of its calls across these
+        // runs and two thirds of the ones drawing a mechanism, and nothing recorded says why, so the
+        // interface cannot be fixed from the data. Kept short; the full result is in the transcript.
+        const why = out.error ? String((out.result as { error?: unknown })?.error ?? JSON.stringify(out.result)).slice(0, 200) : undefined;
+        rec.tools.push({ name: call.function.name, error: out.error, ...(why ? { why } : {}) });
         messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(out.result) });
         if (out.error || needsAnotherTurn(out.result)) again = true;
       }
