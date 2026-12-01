@@ -155,6 +155,21 @@ async function ask(body: object, deadline: number): Promise<Reply> {
     // Rate limits and provider hiccups are retried, as is a reply that never came (OpenRouter's keep-alive
     // whitespace and nothing after it, seen on long free-model requests); anything else is the run's answer.
     if ((r.status === 429 || r.status >= 500 || reply.error?.code === 429 || !text.trim()) && attempt < 5) { await new Promise((res) => setTimeout(res, 2000 * 2 ** attempt)); continue; }
+    // A provider that does not support tool_choice refuses the whole call with 404 rather than
+    // ignoring the parameter, because require_parameters is set. That only ever happens on the
+    // wrap-up round, where tool_choice is "none" to ask for an answer and no further tool calls,
+    // and it charged the candidate for a refusal of the harness: one small model lost 90 of its
+    // 414 tool-condition answers to it, all of them on that last round. So ask again with the
+    // tools left off, which says the same thing in a way every provider understands. The models
+    // that refuse a conversation holding tool calls when no tools are offered support tool_choice
+    // and never come down this path.
+    const sent = body as { tool_choice?: string };
+    if (sent.tool_choice === 'none' && (reply.error?.message ?? text).includes("support the provided 'tool_choice'")) {
+      const rest: Record<string, unknown> = { ...(body as Record<string, unknown>) };
+      delete rest.tool_choice; delete rest.tools;
+      body = rest;
+      continue;
+    }
     if (!r.ok || reply.error) throw new Error(`OpenRouter ${r.status}: ${reply.error?.message ?? text.slice(0, 300)}`);
     return reply;
   }
