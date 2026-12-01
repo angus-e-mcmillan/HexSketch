@@ -187,5 +187,9 @@
  "C1=CC(=NC(=C1)N)C#N": 64,
  "CN1CCC(CC1)Cl": 68,
  "CC(C)(C)OC(=O)N1CCC[C@H](C1)N": 67,
- "C1=C(NC(=O)NC1=O)Cl": 78
+ "C1=C(NC(=O)NC1=O)Cl": 78,
+ "N1CCCCC1CCCO": 45,
+ "Clc1ccc(cc1)CCCBr": 56,
+ "C1=CC(=CC=C1CC#N)F": 72,
+ "C1CC(CNC1)N": 60
 }
