@@ -17,6 +17,10 @@ packages/hexsketch/installer-build/
 packages/hexsketch/release/
 tools/bench/out/
 tools/llm-bench/out/
+# A narrowed run (--only, --types) writes its own summary so it cannot overwrite a full one.
+# Those are diagnostics -- a handful of questions, often deliberately made to fail -- not results.
+tools/llm-bench/results/*.partial.json
+tools/llm-bench/results/*.partial.md
 tools/llm-bench/grading/
 tools/llm-bench/questions/questions.html
 
