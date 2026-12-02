@@ -9,7 +9,7 @@ summaries in `../results/`, and write nothing back to either.
 | **S1, the marking criteria** | How an answer was read and matched, what each question type is worth, and the partial credit on mechanisms, disconnections and routes. Every count in it is read from the question set. |
 | **S2, the question set** | Every question as drawn, as SMILES and as a systematic name, with its reference answer and marks. |
 | **S3, the answer book** | One landscape page per question: the question as the chemist drew it, the reference answer, and a grid of every model's answer on every channel with the marks from each repeat. |
-| **S4, the results** | Figures S1–S4 and Tables S4–S10: the paired channel differences, marks by model, orientation agreement, performance by question type, the precision of the estimates, reproducibility, resource use, and which HexSketch tools each model called on each question type. |
+| **S4, the results** | Figures S1–S4 and Tables S4–S12: the paired channel differences, marks by model, orientation agreement, performance by question type, the precision of the estimates, reproducibility, resource use, and which HexSketch tools each model called on each question type. |
 
 ## Making them
 
@@ -18,6 +18,7 @@ order given is the order the models appear in every figure and table:
 
 ```sh
 python3 tools/llm-bench/si/plotdata.py > /tmp/chartdata.json
+python3 tools/llm-bench/si/plotdata.py --local > /tmp/localdata.json   # the laptop tier, S4.11
 node --experimental-strip-types tools/llm-bench/si/repro.mjs <run> [<run> ...] > /tmp/repro.json
 python3 tools/llm-bench/si/mkcharts.py          # the HTML report the figures are rendered from
 node tools/llm-bench/si/mkfigs.cjs              # each figure to PNG at 3x
@@ -53,7 +54,7 @@ on the page shrank the type past reading. Prose goes below the figure as Word te
 full length, selectable and searchable; the cell keeps a marker.
 
 **Table numbers run across the documents, not within them.** S1 holds Table S1, S2 Table S2,
-S3 Table S3, and S4 Tables S4 to S10. Numbering each document from S1 put two different tables
+S3 Table S3, and S4 Tables S4 to S12. Numbering each document from S1 put two different tables
 under the same number, which only showed up when all four were read together.
 
 **The palette is validated, not chosen by eye.** Four categorical hues, warm and cool

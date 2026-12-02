@@ -12,6 +12,11 @@ const S = '/tmp/claude-0/-home-user-HexSketch/8f7eec16-e04b-5878-af4c-a9f4c490a6
 const D = JSON.parse(fs.readFileSync(`${S}/chartdata.json`, 'utf8'));
 const B = JSON.parse(fs.readFileSync(`${S}/bytype.json`, 'utf8'));
 const REPRO = fs.existsSync(`${S}/repro.json`) ? JSON.parse(fs.readFileSync(`${S}/repro.json`, 'utf8')) : null;
+/** The laptop-sized models, from plotdata.py --local: the same statistics over a different tier. */
+const LOCAL = fs.existsSync(`${S}/localdata.json`) ? JSON.parse(fs.readFileSync(`${S}/localdata.json`, 'utf8')) : null;
+/** What each laptop model costs to hold, which is what decides whether a machine can run it. */
+const SIZES = { 'lfm-3-1.7b': ['1.7 B', '~1 GB', '8 GB'], 'qwen3.5-9b': ['9 B', '~5 GB', '16 GB'],
+                'qwen3-30b-a3b': ['30 B, 3 B active', '~17 GB', '32 GB'] };
 const CONDS = ['name', 'smiles', 'smiles-tools', 'hexsketch'];
 const SHORT = { name: 'Names', smiles: 'SMILES', 'smiles-tools': 'SMILES + tools', hexsketch: 'HexSketch drawing' };
 
@@ -183,6 +188,33 @@ function tableS3() {
   return new Table({ columnWidths: W3, width: { size: W3.reduce((a, b) => a + b), type: WidthType.DXA }, rows });
 }
 
+/* ---- Table S12: the laptop tier ----------------------------------------------------------- */
+const W5 = [1750, 1500, 1100, 1550, 1550, 1550, 1550];
+function tableLocal() {
+  if (!LOCAL) return null;
+  const head = ['Model', 'Parameters', '4-bit', ...CONDS.map((c) => SHORT[c])];
+  const rows = [new TableRow({ tableHeader: true, children: head.map((h, i) =>
+    cell(h, { width: W5[i], left: i < 2, bold: true, shade: 'EDEDED' })) })];
+  for (const m of LOCAL.models) {
+    const size = SIZES[m.model] ?? ['', '', ''];
+    rows.push(new TableRow({ children: [
+      cell(m.model, { width: W5[0], left: true, bold: true }),
+      cell(size[0], { width: W5[1], left: true, size: 14 }),
+      cell(size[1], { width: W5[2], size: 14 }),
+      ...CONDS.map((c, i) => cell(
+        `${m.score[c].v.toFixed(0)} (${m.score[c].lo.toFixed(0)}\u2013${m.score[c].hi.toFixed(0)})`,
+        { width: W5[i + 3] })),
+    ] }));
+  }
+  return new Table({ columnWidths: W5, width: { size: W5.reduce((a, b) => a + b), type: WidthType.DXA }, rows });
+}
+
+/** A pooled paired difference from either tier, as "+18.9 marks [10.4, 27.3]". */
+const diffOf = (data, a, b) => {
+  const d = data.pooled.find((x) => x.a === a && x.b === b);
+  return d ? `${d.v > 0 ? '+' : '\u2212'}${Math.abs(d.v).toFixed(1)} marks [${d.lo.toFixed(1)}, ${d.hi.toFixed(1)}]` : '';
+};
+
 /* ---- Table S5: reproducibility ------------------------------------------------------------ */
 const W4 = [2300, 2050, 2050, 2050, 2050];
 function tableS4() {
@@ -266,6 +298,22 @@ children.push(
   new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.10  Summary of all measurements', font: SERIF, size: 22, bold: true })] }),
   tableS3(),
   caption('Table S11.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
+
+if (LOCAL) {
+  const tools = diffOf(LOCAL, 'smiles-tools', 'smiles');
+  const draw = diffOf(LOCAL, 'hexsketch', 'smiles');
+  const over = diffOf(LOCAL, 'hexsketch', 'smiles-tools');
+  const fiveTools = diffOf(D, 'smiles-tools', 'smiles');
+  const fiveOver = diffOf(D, 'hexsketch', 'smiles-tools');
+  const names = LOCAL.models.map((m) => m.model);
+  children.push(
+    new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.11  Models small enough to run on a laptop', font: SERIF, size: 22, bold: true })] }),
+    body(`The five models above are reached over a network. A chemist's own machine can hold a smaller one, and whether the toolkit helps there is a separate question: a model running beside the editor needs no network, and sends no structure to anyone. The same examination was put to three such models under the same four channels, three repeats each, at the same reasoning effort. They are ${names.join(', ')}, and the memory each needs at a 4-bit quantisation \u2014 the form a laptop would run \u2014 is given in Table S12 beside the machine that can hold it.`),
+    tableLocal(),
+    caption('Table S12.', `Marks out of 285 for the three laptop-sized models, with 95% bootstrap confidence intervals over the question set. "4-bit" is the memory the weights occupy at that quantisation.`),
+    body(`All three score far below the five, as expected, and all three are helped enormously by the toolkit: pooled over the tier, the toolkit is worth ${tools} against SMILES alone, where for the five it is worth ${fiveTools}. Reaching chemistry through tools is thus of more use to a small model than to a large one, which is what one would expect if the tools supply what the model lacks rather than merely accelerating what it already knows.`),
+    body(`The drawing channel does not follow. For the five, drawing with the toolkit is the highest-scoring channel, and above the toolkit alone by ${fiveOver}; across these three it is ${over}, that is, below it. The drawing is worth ${draw} against SMILES alone, so it is better than no toolkit and worse than the toolkit in text. The two channels differ only in the editor and the two tools that reach it, so the comparison isolates it: being asked to draw, and to keep track of what has been drawn, costs these models more than the drawing returns. Only three models are compared here and the intervals are wide, so this is a difference in the direction of the effect rather than a measurement of where it reverses; locating that would need models between 9 and 30 billion parameters, which this set does not cover.`));
+}
 
 const doc = new Document({
   styles: { default: {

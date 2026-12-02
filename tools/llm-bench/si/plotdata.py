@@ -25,7 +25,12 @@ import statistics
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from runs import CONDITIONS as CONDS, RUNS  # noqa: E402
+from runs import CONDITIONS as CONDS, LOCAL, RUNS  # noqa: E402
+
+# --local reports the laptop-sized models instead of the paper's five, through the same bootstrap
+# rather than a second implementation of it, so the two tiers' intervals mean the same thing.
+if '--local' in sys.argv:
+    RUNS = [(run, label) for run, label, *_ in LOCAL]
 
 random.seed(7)
 BENCH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
