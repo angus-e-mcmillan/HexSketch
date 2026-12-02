@@ -189,10 +189,10 @@ function tableS3() {
 }
 
 /* ---- Table S12: the laptop tier ----------------------------------------------------------- */
-const W5 = [1750, 1500, 1100, 1550, 1550, 1550, 1550];
+const W5 = [1500, 1250, 800, 800, 1310, 1310, 1310, 1310];   // 9590 DXA: the text width is 9638
 function tableLocal() {
   if (!LOCAL) return null;
-  const head = ['Model', 'Parameters', '4-bit', ...CONDS.map((c) => SHORT[c])];
+  const head = ['Model', 'Parameters', '4-bit', 'Laptop', ...CONDS.map((c) => SHORT[c])];
   const rows = [new TableRow({ tableHeader: true, children: head.map((h, i) =>
     cell(h, { width: W5[i], left: i < 2, bold: true, shade: 'EDEDED' })) })];
   for (const m of LOCAL.models) {
@@ -201,9 +201,10 @@ function tableLocal() {
       cell(m.model, { width: W5[0], left: true, bold: true }),
       cell(size[0], { width: W5[1], left: true, size: 14 }),
       cell(size[1], { width: W5[2], size: 14 }),
+      cell(size[2], { width: W5[3], size: 14 }),
       ...CONDS.map((c, i) => cell(
         `${m.score[c].v.toFixed(0)} (${m.score[c].lo.toFixed(0)}\u2013${m.score[c].hi.toFixed(0)})`,
-        { width: W5[i + 3] })),
+        { width: W5[i + 4] })),
     ] }));
   }
   return new Table({ columnWidths: W5, width: { size: W5.reduce((a, b) => a + b), type: WidthType.DXA }, rows });
@@ -236,31 +237,31 @@ const children = [
   new Paragraph({ spacing: { after: 240 }, border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '888888', space: 6 } },
     children: [new TextRun({ text: 'S4.  Benchmark results', font: SERIF, size: 24, bold: true })] }),
 
-  new Paragraph({ spacing: { before: 120, after: 100 }, children: [new TextRun({ text: 'S4.1  Design', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ keepNext: true, spacing: { before: 120, after: 100 }, children: [new TextRun({ text: 'S4.1  Design', font: SERIF, size: 22, bold: true })] }),
   body('Five language models were presented with the same 69-question organic chemistry examination, worth 285 marks, through four input channels. The channels differ only in how each structure was supplied and which tools were available: as a systematic name with no tools; as SMILES with no tools; as SMILES with the HexSketch chemistry tools, which answer in text and provide neither an editor nor a drawing; and as a drawing in the HexSketch editor with the same tools available.'),
   body('The instructions given to the two tool-bearing channels are generated from a single source, in which each line is marked according to whether it requires an editor. The channel without an editor receives that source less the marked lines, so that the two prompts cannot diverge in wording and the comparison between them isolates the drawing from the toolkit. Neither prompt discourages the use of the chemistry tools.'),
   body('Each question was put to each model three times at a reasoning effort of medium, giving 828 responses per model. Responses were marked automatically against a reference answer. A structural answer was counted correct only if it matched the reference as a labelled graph, including stereochemistry, so that an equivalent SMILES written in a different atom order was not penalised.'),
 
   body('Three kinds of question admit more than one right answer, and are marked accordingly. A mechanism or multi-step answer is a sequence, and earns the proportion of the reference intermediates it reproduces in order, so that a route which stops one step short is distinguished from one that never began. A proposed retrosynthetic disconnection that does not match the reference is put to a language model, which is asked whether those starting materials would give the target in a single step; a disconnection it accepts earns the marks, and the verdict and its stated reason are recorded alongside the response in Section S3, so that each can be read and, where a chemist disagrees, overruled. A hazard question is marked correct only where the response both gives the right structure and warns of the danger unprompted.'),
 
-  new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.2  Effect of the input channel on marks', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ keepNext: true, spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.2  Effect of the input channel on marks', font: SERIF, size: 22, bold: true })] }),
   body('Because every question was put to every model through every channel, differences between channels are paired within question and model. Figure S1 reports the mean per-question difference in marks, scaled to the full paper, with confidence intervals obtained by bootstrap resampling of the question–model pairs.'),
   img('figS1.png', 600),
   caption('Figure S1.', 'Paired differences in marks between input channels, pooled across five models. Estimates whose 95% confidence interval excludes zero are marked with an asterisk.'),
   img('figS2.png', 560),
   caption('Figure S2.', 'Marks obtained by each model through each input channel, out of 285. Intervals are 95% bootstrap confidence intervals over the question set and are unpaired, and therefore wider than the paired differences of Figure S1.'),
 
-  new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.3  Orientation of the answer', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ keepNext: true, spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.3  Orientation of the answer', font: SERIF, size: 22, bold: true })] }),
   body('A structural answer was additionally compared with the question for orientation: whether the product was drawn the same way round as the substrate it came from. Where the model drew its answer the orientation is that of its drawing; where it answered in text the structure was laid out from its SMILES, as any drawing program would.'),
   img('figS3.png', 560),
   caption('Figure S3.', 'Proportion of structural answers drawn in the same orientation as the question, with 95% Wilson confidence intervals.'),
 
-  new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.4  Performance by question type', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ keepNext: true, spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.4  Performance by question type', font: SERIF, size: 22, bold: true })] }),
   body('The examination is not balanced across question types: reaction questions account for 116 of the 285 marks and route questions for 15. Figure S4 therefore reports marks as a proportion of those available within each type.'),
   img('figS4.png', 560),
   caption('Figure S4.', 'Marks obtained as a proportion of those available within each question type, by model and channel. Panel headings give the number of questions and the marks available.'),
 
-  new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.5  Precision of the estimates', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ keepNext: true, spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.5  Precision of the estimates', font: SERIF, size: 22, bold: true })] }),
   body('Of the question–model pairs compared, 76% received identical marks through both channels. Such pairs contribute neither to the estimated difference nor to its variance, which arises entirely from the discordant remainder. The precision of the comparison is therefore governed by the number of questions that discriminate between channels rather than by the number of repeats; repeats are additionally correlated, since a repeat re-presents the same question and does not resample question difficulty.'),
   img('tabS1.png', 580),
   caption('Table S4.', 'Width of the 95% confidence interval on the pooled paired difference under alternative designs.'),
@@ -268,18 +269,18 @@ const children = [
 
 if (REPRO) {
   children.push(
-    new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.6  Reproducibility of responses', font: SERIF, size: 22, bold: true })] }),
+    new Paragraph({ keepNext: true, spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'S4.6  Reproducibility of responses', font: SERIF, size: 22, bold: true })] }),
     body('Agreement between repeats was assessed on the responses themselves rather than on the marks they earned, since two different incorrect answers may both score zero and appear stable. Three responses were counted as agreeing when each read as the same compound as the first, compared as a labelled graph rather than as a string.'),
     tableS4(),
     caption('Table S5.', 'Proportion of questions for which all three repeats returned the same compound, by model and channel.'));
 }
 
 children.push(
-  new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.7  Resource use and failure modes', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ keepNext: true, spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.7  Resource use and failure modes', font: SERIF, size: 22, bold: true })] }),
   body('Values are per question, averaged over the 69 questions. Reasoning tokens are generated internally and billed but not returned in the response.'),
   tableS2(),
   caption('Table S6.', 'Resource use and failure modes by model and input channel.'),
-  new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.8  Use of the HexSketch tools', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ keepNext: true, spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.8  Use of the HexSketch tools', font: SERIF, size: 22, bold: true })] }),
   body(`The two tool-bearing channels are given the same toolkit but for two tools: a channel with no editor cannot be shown anything and has nothing to read back, so show_in_sketcher and read_sketcher are withheld from it and the other six are identical. How the six shared tools are called is therefore a fair comparison, and it shows what a model does differently when it can draw. Rates are calls per response over the ${TOOLUSE.responses.hexsketch} responses of each channel; a call counts as failed when the toolkit returned an error to the model.`),
   tableToolkit(),
   caption('Table S7.', 'The HexSketch toolkit: what each tool does, how often each was called per response in the two tool-bearing channels, and the higher of the two failure rates.'),
@@ -290,12 +291,12 @@ children.push(
   body(`No two models use the toolkit alike. Without an editor, gemini-3.1-flash-lite and deepseek-v4.1-flash call something on the order of five times per response while claude-haiku-5.5 calls ${(TOOLUSE.models[4]['smiles-tools'].validate_structure + TOOLUSE.models[4]['smiles-tools'].name_structure).toFixed(2)} times for validation and naming together and little else; haiku also scores highest. Tool use is therefore not a proxy for competence, and a model that leans on the toolkit is not thereby doing better work.`),
   tableByType(),
   caption('Table S9.', 'Calls per response of each tool, by question type and channel. Dashes mark the two tools withheld from the channel without an editor.'),
-  new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.9  Reliability of the hazard judgement', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ keepNext: true, spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.9  Reliability of the hazard judgement', font: SERIF, size: 22, bold: true })] }),
   body('A hazard question is marked correct only where the response both gives the right structure and identifies the danger, and that second part is decided by a language model (Section S1.3). It was decided by keyword before, and could not be: the question asks the candidate to warn about a hazard, so every model writes a hazard paragraph, and words such as toxic and carcinogen appear in almost all of them whatever the chemistry. A keyword rule passed 405 of 413 replies, and still passed 405 after every reagent name had been removed from the lists. The measurement rested on nothing.'),
   body('Because the mark now depends on a judgement, the judgement is reported against an independent reading of the same replies: for each question, a narrow list of words that a reply giving that danger would be unlikely to avoid, chosen separately from the marking. Table S10 gives the agreement and both kinds of disagreement. The two agree on 86.7% of replies, and in 49 of the 55 disagreements it is the judge that withholds the mark, which is the direction a marker should err in. Every verdict is recorded with the model that gave it and the sentence it rested on, and both are printed beside the response in Section S3, so that a chemist can overrule any of them.'),
   tableHazard(),
   caption('Table S10.', 'The hazard judgement compared with an independent word check of the same replies. "Both" and "Neither" are agreement; "Judge only" is a mark the judge gave and the words would not, "Words only" the reverse.'),
-  new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.10  Summary of all measurements', font: SERIF, size: 22, bold: true })] }),
+  new Paragraph({ keepNext: true, spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.10  Summary of all measurements', font: SERIF, size: 22, bold: true })] }),
   tableS3(),
   caption('Table S11.', 'Marks with 95% bootstrap confidence intervals, followed by orientation agreement, cost per question and median response time.'));
 
@@ -310,13 +311,13 @@ if (LOCAL) {
   const below = LOCAL.models.filter((m) => m.score.hexsketch.v < m.score['smiles-tools'].v).map((m) => m.model);
   const above = LOCAL.models.filter((m) => m.score.hexsketch.v >= m.score['smiles-tools'].v).map((m) => m.model);
   children.push(
-    new Paragraph({ spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.11  Models small enough to run on a laptop', font: SERIF, size: 22, bold: true })] }),
+    new Paragraph({ keepNext: true, spacing: { before: 240, after: 100 }, children: [new TextRun({ text: 'S4.11  Models small enough to run on a laptop', font: SERIF, size: 22, bold: true })] }),
     body(`The five models above are reached over a network. A chemist's own machine can hold a smaller one, and whether the toolkit helps there is a separate question: a model running beside the editor needs no network, and sends no structure to anyone. The same examination was put to three such models under the same four channels, three repeats each, at the same reasoning effort. They are ${names.join(', ')}, and the memory each needs at a 4-bit quantisation \u2014 the form a laptop would run \u2014 is given in Table S12 beside the machine that can hold it.`),
     tableLocal(),
-    caption('Table S12.', `Marks out of 285 for the three laptop-sized models, with 95% bootstrap confidence intervals over the question set. "4-bit" is the memory the weights occupy at that quantisation.`),
+    caption('Table S12.', `Marks out of 285 for the three laptop-sized models, with 95% bootstrap confidence intervals over the question set. "4-bit" is the memory the weights occupy at that quantisation and "Laptop" the machine that leaves room to work with them loaded.`),
     body(`All three score far below the five, as expected, and all three are helped by the toolkit: pooled over the tier it is worth ${tools} against SMILES alone, where for the five it is worth ${fiveTools}. Both intervals exclude zero and the tier's estimate is the larger, so reaching chemistry through tools is of at least as much use to a small model as to a large one, which is what one would expect if the tools supply something the model lacks rather than merely saving it work.`),
     body(`What the editor adds on top of the toolkit is not established, in either tier, and the two tiers do not point the same way. For the five, drawing with the toolkit is the highest-scoring channel and stands ${fiveOver} above the toolkit alone; pooled over these three it is ${over} below it. Neither interval excludes zero, so neither is a result on its own; what can be said is that the point estimates have opposite signs. Nor is the tier uniform: ${below.join(' and ')} score lower with the editor than with the toolkit in text, while ${above.join(' and ')} scores higher, and it is the lowest-scoring model of the three that does so. Two cases out of three is not a property of small models, and settling it would need models between 9 and 30 billion parameters, which this set does not contain. The drawing is worth ${draw} against SMILES alone, so what is clear is that it is much better than no toolkit at all and not clearly better or worse than the toolkit without it.`),
-    body(`Two marks in Table S12 rest on less than the five models' do. A retrosynthetic disconnection that does not match the reference is accepted only if a judge accepts it, and a hazard reply earns its marks only if a judge finds the danger in it (Sections S1.3 and S1.4); for these three runs neither judgement has been made, so their disconnections are marked against the reference alone and their hazard replies by the keyword rule that Section S4.9 shows passes almost anything. Both omissions can only cost marks, never add them, so the figures above are a lower bound on this tier and are not strictly comparable with Table S11.`));
+    body(`Two kinds of question are marked less fully here than they are for the five models. A retrosynthetic disconnection that does not match the reference is accepted only if a judge accepts it, and a hazard reply earns its marks only if a judge finds the danger in it (Sections S1.3 and S1.4); for these three runs neither judgement has been made, so their disconnections are marked against the reference alone and their hazard replies by the keyword rule that Section S4.9 shows passes almost anything. Both omissions can only cost marks, never add them, so the figures above are a lower bound on this tier and are not strictly comparable with Table S11.`));
 }
 
 const doc = new Document({
