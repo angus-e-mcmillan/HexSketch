@@ -328,16 +328,29 @@ function writeFragment(mol: Molecule, fragment: AtomId[]): string {
   // First pass: DFS to find ring-closure bonds.
   const order: AtomId[] = [];
   const parentBond = new Map<AtomId, number>();
-  const dfs = (a: AtomId) => {
-    visited.add(a); order.push(a);
-    for (const bId of mol.incidentBonds(a)) {
-      if (bId === parentBond.get(a)) continue;
-      const n = mol.otherAtom(mol.bond(bId), a);
+  // An explicit stack rather than recursion. A structure of ten thousand atoms in a chain -- which
+  // is what a language model answered with when it fell into repeating a peptide residue -- recurses
+  // once per atom and overflows the stack, and that took down the whole process rather than spoiling
+  // the one structure. The order is exactly the recursive one, pre-order with neighbours in
+  // incident-bond order, because the ring labels and the written atom order both depend on it.
+  const walk = (root: AtomId) => {
+    const stack: { atom: AtomId; bonds: readonly BondId[]; next: number }[] = [];
+    const open = (a: AtomId) => {
+      visited.add(a); order.push(a);
+      stack.push({ atom: a, bonds: mol.incidentBonds(a), next: 0 });
+    };
+    open(root);
+    while (stack.length) {
+      const top = stack[stack.length - 1]!;
+      if (top.next >= top.bonds.length) { stack.pop(); continue; }
+      const bId = top.bonds[top.next++]!;
+      if (bId === parentBond.get(top.atom)) continue;
+      const n = mol.otherAtom(mol.bond(bId), top.atom);
       if (visited.has(n)) {
         if (!ringBonds.has(bId)) {
           const label = nextLabel++;
           ringBonds.set(bId, label);
-          for (const x of [a, n]) {
+          for (const x of [top.atom, n]) {
             const list = closures.get(x) ?? [];
             list.push({ label, bond: bId });
             closures.set(x, list);
@@ -346,10 +359,10 @@ function writeFragment(mol: Molecule, fragment: AtomId[]): string {
         continue;
       }
       parentBond.set(n, bId);
-      dfs(n);
+      open(n);
     }
   };
-  dfs(start);
+  walk(start);
 
   const parentOf = (a: AtomId) => { const b = parentBond.get(a); return b === undefined ? null : mol.otherAtom(mol.bond(b), a); };
   const childBonds = (a: AtomId) => mol.incidentBonds(a).filter((b) => !ringBonds.has(b) && parentBond.get(mol.otherAtom(mol.bond(b), a)) === b);
@@ -412,25 +425,31 @@ function writeFragment(mol: Molecule, fragment: AtomId[]): string {
   }
 
   const bondSym = (order: number) => (order === 2 ? '=' : order === 3 ? '#' : order === 4 ? '$' : '');
-  const written = new Set<AtomId>();
-  const emit = (a: AtomId): string => {
-    written.add(a);
+  // Built from the last atom back, for the same reason the walk above is not recursive. `order` is
+  // the traversal's pre-order, so going through it backwards reaches every atom after its children,
+  // and "has this atom been written yet?" -- which decides where a ring bond's symbol goes -- is a
+  // comparison of positions in that same order. Each subtree's text is dropped as its parent takes
+  // it, so a long chain holds one growing string rather than one per atom.
+  const text = new Map<AtomId, string>();
+  for (let i = order.length - 1; i >= 0; i--) {
+    const a = order[i]!;
     let out = atomToken(mol, a, chiralMark(a));
     for (const c of closures.get(a) ?? []) {
       const lab = c.label < 10 ? String(c.label) : `%${c.label}`;
       // Bond symbol goes on the opening occurrence only.
-      const otherWritten = written.has(mol.otherAtom(mol.bond(c.bond), a));
+      const otherWritten = position.get(mol.otherAtom(mol.bond(c.bond), a))! < i;
       out += (otherWritten ? '' : dirs.get(c.bond) ?? bondSym(mol.bond(c.bond).order)) + lab;
     }
     const children = childBonds(a);
     children.forEach((b, idx) => {
       const n = mol.otherAtom(mol.bond(b), a);
-      const branch = (dirs.get(b) ?? bondSym(mol.bond(b).order)) + emit(n);
+      const branch = (dirs.get(b) ?? bondSym(mol.bond(b).order)) + text.get(n)!;
+      text.delete(n);
       out += idx < children.length - 1 ? `(${branch})` : branch;
     });
-    return out;
-  };
-  return emit(start);
+    text.set(a, out);
+  }
+  return text.get(start)!;
 }
 
 function atomToken(mol: Molecule, id: AtomId, chiral: '@' | '@@' | '' = ''): string {

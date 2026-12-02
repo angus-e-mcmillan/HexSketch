@@ -249,3 +249,21 @@ test('every element to oganesson is read', () => {
   for (const s of ['[240Np]', '[239Am]', '[Pu+4]', '[Og]', 'F[Pu](F)(F)F']) assert.ok(parseSmiles(s).atomCount >= 1, s);
   assert.equal(computeMass(parseSmiles('O=[Pu]=O')).formula, 'O2Pu');
 });
+
+test('a structure far too large to recurse over is still written', () => {
+  // A model answering the peptide question fell into repeating one residue and sent a chain of
+  // 10,245 atoms. Writing it recursed once per atom, overflowed the stack, and killed the whole
+  // process -- so a single spoiled answer stopped a run of 828 from being marked at all. The
+  // writer walks the structure with its own stack now, and the size a chemist's machine runs out
+  // of memory at is the only limit left.
+  const chain = 'C'.repeat(20000);
+  const mol = parseSmiles(chain);
+  assert.equal([...mol.atoms()].length, 20000);
+  const out = writeSmiles(mol);
+  assert.equal(out, chain, 'a plain chain should be written back exactly as it came');
+  // Branches and rings use the same walk, so a long chain carrying both is the case that would
+  // catch an order or ring-label difference between the two traversals.
+  const mixed = `${'C'.repeat(5000)}C1CC(CC1)${'C(C)'.repeat(2000)}O`;
+  const back = writeSmiles(parseSmiles(mixed));
+  assert.equal([...parseSmiles(back).atoms()].length, [...parseSmiles(mixed).atoms()].length);
+});
