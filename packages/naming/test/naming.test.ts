@@ -500,3 +500,18 @@ test('every hand-written ring template is numbered as OPSIN numbers it', { skip:
   }
   assert.deepEqual(misread(cases), []);
 });
+
+test('a structure too large to name is declined rather than attempted', () => {
+  // Naming costs roughly the cube of the size, so without a limit one huge structure hangs whatever
+  // asked for the name. Measured on plain chains: 50 atoms 0.2 s, 100 atoms 0.7 s, 200 atoms 7 s,
+  // 400 atoms not finishing inside a hundred. The limit has to leave real chemistry alone, so what
+  // matters here is both halves -- the big one declined quickly, the ordinary one still named.
+  const started = Date.now();
+  const huge = nameMolecule(parseSmiles('C'.repeat(5000)));
+  assert.equal(huge.name, null);
+  assert.match(huge.reason ?? '', /too large to name/);
+  assert.ok(Date.now() - started < 5000, `declining it took ${Date.now() - started} ms`);
+
+  // Comfortably the largest kind of thing anyone names, and well inside the limit.
+  assert.equal(nameMolecule(parseSmiles('C'.repeat(50))).name, 'pentacontane');
+});

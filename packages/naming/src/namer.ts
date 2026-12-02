@@ -1192,8 +1192,24 @@ export interface NameOptions {
 /** Set for the duration of one nameMolecule call. */
 let fromGeometry = true;
 
+/**
+ * Past this many atoms a structure is not named.
+ *
+ * Naming costs roughly the cube of the size: measured on plain chains, 50 atoms take 0.2 s, 100
+ * take 0.7 s, 200 take 7 s and 400 do not finish in a hundred. Nothing a chemist wants an IUPAC
+ * name for is anywhere near this -- the largest structure in HexSketch's own benchmark is 83 atoms
+ * -- and above it the names are unusable in any case. Without the limit a single huge structure
+ * hangs whatever asked for the name: a validate() call on a 10,245-atom chain, which is what one
+ * language model produced by repeating a peptide residue, stopped a run of 828 answers from being
+ * marked at all, and the same paste would hang the editor.
+ */
+const TOO_BIG_TO_NAME = 300;
+
 export function nameMolecule(input: Molecule, opts: NameOptions = {}): NameResult {
   fromGeometry = opts.geometry ?? true;
+  if (input.atomCount > TOO_BIG_TO_NAME) {
+    return { name: null, reason: `${input.atomCount} atoms is too large to name (over ${TOO_BIG_TO_NAME})` };
+  }
   try {
     const mol = ionize(input);
     const frags = mol.fragments();

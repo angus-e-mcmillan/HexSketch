@@ -122,6 +122,24 @@ export async function measure(q: Question, text: string, final: string, named: s
   const all = stages.flat();
   const mols: (Molecule | null)[] = all.map((s) => { try { return parseSmiles(s); } catch { return null; } });
   let valid = mols.every((m) => m && m.atomCount);
+
+  /*
+   * An answer far larger than the question's own structures is not an answer to it.
+   *
+   * Three responses in these runs were a single residue repeated until the reply ran out of room,
+   * giving structures of 7208, 9041 and 10245 atoms. Reading one of those into the agent -- which
+   * is what validation, naming and the orientation measure all do -- walks it many times over, and
+   * on structures that size it does not finish: marking a whole run of 828 responses stopped on the
+   * first of them. Ten times the largest structure the question shows is far past any real answer;
+   * the exam's own largest is 83 atoms.
+   *
+   * It is recorded as given and wrong, with validity as parsing found it, because that is all that
+   * can honestly be said about it without the checks that will not run.
+   */
+  const asked = Math.max(10, ...q.given.map((g) => { try { return parseSmiles(g).atomCount; } catch { return 0; } }));
+  const biggest = Math.max(0, ...mols.map((m) => m?.atomCount ?? 0));
+  if (biggest > 10 * asked) return { ...none, answered: true, valid, correct: false, answer, name };
+
   if (valid) for (const s of all) { const v = await validate(s); if (!v.ok || v.issues.some((i) => i.severity === 'error')) { valid = false; break; } }
 
   // Correct, or right but for the stereochemistry.
@@ -348,6 +366,16 @@ export function retainedCore(given: string[], key: string): Molecule | null {
  */
 async function sameWayRound(question: string, drawn: string | null, answer: string): Promise<boolean | null> {
   const q = await readStructure(question);
+  // Orientation asks whether this compound is drawn the same way round as the one it came from, so
+  // an answer many times the size of the question's structure is not that compound and there is
+  // nothing to compare. The guard is here because deciding it means a maximum common substructure
+  // search: on the 10,245-atom chain one model produced by repeating a peptide residue over and
+  // over, that search does not finish in any useful time, and marking a whole run of 828 responses
+  // stopped on it. Ten times the question's atoms is far past any real answer.
+  const asked = [...q.mol.atoms()].length;
+  let given = 0;
+  try { given = [...parseSmiles(answer).atoms()].length; } catch { /* unreadable: the branches below decline it anyway */ }
+  if (given > 10 * Math.max(asked, 10)) return null;
   let target: Molecule | null = null;
   // The atoms on the page: drawn out, a Boc's atoms are placed anew, not by the model, so they are matched but not measured.
   let shown: Set<number> | null = null;
