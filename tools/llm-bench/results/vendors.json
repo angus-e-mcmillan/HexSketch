@@ -191,5 +191,12 @@
  "N1CCCCC1CCCO": 45,
  "Clc1ccc(cc1)CCCBr": 56,
  "C1=CC(=CC=C1CC#N)F": 72,
- "C1CC(CNC1)N": 60
+ "C1CC(CNC1)N": 60,
+ "Clc1ccc(CBr)cc1": 70,
+ "C1=CC(F)=C(F)C1F": 0,
+ "N3CCC(C(=O)C2=CC=CC(NC(=O)C1=C(F)C=C(F)C=C1F)=N2)CC3": 5,
+ "CN3CCC(C(=O)C2=CC=CC(NC(=O)C1=C(F)C=C(F)C=C1F)=N2)CC3": 45,
+ "NC(=O)C1=C(F)C=C(F)C=C1F": 54,
+ "CN1CCCCC1": 40,
+ "CCOC1=CC=C(Cl)C=C1": 51
 }
