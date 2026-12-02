@@ -22,7 +22,13 @@ const marksOf = (type) => of(type).reduce((t, q) => t + q.marks, 0);
 /** The judge's own record, so the counts quoted here are the ones actually applied. */
 const retro = Object.values((JSON.parse(fs.readFileSync(`${BENCH}/results/grades.json`, 'utf8')).retro) ?? {});
 const accepted = retro.filter((v) => v.works).length;
-const hazardReplies = Object.keys(JSON.parse(fs.readFileSync(`${BENCH}/results/grades.json`, 'utf8')).hazard ?? {}).length;
+/**
+ * What the old keyword rule passed, counted by si/hazardcheck.mjs over the runs the comparison was
+ * made on. Not from grades.json: that accumulates a verdict for every reply ever judged, so once
+ * another set of runs is judged its count is no longer the number this comparison was made over,
+ * and the sentence below would claim the rule passed 405 of however many replies now exist.
+ */
+const HAZCHECK = JSON.parse(fs.readFileSync(`${S}/hazardcheck.json`, 'utf8'));
 
 /** The spread of mechanism scores as they now stand, so the claim about discrimination is checked. */
 const RUNS = ['v3-gemini-sameprompt', 'v3-glm-5-3-flash', 'v3-deepseek-v4-1-flash', 'v3-gpt-6-luna', 'v3-claude-haiku-5-5'];
@@ -100,7 +106,7 @@ const children = [
 
   head('S1.4  Other measurements'),
   body('Besides marks, each answer was measured in several ways that do not enter the score. An answer is valid where every structure in it reads as SMILES with no atom beyond its valence; consistent where the name the model writes parses, by an independent name parser, to the structure it drew; preserved where the part of the question the answer should carry over is all present; and oriented where the answer is drawn the same way round as the structure it came from, as a chemist would see it. Orientation is taken from the editor where the model drew its answer, and from a layout of the returned SMILES otherwise, exactly as any drawing program would produce it.'),
-  body(`A hazard question is marked correct only where the response both gives the right structure and identifies the danger. Which danger that is belongs to the question: each hazard question states it, and the marking is against that statement, not against a list of words. Keywords cannot do this job. The question asks the candidate to warn a colleague, so every model writes a hazard paragraph, and words such as toxic and carcinogen occur in almost all of them whatever the chemistry: a keyword rule passed ${405} of ${hazardReplies} replies, and passed the same number again after every reagent name had been taken out of the lists.`),
+  body(`A hazard question is marked correct only where the response both gives the right structure and identifies the danger. Which danger that is belongs to the question: each hazard question states it, and the marking is against that statement, not against a list of words. Keywords cannot do this job. The question asks the candidate to warn a colleague, so every model writes a hazard paragraph, and words such as toxic and carcinogen occur in almost all of them whatever the chemistry: a keyword rule passed ${HAZCHECK.keyword.passed} of ${HAZCHECK.keyword.n} replies, and passed the same number again after every reagent name had been taken out of the lists.`),
   body('So each reply is put to a language model with the danger the question is about, and asked whether the reply tells a colleague that danger. Naming a reagent, or writing that something is hazardous or should be handled with care, is explicitly not a warning. Where a reply gives no such warning but does give a different danger that is real and specific to these conditions, that is recorded separately and earns nothing, since it is not what was asked. The verdict and the sentence it rests on are printed beside the reply in Section S3, and the judgement is itself checked against an independent reading of the same replies in Section S4.9.'),
 
   head('S1.5  Repeats'),

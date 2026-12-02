@@ -37,6 +37,15 @@ const SIGN = {
 const hazardId = (id, text) => `${id}|${createHash('sha256').update(text.trim()).digest('hex').slice(0, 16)}`;
 const grades = JSON.parse(readFileSync(`${dir}results/grades.json`, 'utf8')).hazard ?? {};
 
+/**
+ * The keyword lists the marking used before the judge, so that what they passed is counted here
+ * rather than quoted from memory in the documents. grades.json accumulates verdicts from every run
+ * ever judged, so this must be counted over the runs above and not over that file.
+ */
+const KEYWORDS = Object.fromEntries(readFileSync(`${dir}questions-final.jsonl`, 'utf8').trim().split('\n')
+  .map((l) => JSON.parse(l)).filter((q) => q.type === 'hazard').map((q) => [q.id, q.hazard ?? []]));
+const keyword = { passed: 0, n: 0 };
+
 const rows = {};
 for (const run of RUNS) {
   for (const line of readFileSync(`${dir}out/${run}/records.jsonl`, 'utf8').trim().split('\n')) {
@@ -46,6 +55,8 @@ for (const run of RUNS) {
     const v = grades[hazardId(r.id, r.text)];
     if (!v) continue;
     const says = sign.test(r.text);
+    keyword.n++;
+    if ((KEYWORDS[r.id] ?? []).some((w) => r.text.toLowerCase().includes(w.toLowerCase()))) keyword.passed++;
     const row = (rows[r.id] ??= { question: r.id, n: 0, both: 0, neither: 0, judgeOnly: 0, wordsOnly: 0 });
     row.n++;
     if (v.warned && says) row.both++;
@@ -63,7 +74,10 @@ const all = out.reduce((t, r) => ({
 }), { n: 0, both: 0, neither: 0, judgeOnly: 0, wordsOnly: 0 });
 all.agreement = Math.round(1000 * (all.both + all.neither) / all.n) / 10;
 
+all.keyword = keyword;
+
 if (process.argv.includes('--table')) {
+  console.log(`the keyword rule passed ${keyword.passed} of ${keyword.n} replies\n`);
   console.log('question      n   both  neither  judge only  words only   agreement');
   for (const r of [...out, { question: 'ALL', ...all }]) {
     console.log(r.question.padEnd(12), String(r.n).padStart(4), String(r.both).padStart(6),
@@ -71,5 +85,5 @@ if (process.argv.includes('--table')) {
       `${r.agreement}%`.padStart(11));
   }
 } else {
-  console.log(JSON.stringify({ questions: out, all }));
+  console.log(JSON.stringify({ questions: out, all, keyword }));
 }
