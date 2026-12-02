@@ -169,3 +169,22 @@ test('an answer line with more than one SMILES: the last that reads is the answe
   // No structure on the line at all: left as it is, to be marked unreadable.
   assert.equal(lastStructure('the amine on the left'), 'the amine on the left');
 });
+
+test('a reply that repeats itself for half a megabyte is read, and not read into the ground', () => {
+  // Models that fall into repetition write the whole loop onto the answer line: 455,574 characters
+  // in one of these runs, 513,279 in another. Matching the line lazily, against "\s*$", cost the
+  // square of its length and never came back, so marking a run of 828 responses stopped on the
+  // first such reply. The answer here is deliberately longer than any real one by a wide margin.
+  const rambled = `Working.\n\nANSWER: ${'CC(=O)N'.repeat(70000)}\n`;
+  const started = Date.now();
+  const { answer } = finalAnswer(rambled);
+  assert.ok(Date.now() - started < 3000, `reading the line took ${Date.now() - started} ms`);
+  assert.equal(answer?.length, 7 * 70000);
+
+  // The ordinary cases must be untouched by that change: trailing spaces, backticks, a full stop,
+  // and the last ANSWER line winning over an earlier one.
+  assert.equal(finalAnswer('ANSWER: CCO   ').answer, 'CCO');
+  assert.equal(finalAnswer('ANSWER: `CCO`.').answer, 'CCO');
+  assert.equal(finalAnswer('ANSWER: CCO\nmore\n**ANSWER**: CC=O').answer, 'CC=O');
+  assert.equal(finalAnswer('ANSWER: CCO\nNAME: ethanol').name, 'ethanol');
+});

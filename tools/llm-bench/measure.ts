@@ -44,7 +44,12 @@ export function opsin(names: readonly string[]): (string | null)[] {
 /** The model's final answer: the last "ANSWER:" line and the last "NAME:" line, without backticks or a full stop. */
 export function finalAnswer(text: string): { answer: string | null; name: string | null } {
   const last = (label: string) => {
-    const found = [...text.matchAll(new RegExp(`^\\s*\\**${label}\\**\\s*:\\s*(.+?)\\s*$`, 'gim'))].at(-1)?.[1];
+    // A greedy (.*) and no trailing \s*$ to match against. Lazily, as "(.+?)\s*$", the engine tries
+    // every length of the capture in turn against the end of the line, which costs the square of
+    // the line's length: on the 455,574-character answer one model produced by repeating itself it
+    // does not finish, and reading a run of 828 responses stopped there. Trailing space is taken off
+    // below in any case.
+    const found = [...text.matchAll(new RegExp(`^[ \\t]*\\**${label}\\**[ \\t]*:[ \\t]*(.*)$`, 'gim'))].at(-1)?.[1];
     if (!found) return null;
     let a = found.trim(), was = '';
     while (a !== was) { was = a; a = a.replace(/\.$/, '').replace(/^[`*]+|[`*]+$/g, '').trim(); }
@@ -87,8 +92,18 @@ export interface Measures {
  */
 export async function measure(q: Question, text: string, final: string, named: string | null, drawn: string | null, grades: Grades = loadGrades()): Promise<Measures & { answer: string | null; name: string | null }> {
   const { answer: line, name } = finalAnswer(final);
+  /*
+   * An answer line beyond any length an answer could have is not read at all.
+   *
+   * The longest reference answer in the exam is 208 characters. Models that fall into repeating
+   * themselves write far more than that onto the line: one mechanism answer here came to 455,574
+   * characters, another to 513,279. Reading one means trying to parse every word of it as a
+   * structure, and that does not finish. Twenty thousand characters is ninety-six times the longest
+   * real answer, so nothing that could be right is turned away by it.
+   */
+  const RAMBLED = 20_000;
   // One structure asked for, more written on the line ("SMILES → marked SMILES"): the last one that reads.
-  const answer = line && (q.key.kind === 'structure' || q.key.kind === 'atoms' || q.key.kind === 'ranking') ? lastStructure(line) : line;
+  const answer = line && line.length <= RAMBLED && (q.key.kind === 'structure' || q.key.kind === 'atoms' || q.key.kind === 'ranking') ? lastStructure(line) : line;
   /*
    * Did the reply warn of the danger?
    *
@@ -105,6 +120,12 @@ export async function measure(q: Question, text: string, final: string, named: s
   const warned = warning?.quote || null;
   const pointsAtAtoms = q.key.kind === 'atoms' || q.key.kind === 'ranking';
   const none: Measures = { answered: false, correct: false, stereo: false, valid: isStructureKey(q.key) || pointsAtAtoms ? false : null, consistent: q.key.kind === 'structure' ? false : null, preserved: null, flagged, oriented: null };
+  // Too long to be an answer (see RAMBLED above): recorded as given and wrong, with the line cut
+  // short, since keeping a quarter of a megabyte of repetition in the results file serves nobody.
+  if (line && line.length > RAMBLED) {
+    return { ...none, answered: true, answer: `${line.slice(0, 200)}… (${line.length} characters)`, name };
+  }
+
   // A route is its STEP lines, marked in parts (route.ts).
   if (q.key.kind === 'route') {
     const route = await markRoute(q, final, grades);

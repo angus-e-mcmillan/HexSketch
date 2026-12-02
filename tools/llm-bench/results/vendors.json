@@ -209,5 +209,19 @@
  "OC(=O)c2cc(F)c(F)c(F)c2": 73,
  "CN3CCC(C(=O)Cl)CC3": 30,
  "C1=CC=C(CCl)C=C1": 41,
- "CC(=O)N1CCCCC1": 51
+ "CC(=O)N1CCCCC1": 51,
+ "CN(C)C(=O)Cl": 46,
+ "C2=CC=C(C=C2)F": 52,
+ "C1=CC=C(C=C1)F": 52,
+ "FC(F)C=CC#N": 0,
+ "O=C(N)N=C(O)C(C)C": 8,
+ "OC(=O)C(=O)OC(C)C": 14,
+ "[C@H]1CCN(C1)C(=O)C2=CC=C(C=C2)C#N": 10,
+ "CC(=O)C(=O)OC(C)C": 41,
+ "CN(C)C(=O)C2=CC=C(C=C2)C#N": 46,
+ "C1=CC=C(C=C1)C#N": 46,
+ "O=C1NCC(=O)C=N1": 0,
+ "CC(=O)N1CCN(CC1)C2=CC=C(C#N)C(F)=C2": 1,
+ "OC(=O)C2=CC=C(C#N)C(F)=C2": 65,
+ "C1=CC=C(C#N)C(F)=C1": 79
 }
