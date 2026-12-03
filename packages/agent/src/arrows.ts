@@ -1,4 +1,4 @@
-import { curvePolyline, makeArrow, smilesAtomMaps, type AtomId, type DocObject, type DrawingStyle, type Molecule } from '@hexsketch/core';
+import { curvePolyline, makeArrow, smilesAtomMaps, smilesAtomMapScopes, type AtomId, type DocObject, type DrawingStyle, type Molecule } from '@hexsketch/core';
 import { depict } from '@hexsketch/render';
 
 /**
@@ -35,8 +35,8 @@ type End = { kind: 'atom'; id: AtomId } | { kind: 'bond'; a: AtomId; b: AtomId }
 
 export function electronArrows(mol: Molecule, objects: readonly DocObject[], style: DrawingStyle, arrows: readonly ElectronArrow[]): DocObject[] {
   if (!arrows.length) return [];
-  const maps = smilesAtomMaps(mol);
-  if (!maps.size) {
+  const scopes = smilesAtomMapScopes(mol);
+  if (!scopes.some((m) => m.size)) {
     // The commonest editor failure of all: arrows given, and a structure with no map numbers for
     // them to point at. Naming the numbers the arrows actually use makes the fix mechanical.
     const wanted = [...new Set(arrows.flatMap((a) => [...a.from, ...a.to]))].sort((p, q) => p - q);
@@ -44,10 +44,22 @@ export function electronArrows(mol: Molecule, objects: readonly DocObject[], sty
       + `Write the same structure again with map numbers on the atoms the arrows touch${wanted.length ? ` (these arrows use ${wanted.join(', ')})` : ''}`
       + ', e.g. "[OH-:1].[CH3:2][Br:3]".');
   }
-  const atomOf = (n: number, where: string) => {
-    const id = maps.get(n);
-    if (id === undefined) throw new Error(`${where}: no atom has map number ${n} (the structure maps ${[...maps.keys()].sort((p, q) => p - q).join(', ')})`);
-    return id;
+  /**
+   * Which stage an arrow is drawn in. Electrons move within one moment, so every atom an arrow
+   * names has to be in one stage; the earliest that holds them all is the one meant, which for a
+   * step written as "the species, then what they become" is the species. An arrow whose atoms are
+   * spread over two stages is refused, and says so: it is the step-and-its-outcome mistake again,
+   * and only the writer can say which moment the arrow belongs to.
+   */
+  const scopeFor = (arrow: ElectronArrow, where: string): ReadonlyMap<number, AtomId> => {
+    const wanted = [...arrow.from, ...arrow.to];
+    const held = scopes.filter((m) => wanted.every((n) => m.has(n)));
+    if (held.length) return held[0]!;
+    const seen = new Set(scopes.flatMap((m) => [...m.keys()]));
+    const missing = wanted.filter((n) => !seen.has(n));
+    if (missing.length) throw new Error(`${where}: no atom has map number ${[...new Set(missing)].join(' or ')} (the structure maps ${[...seen].sort((p, q) => p - q).join(', ')})`);
+    throw new Error(`${where}: atoms ${[...new Set(wanted)].join(', ')} are not all in one stage of the reaction, and a curly arrow is drawn within one stage. `
+      + 'Draw the species the arrow acts on as one step, with its arrows, and what they produce as the next step, keeping the same map numbers.');
   };
   const L = style.bondLength, gap = L * 0.1;
   const labels = depict(mol, style).labels;
@@ -87,9 +99,15 @@ export function electronArrows(mol: Molecule, objects: readonly DocObject[], sty
   arrows.forEach((arrow, i) => {
     const where = `Arrow ${i + 1}`;
     if (arrow.from.length < 1 || arrow.from.length > 2 || arrow.to.length < 1 || arrow.to.length > 2) throw new Error(`${where}: from and to each name one atom (a lone pair, an atom) or two (a bond)`);
-    const from: End = arrow.from.length === 1 ? { kind: 'atom', id: atomOf(arrow.from[0]!, where) } : { kind: 'bond', a: atomOf(arrow.from[0]!, where), b: atomOf(arrow.from[1]!, where) };
+    const maps = scopeFor(arrow, where);
+    const atomOf = (n: number) => {
+      const id = maps.get(n);
+      if (id === undefined) throw new Error(`${where}: no atom has map number ${n} (the structure maps ${[...maps.keys()].sort((p, q) => p - q).join(', ')})`);
+      return id;
+    };
+    const from: End = arrow.from.length === 1 ? { kind: 'atom', id: atomOf(arrow.from[0]!) } : { kind: 'bond', a: atomOf(arrow.from[0]!), b: atomOf(arrow.from[1]!) };
     if (from.kind === 'bond' && !mol.bondBetween(from.a, from.b)) throw new Error(`${where}: atoms ${arrow.from[0]} and ${arrow.from[1]} are not bonded, so there is no bond for the electrons to come from`);
-    let to: End = arrow.to.length === 1 ? { kind: 'atom', id: atomOf(arrow.to[0]!, where) } : { kind: 'bond', a: atomOf(arrow.to[0]!, where), b: atomOf(arrow.to[1]!, where) };
+    let to: End = arrow.to.length === 1 ? { kind: 'atom', id: atomOf(arrow.to[0]!) } : { kind: 'bond', a: atomOf(arrow.to[0]!), b: atomOf(arrow.to[1]!) };
     // A bond being made from the atom (or bond) the electrons leave: the arrow goes to the other atom.
     if (to.kind === 'bond' && !mol.bondBetween(to.a, to.b)) {
       const inFrom = (id: AtomId) => (from.kind === 'atom' ? from.id === id : from.a === id || from.b === id);
@@ -206,7 +224,11 @@ export function arrangeForArrows(mol: Molecule, arrows: readonly ElectronArrow[]
  * structure could be placed this way.
  */
 export function alignByMaps(mol: Molecule, ref: Molecule, bondLength: number): boolean {
-  const mine = smilesAtomMaps(mol), theirs = smilesAtomMaps(ref);
+  const mine = smilesAtomMaps(mol);
+  // Where the drawing being followed is a reaction, its stages each have their own map numbers and
+  // the step after it carries on from the stage it ended on: the last stage to name an atom wins.
+  const theirs = new Map<number, AtomId>();
+  for (const scope of smilesAtomMapScopes(ref)) for (const [n, id] of scope) theirs.set(n, id);
   if (!mine.size || !theirs.size) return false;
   const frags = mol.fragments();
   let any = false;

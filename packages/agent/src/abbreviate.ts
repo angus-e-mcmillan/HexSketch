@@ -1,4 +1,4 @@
-import { parsePattern, smilesAtomMaps, substructureMappings, type AtomId, type Molecule } from '@hexsketch/core';
+import { parsePattern, smilesMappedAtoms, substructureMappings, type AtomId, type Molecule } from '@hexsketch/core';
 
 /**
  * Protecting groups drawn as chemists write them (Boc, Fmoc, TBS...) rather
@@ -40,7 +40,8 @@ const patterns = PROTECTING_GROUPS.map((g) => ({ ...g, pattern: parsePattern(g.s
  * abbreviated.
  */
 export function abbreviateGroups(mol: Molecule): number {
-  const mapped = new Set(smilesAtomMaps(mol).values());
+  // Every stage's mapped atoms, not just the first: a scheme repeats its numbers from stage to stage.
+  const mapped = smilesMappedAtoms(mol);
   const taken = new Set<AtomId>();
   let n = 0;
   for (const g of patterns) {

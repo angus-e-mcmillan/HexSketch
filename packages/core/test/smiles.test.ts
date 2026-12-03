@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSmiles, smilesAtomMaps, writeSmiles } from '../src/smiles.ts';
+import { parseSmiles, setSmilesAtomMapScopes, smilesAtomMaps, smilesAtomMapScopes, smilesMappedAtoms, writeSmiles } from '../src/smiles.ts';
 import { parsePattern, sameStereoisomer, sameStructure, substructureMatches } from '../src/isomorphism.ts';
 import { ezLabel } from '../src/stereo.ts';
 import { computeMass } from '../src/formula.ts';
@@ -266,4 +266,26 @@ test('a structure far too large to recurse over is still written', () => {
   const mixed = `${'C'.repeat(5000)}C1CC(CC1)${'C(C)'.repeat(2000)}O`;
   const back = writeSmiles(parseSmiles(mixed));
   assert.equal([...parseSmiles(back).atoms()].length, [...parseSmiles(mixed).atoms()].length);
+});
+
+test('a map number belongs to its own stage: scopes keep the stages apart', () => {
+  const one = parseSmiles('[OH-:1].[CH3:2][Br:3]');
+  // A structure read from one SMILES is one scope, and the flat view is that scope.
+  assert.equal(smilesAtomMapScopes(one).length, 1);
+  assert.deepEqual([...smilesAtomMaps(one).keys()], [1, 2, 3]);
+  assert.deepEqual([...smilesMappedAtoms(one)].sort(), [...smilesAtomMaps(one).values()].sort());
+
+  // A scheme's stages repeat their numbers -- that is what mapping a reaction means -- so they
+  // are recorded stage by stage. The flat view keeps the first stage's atom for each number.
+  const scheme = parseSmiles('CO.CBr');
+  const [a, b, c, d] = [...scheme.atoms()].map((x) => x.id);
+  setSmilesAtomMapScopes(scheme, [new Map([[1, a!], [2, b!]]), new Map([[1, c!], [2, d!]])]);
+  assert.equal(smilesAtomMapScopes(scheme).length, 2);
+  assert.equal(smilesAtomMaps(scheme).get(1), a);
+  assert.equal(smilesAtomMapScopes(scheme)[1]!.get(1), c);
+  // Every stage's mapped atoms, not just the first: what must not be abbreviated away.
+  assert.deepEqual([...smilesMappedAtoms(scheme)].sort(), [a, b, c, d].sort());
+
+  // Within one SMILES a repeat is still a mistake: there is no way to tell which atom is meant.
+  assert.throws(() => parseSmiles('[CH3:1][CH2:1]O'), /atom map number 1 is used twice/);
 });

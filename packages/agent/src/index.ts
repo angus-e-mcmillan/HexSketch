@@ -1,7 +1,7 @@
 import {
   aiSummary, altTextFor, assignWedges, parseFormula, cloneObjects, objectPoints, layoutPeptides, recognisePeptide, recogniseOligo, computeMass, decodePayload, elementalAnalysis, isotopePattern, layout2D, makeArcArrow, makeArrow, makeCaption, parseSmiles, pngWithPayload,
   readCdxmlDocument, readCdxmlStyle, readMolfile, readStructureLink, sameStereoisomer, sameStructure, smilesLink,
-  perceiveRings, repairSmiles, structureLink, substructureMappings, writeCdxml, writeMolfile, writeSmiles, type AtomId, ACS_1996_STYLE, DEFAULT_STYLE, HEXSKETCH_URL, Molecule,
+  perceiveRings, repairSmiles, setSmilesAtomMapScopes, smilesAtomMaps, structureLink, substructureMappings, writeCdxml, writeMolfile, writeSmiles, type AtomId, ACS_1996_STYLE, DEFAULT_STYLE, HEXSKETCH_URL, Molecule,
   PAYLOAD_MARKERS, type DocObject, type DrawingStyle, type ObjectGroup,
   hazardLine, screenHazards, type Hazard,
 } from '@hexsketch/core';
@@ -336,6 +336,41 @@ export interface Scheme {
 const sequences = (s: Scheme): Scheme[] => [s, ...(s.then ?? []).flatMap(sequences)];
 
 /**
+ * The stages of a scheme as one molecule, in order, each stage's atom-map
+ * numbers kept to itself. The stages cannot simply be joined with "." and
+ * parsed together: a map number may be used only once in a SMILES, while a
+ * mapped reaction repeats its numbers from stage to stage -- atom 2 of the
+ * product is the atom 2 of the starting material, which is the whole point
+ * of mapping one. So each stage is parsed on its own and the pieces copied
+ * here, with `setSmilesAtomMapScopes` recording which atoms each stage named.
+ *
+ * Geometry comes across untouched. Every fragment is moved into place by the
+ * caller, and a fragment's own shape does not depend on what else shares its
+ * molecule, so laying each stage out separately draws what one combined
+ * parse drew.
+ */
+function joinStages(mols: readonly Molecule[]): Molecule {
+  if (mols.length === 1) return mols[0]!;
+  const out = new Molecule();
+  const scopes: Map<number, AtomId>[] = [];
+  for (const part of mols) {
+    const ids = new Map<AtomId, AtomId>();
+    for (const a of part.atoms()) ids.set(a.id, out.addAtom({ ...a, chirality: null }).id);
+    const remap = (id: AtomId) => ids.get(id) ?? -1;
+    for (const a of part.atoms()) {
+      if (a.chirality) out.atom(ids.get(a.id)!).chirality = { order: a.chirality.order.map(remap), anticlockwise: a.chirality.anticlockwise };
+    }
+    for (const b of part.bonds()) {
+      out.addBond({ ...b, begin: ids.get(b.begin)!, end: ids.get(b.end)!, ez: b.ez ? { ref: [remap(b.ez.ref[0]), remap(b.ez.ref[1])], cis: b.ez.cis } : null });
+    }
+    out.ringFills.push(...part.ringFills.map((f) => ({ atoms: f.atoms.map(remap), color: f.color })));
+    scopes.push(new Map([...smilesAtomMaps(part)].map(([n, id]) => [n, ids.get(id)!])));
+  }
+  setSmilesAtomMapScopes(out, scopes);
+  return out;
+}
+
+/**
  * A reaction scheme as one drawing: the stages left to right, "+" between the
  * structures of a stage, and an arrow between stages with the reagents above
  * it and the conditions below, long enough for its text. Rows wrap at
@@ -354,14 +389,17 @@ export async function scheme(input: Scheme, opts: ReadOptions & { like?: Molecul
     if (arrows.length > seq.stages.length - 1) throw new Error(`${where}${arrows.length} arrows for ${seq.stages.length} stages: give one fewer arrow than stages`);
     seq.stages.forEach((t, i) => { stages.push(t.trim()); into.push(i ? arrows[i - 1] ?? {} : null); });
   }
-  // Each stage on its own first, so a mistake is reported against the stage it is in.
-  const counts: number[] = [];
+  // Each stage on its own, so a mistake is reported against the stage it is in and each
+  // stage keeps its own atom-map numbers: a mapped reaction repeats them from stage to stage.
+  const read: ReadOptions = { ...(opts.style ? { style: opts.style } : {}), format: 'smiles' };
+  const parts: Structure[] = [];
   for (const [i, t] of stages.entries()) {
     if (detectFormat(t) !== 'smiles') throw new Error(`Stage ${i + 1}: give each stage as SMILES`);
-    try { counts.push((await readStructure(t, { ...opts, format: 'smiles' })).mol.fragments().length); } catch (err) { throw new Error(`Stage ${i + 1}: ${(err as Error).message}`); }
+    try { parts.push(await readStructure(t, read)); } catch (err) { throw new Error(`Stage ${i + 1}: ${(err as Error).message}`); }
   }
-  const s = await readStructure(stages.join('.'), { ...(opts.style ? { style: opts.style } : {}), format: 'smiles' });
-  const { mol, style } = s;
+  const counts = parts.map((part) => part.mol.fragments().length);
+  const style = parts[0]!.style;
+  const mol = joinStages(parts.map((part) => part.mol));
   const L = style.bondLength, size = style.captionSize, line = size * 1.25;
   // Each structure the same way round as the first related one before it (or in `like`, the drawing it replaces),
   // matched with every atom drawn out: a Boc written out in one and abbreviated in the other still counts as shared.

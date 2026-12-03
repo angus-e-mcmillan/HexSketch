@@ -41,15 +41,56 @@ interface ParsedAtom {
 /** Neighbour order as written, for @/@@: atom indices, 'H' for the bracket hydrogen. */
 type Written = (number | 'H')[];
 
-const atomMaps = new WeakMap<Molecule, Map<number, AtomId>>();
+/**
+ * Atom-map numbers by scope. One SMILES is one scope; a scheme built by
+ * joining stages has one per stage, so the product's atom 2 is its own atom
+ * and not a duplicate of the starting material's.
+ */
+const atomMaps = new WeakMap<Molecule, Map<number, AtomId>[]>();
 
 /**
  * The atom-map numbers of a molecule parsed from SMILES ([CH3:1] is map 1):
  * how an assistant names atoms to point at, as reaction SMILES do. Empty for
  * other molecules (and copies).
+ *
+ * A scheme repeats its numbers from stage to stage -- that is what mapping a
+ * reaction means -- so this flat view keeps the first stage's atom for each
+ * number. Anything that must tell the stages apart reads `smilesAtomMapScopes`.
  */
 export function smilesAtomMaps(mol: Molecule): ReadonlyMap<number, AtomId> {
-  return atomMaps.get(mol) ?? new Map();
+  const scopes = atomMaps.get(mol);
+  if (!scopes) return new Map();
+  if (scopes.length === 1) return scopes[0]!;
+  const flat = new Map<number, AtomId>();
+  for (const scope of scopes) for (const [n, id] of scope) if (!flat.has(n)) flat.set(n, id);
+  return flat;
+}
+
+/**
+ * The atom-map numbers of each stage in turn: one scope for a structure read
+ * from a single SMILES, one per stage for a scheme. A number means a different
+ * atom in each, so anything addressing atoms by number in a scheme (curly
+ * arrows, disconnection marks, aligning one stage on another) works scope by
+ * scope rather than over `smilesAtomMaps`.
+ */
+export function smilesAtomMapScopes(mol: Molecule): readonly ReadonlyMap<number, AtomId>[] {
+  return atomMaps.get(mol) ?? [];
+}
+
+/** Every atom carrying a map number, in any stage: the atoms an assistant has named. */
+export function smilesMappedAtoms(mol: Molecule): ReadonlySet<AtomId> {
+  const out = new Set<AtomId>();
+  for (const scope of atomMaps.get(mol) ?? []) for (const id of scope.values()) out.add(id);
+  return out;
+}
+
+/**
+ * Record the stages of a molecule assembled from separately parsed SMILES
+ * (a reaction scheme), each stage's map numbers its own. Scopes with no
+ * mapped atoms are kept, so a scope's index is its stage's.
+ */
+export function setSmilesAtomMapScopes(mol: Molecule, scopes: readonly ReadonlyMap<number, AtomId>[]): void {
+  if (scopes.some((s) => s.size)) atomMaps.set(mol, scopes.map((s) => new Map(s)));
 }
 
 export function parseSmiles(smiles: string): Molecule {
@@ -215,7 +256,7 @@ export function parseSmiles(smiles: string): Molecule {
     if (mapped.has(a.map)) throw new Error(`atom map number ${a.map} is used twice in "${s}"`);
     mapped.set(a.map, ids[idx]!);
   });
-  if (mapped.size) atomMaps.set(mol, mapped);
+  if (mapped.size) atomMaps.set(mol, [mapped]);
   for (const b of bonds) {
     if (mol.bondBetween(ids[b.a]!, ids[b.b]!)) continue;
     mol.addBond({ begin: ids[b.a]!, end: ids[b.b]!, order: b.order as BondOrder });

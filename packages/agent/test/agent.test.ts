@@ -450,3 +450,74 @@ test('a SMILES keeps what it left open: converting it adds no E or Z, and it is 
   const ring = 'C1CCCCC/C=C/CCCCC1';
   assert.equal((await compare(await convert(ring, 'smiles'), ring)).same, true);
 });
+
+test('a mapped reaction draws: each stage keeps its own atom-map numbers', async () => {
+  const { smilesAtomMapScopes, writeSmiles } = await import('@hexsketch/core');
+  // The commonest way a mechanism or a mapped reaction was written, and it used to be refused:
+  // atom 2 of the product is atom 2 of the starting material, which is the point of mapping one.
+  const s = await scheme({ stages: ['CC(C)(C)OC(=[O:2])N1CCc2ccccc12.[H+:1]', 'CC(C)(C)OC(=[OH+:2])N1CCc2ccccc12'] });
+  const scopes = smilesAtomMapScopes(s.mol);
+  assert.equal(scopes.length, 2);
+  assert.deepEqual([...scopes[0]!.keys()].sort(), [1, 2]);
+  assert.deepEqual([...scopes[1]!.keys()], [2]);
+  // Two different atoms, one in each stage: the carbonyl O, then the protonated one.
+  assert.notEqual(scopes[0]!.get(2), scopes[1]!.get(2));
+  assert.equal(s.mol.atom(scopes[0]!.get(2)!).charge, 0);
+  assert.equal(s.mol.atom(scopes[1]!.get(2)!).charge, 1);
+  // Every stage is drawn, nothing is lost or merged in the joining, and the atoms are where a stage put them.
+  assert.equal(s.mol.fragments().length, 3);
+  assert.equal(writeSmiles(s.mol).split('.').length, 3);
+  for (const b of s.mol.bonds()) {
+    const p = s.mol.atom(b.begin), q = s.mol.atom(b.end);
+    assert.ok(Math.abs(Math.hypot(p.x - q.x, p.y - q.y) - s.style.bondLength) < 0.2 * s.style.bondLength);
+  }
+  // A number repeated inside one stage is still a mistake, and is reported against that stage.
+  await assert.rejects(scheme({ stages: ['[CH3:1][CH2:1]O', 'CCO'] }), /Stage 1:.*map number 1 is used twice/);
+});
+
+test('a disconnection is marked in every stage that still has the bond, and nowhere else', async () => {
+  // A retrosynthesis in two stages back: the amide is cut on the target, the ester on the acid
+  // that stage leaves behind. The intermediate can be mapped because its numbers are its own.
+  const s = await scheme({
+    stages: ['COc1ccc(cc1)[C:1](=O)[NH:2]Cc1ccccc1', '[OH:3][C:1](=O)c1ccc(OC)cc1.NCc1ccccc1', 'Brc1ccc(OC)cc1'],
+    arrows: [{ type: 'retrosynthetic' }, { type: 'retrosynthetic' }],
+  });
+  const marks = disconnectionMarks(s.mol, s.style, [[1, 2], [1, 3]]);
+  assert.equal(marks.length, 2);
+  // Each mark crosses the middle of the bond it names, in the stage that has it.
+  const { smilesAtomMapScopes } = await import('@hexsketch/core');
+  const scopes = smilesAtomMapScopes(s.mol);
+  const midOf = (stage: number, a: number, b: number) => {
+    const p = s.mol.atom(scopes[stage]!.get(a)!), q = s.mol.atom(scopes[stage]!.get(b)!);
+    return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+  };
+  const centre = (o: (typeof marks)[number]) => {
+    const pts = (o as { points: { x: number; y: number }[] }).points;
+    return { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 };
+  };
+  for (const [i, want] of [midOf(0, 1, 2), midOf(1, 1, 3)].entries()) {
+    const got = centre(marks[i]!);
+    assert.ok(Math.hypot(got.x - want.x, got.y - want.y) < 0.01, `mark ${i + 1} is on its bond`);
+  }
+  // The two marks are in different stages, so far apart.
+  assert.ok(Math.abs(centre(marks[0]!).x - centre(marks[1]!).x) > 4 * s.style.bondLength);
+  // A pair with an atom in each stage names no bond at all, and says so rather than marking something.
+  const apart = await scheme({ stages: ['c1ccccc1[C:1](=O)NC', 'c1ccccc1C(=O)O.[NH2:4]C'] });
+  assert.throws(() => disconnectionMarks(apart.mol, apart.style, [[1, 4]]), /different stages/);
+  assert.throws(() => disconnectionMarks(apart.mol, apart.style, [[1, 7]]), /no atom has map number 7/);
+});
+
+test('curly arrows on a reaction are drawn within one stage', async () => {
+  const s = await scheme({ stages: ['[OH-:1].[CH3:2][Br:3]', '[CH3:2][OH:1].[Br-:3]'] });
+  const { smilesAtomMapScopes } = await import('@hexsketch/core');
+  const [start] = smilesAtomMapScopes(s.mol);
+  const arrows = electronArrows(s.mol, s.objects, s.style, [{ from: [1], to: [1, 2] }, { from: [2, 3], to: [3] }]);
+  assert.equal(arrows.length, 2);
+  // Every number is in both stages; the arrows act on the starting materials, so they are drawn there.
+  const d = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);
+  const [attack] = arrows as Extract<(typeof arrows)[number], { kind: 'arrow' }>[];
+  assert.ok(d(attack!.head, s.mol.atom(start!.get(2)!)) < s.style.bondLength);
+  // An arrow whose atoms are split between stages is refused, and says what to do instead.
+  const split = await scheme({ stages: ['[OH-:1].CBr', 'CO.[Br-:9]'] });
+  assert.throws(() => electronArrows(split.mol, split.objects, split.style, [{ from: [1], to: [9] }]), /not all in one stage/);
+});

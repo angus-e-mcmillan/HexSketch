@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { analyze, compare, convert, link, name, readStructure, render, validate, type ElectronArrow, type Rasterizer, type RenderFormat, type Scheme } from '@hexsketch/agent';
 import type { Molecule } from '@hexsketch/core';
 import { memorySketchStore, type Sketch, type SketchStore } from './sketch-store.ts';
-import { balanceOf, checkOf, cycleField, editorCdxml, mechanismOf, mechanismSteps, safetyOf, textOf, curlyArrows, given, prepare, prepareSteps, showFields, stepsField, arrows, disconnect, reaction, structure, style, DESCRIPTIONS, HIGHLIGHTS, INSTRUCTIONS, renderDescriptions, SHOWN_NEXT, textInstructions, type Show } from './toolkit.ts';
+import { balanceOf, checkOf, cycleField, editorCdxml, mechanismOf, mechanismSteps, safetyOf, textOf, curlyArrows, given, prepare, prepareSteps, showFields, splitMechanismSteps, stepsField, arrows, disconnect, reaction, structure, style, DESCRIPTIONS, HIGHLIGHTS, INSTRUCTIONS, renderDescriptions, SHOWN_NEXT, textInstructions, type Show } from './toolkit.ts';
 
 export { HIGHLIGHTS };
 
@@ -151,7 +151,7 @@ export function createServer(opts: ServerOptions): McpServer {
     if (a.steps && (a.structure || a.reaction || a.arrows || a.disconnect)) throw new Error('Give steps (a mechanism), or a structure or reaction, not both');
     // A mechanism: every step on one page, checked step by step.
     if (a.cycle && !a.steps) throw new Error('cycle draws the steps of a mechanism round a circle: give steps as well');
-    const mech = a.steps ? await mechanismOf(a.steps, { ...read(a.style), abbreviate, cycle: !!a.cycle }) : null;
+    const mech = a.steps ? await mechanismOf(splitMechanismSteps(a.steps), { ...read(a.style), abbreviate, cycle: !!a.cycle }) : null;
     const input = mech ? mech.drawing : await given(a.structure, a.reaction, { ...read(a.style), abbreviate, arrows: curlyArrows(a.arrows), ...(a.disconnect ? { disconnect: a.disconnect } : {}) });
     const r = await render(input, { ...read(a.style), abbreviate, to, ...(opts.rasterize ? { rasterize: opts.rasterize } : {}) });
     const about = await analyze(input, read(a.style));

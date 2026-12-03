@@ -34,7 +34,7 @@ export const CHEMISTRY = [
   '- Protecting groups are drawn abbreviated, as chemists write them (Boc, Fmoc, Cbz, Alloc, Troc, TBS, TIPS, TES, TBDPS, TMS, Trt, Pbf, PMB, Bn and tBu on O, MOM, THP): write them in full in the SMILES, and names, formulas and checks still see every atom. A highlight or label can\'t point inside an abbreviation; atoms with map numbers are never abbreviated.',
   '- Peptides are drawn as chemists draw them, from the SMILES alone: N-terminus on the left, the backbone a flat zigzag, the side chains on wedges showing their configuration. Write their stereocentres in the SMILES. Oligonucleotides likewise: a strand, 5′ end at the top, bases to the right.',
   '- Draw every reaction as a scheme, with the reaction input: starting materials, then an arrow, then products, never just side by side. Always write the reagents and catalysts above the arrow and the solvent, temperature, time (and yield, if known) below it, as a chemist would; one arrow per step for a sequence.',
-  '- Draw a retrosynthesis or a synthesis as one scheme on one page, in one call, not as steps, so the chemist sees the whole route at once: a reaction from the target with retrosynthetic arrows back to the starting materials, the disconnections marked on the target (disconnect, by atom-map numbers given only in the target, the first stage), and the forward route with its reagents and conditions in then, below it. HexSketch checks that atoms balance, not whether a route works or its materials can be bought: say so when it matters.',
+  '- Draw a retrosynthesis or a synthesis as one scheme on one page, in one call, not as steps, so the chemist sees the whole route at once: a reaction from the target with retrosynthetic arrows back to the starting materials, the disconnections marked on the target (disconnect, by atom-map numbers; every stage has its own, so map an intermediate too and its own disconnection is marked there), and the forward route with its reagents and conditions in then, below it. HexSketch checks that atoms balance, not whether a route works or its materials can be bought: say so when it matters.',
 ];
 
 /** Bullets every kind of chat is told. */
@@ -95,10 +95,10 @@ export function renderDescriptions(o: { rasterize: boolean; saves: boolean }): {
  */
 export const structure = () => z.string().min(1).max(1_000_000).describe('The structure: SMILES (e.g. "CC(=O)Oc1ccccc1C(=O)O"), molfile or CDXML text, or a HexSketch link (https://hexsketch.com/#smiles=... or #cdxml=...). Not a name.');
 const sequence = () => ({
-  stages: z.array(z.string().min(1)).min(2).max(8).describe('SMILES of each stage, left to right: starting materials, any intermediates, products. Join the structures of one stage with "." and they are drawn with "+" between them, e.g. ["CC(=O)O.OCC", "CC(=O)OCC.O"].'),
+  stages: z.array(z.string().min(1)).min(2).max(8).describe('SMILES of each stage, left to right: starting materials, any intermediates, products. Join one stage\'s structures with "." to draw them with "+" between, e.g. ["CC(=O)O.OCC", "CC(=O)OCC.O"]. Each stage keeps its own atom-map numbers: a mapped reaction repeats them from stage to stage.'),
   arrows: z.array(z.object({
-    reagents: z.string().max(200).optional().describe('Written above the arrow: reagents and catalysts, e.g. "MeOH, H2SO4 (cat.)" or "1. LDA  2. MeI". Digits in formulas are subscripted.'),
-    conditions: z.string().max(200).optional().describe('Written below the arrow: solvent, temperature, time and yield, e.g. "THF, −78 °C to rt, 2 h" (a second line after \\n, e.g. "85%").'),
+    reagents: z.string().max(200).optional().describe('Above the arrow: reagents and catalysts, e.g. "MeOH, H2SO4 (cat.)" or "1. LDA  2. MeI". Digits in formulas are subscripted.'),
+    conditions: z.string().max(200).optional().describe('Below the arrow: solvent, temperature, time and yield, e.g. "THF, −78 °C to rt, 2 h" (a second line after \\n, e.g. "85%").'),
     type: z.enum(['forward', 'equilibrium', 'retrosynthetic']).optional().describe('forward (default), equilibrium or retrosynthetic.'),
   })).optional().describe('One per step, between consecutive stages (one fewer than the stages).'),
 });
@@ -108,16 +108,16 @@ export const reaction = () => z.object({
   then: z.array(z.object({
     stages: z.array(z.string().min(1)).min(2).max(8),
     arrows: z.array(z.object({ reagents: z.string().max(200).optional(), conditions: z.string().max(200).optional(), type: z.enum(['forward', 'equilibrium', 'retrosynthetic']).optional() })).optional(),
-  })).max(3).optional().describe('More schemes, given as stages and arrows like this one, drawn below it in the same drawing, each starting on a new row: for a retrosynthesis, the forward route (with its reagents and conditions) below the retrosynthetic analysis, so the whole route is on one page.'),
-}).describe('A reaction scheme instead of a single structure: starting materials, an arrow with the reagents above it and the solvent and conditions below, and the products. Use it for every reaction or synthetic step.');
+  })).max(3).optional().describe('More schemes like this one, each on a new row below: for a retrosynthesis, the forward route with its conditions below the analysis, so the whole route is on one page.'),
+}).describe('A reaction scheme rather than a single structure: starting materials, an arrow with the reagents above and the conditions below, and the products. Use it for every reaction or synthetic step.');
 
 const atomRef = () => z.array(z.number().int().min(0)).min(1).max(2);
 export const arrows = () => z.array(z.object({
-  from: atomRef().describe('Where the electrons come from, by atom-map number: [3] a lone pair on atom 3, [2, 3] the bond between atoms 2 and 3.'),
+  from: atomRef().describe('Where the electrons come from, by atom-map number: [3] a lone pair on atom 3, [2, 3] the bond 2–3.'),
   to: atomRef().describe('Where they go: [2] onto atom 2, [1, 2] into the bond 1–2, existing or being made (a nucleophile attacking: from [1] to [1, 2]).'),
   electrons: z.union([z.literal(1), z.literal(2)]).optional().describe('2 (default): an electron pair, full arrowhead. 1: one electron, a fishhook (radical steps).'),
   colour: z.enum(COLOUR_NAMES).optional().describe('Arrow colour, as a highlight colour name; default black.'),
-})).max(12).describe('Curly (electron-pushing) arrows for a mechanism step, drawn on the structure or reaction given in the same call. Give it as SMILES with atom-map numbers on the atoms the arrows touch, e.g. "[OH-:1].[CH3:2][Br:3]" with arrows [{from:[1],to:[1,2]},{from:[2,3],to:[3]}]. A mapped atom written as just its element ([C:1]) keeps its usual hydrogens; separate species are drawn close together, the attacking one beside the atom it attacks. HexSketch places each arrow clear of the drawing.');
+})).max(12).describe('Curly (electron-pushing) arrows for a mechanism step, on the structure or reaction given in the same call, as SMILES with atom-map numbers on the atoms the arrows touch, e.g. "[OH-:1].[CH3:2][Br:3]" with arrows [{from:[1],to:[1,2]},{from:[2,3],to:[3]}]. A mapped atom written as just its element ([C:1]) keeps its usual hydrogens; separate species are drawn close together, the attacking one beside the atom it attacks, and each arrow is placed clear of the drawing. On a reaction each arrow is drawn in the one stage that has all its atoms.');
 
 /**
  * render_structure's mechanism: its steps, drawn on one page. The arrows are
@@ -130,9 +130,9 @@ export const mechanismSteps = () => z.array(z.object({
   arrows: z.array(z.any()).optional(),
   note: z.string().optional(),
 })).min(2).max(MAX_STEPS).optional()
-  .describe('A mechanism on one page: steps, each its species as SMILES with atom-map numbers, its curly arrows (given as for arrows) and a few words naming it.');
+  .describe('A mechanism on one page: steps, each its species as SMILES with atom-map numbers, its curly arrows (as for arrows) and a few words naming it.');
 
-export const disconnect = () => z.array(z.array(z.number().int().min(0)).length(2)).max(6).describe('Retrosynthesis: bonds of the target to mark as disconnections, by their atoms\' map numbers in the SMILES. [[1, 2]] draws a wavy line across the bond 1–2. With a reaction, the marks go on its first stage, the target: give the map numbers there only.');
+export const disconnect = () => z.array(z.array(z.number().int().min(0)).length(2)).max(6).describe('Retrosynthesis: bonds to mark as disconnections, by their atoms\' map numbers in the SMILES: [[1, 2]] draws a wavy line across the bond 1–2. Every stage of a reaction has its own map numbers, so map the target for the first disconnection and the intermediate for the next.');
 
 export const style = z.enum(['hexsketch', 'acs']).optional().describe('Drawing style: hexsketch (default) or acs (ACS 1996 journal style).');
 
@@ -334,7 +334,9 @@ export const prepare = async (a: Show, before: Molecule | undefined, current: st
  * editor's update, opening at the first: the updates to show, in order,
  * and what to tell the model. Any mistake throws before any is shown.
  */
-export const prepareSteps = async (steps: Show[], before: Molecule | undefined, current: string, opts: { cycle?: boolean } = {}): Promise<{ updates: Omit<SketchUpdate, 'version'>[]; report: Record<string, unknown> }> => {
+export const prepareSteps = async (asWritten: Show[], before: Molecule | undefined, current: string, opts: { cycle?: boolean } = {}): Promise<{ updates: Omit<SketchUpdate, 'version'>[]; report: Record<string, unknown> }> => {
+  // Before anything else, so the drawing and the notes beside it see the same steps.
+  const steps = splitMechanismSteps(asWritten);
   // A cycle needs no curly arrows: its steps may be the catalyst's species alone.
   if (isMechanism(steps) || (opts.cycle && isSpecies(steps))) return mechanismPage(steps, !!opts.cycle);
   if (opts.cycle) throw new Error('cycle draws a mechanism round a circle: give each step its species as structure, with a note and any curly arrows, and no highlights, labels or reactions');
@@ -395,6 +397,41 @@ export function splitWhereMapsRepeat(smiles: string): { before: string; after: s
     for (const n of maps) seen.add(n);
   }
   return null;
+}
+
+/**
+ * Steps with the species the arrows act on and what they produce written into one, read as the
+ * moments they describe. It is the same mistake `splitWhereMapsRepeat` already forgives in a step
+ * without arrows, and by far the commonest way a mechanism is got wrong -- 59 of 235 failed calls
+ * in the probes -- so a mechanism forgives it the same way rather than answering with a message
+ * that asks for what the writer has already written.
+ *
+ * The arrows stay with the species they act on; each later moment becomes a step of its own, with
+ * no arrows and no note of its own. The last is dropped when the writer's next step already draws
+ * it, which is usual, so nothing is drawn twice.
+ *
+ * Only a mechanism is expanded. Steps without curly arrows keep what they do now: each becomes the
+ * reaction it describes, drawn on its own.
+ */
+export function splitMechanismSteps<T extends { structure?: string; arrows?: unknown; note?: string }>(steps: readonly T[]): T[] {
+  if (!steps.some((x) => Array.isArray(x.arrows) && x.arrows.length)) return [...steps];
+  const species = (t: string) => t.split('.').map((x) => x.trim()).filter(Boolean).sort().join('.');
+  const out: T[] = [];
+  for (const [i, step] of steps.entries()) {
+    const moments: string[] = [];
+    let rest = step.structure ?? '';
+    for (let split = splitWhereMapsRepeat(rest); split; split = splitWhereMapsRepeat(rest)) {
+      moments.push(split.before);
+      rest = split.after;
+    }
+    if (!moments.length) { out.push(step); continue; }
+    moments.push(rest);
+    const next = steps[i + 1]?.structure;
+    if (moments.length > 1 && next && species(next) === species(moments.at(-1)!)) moments.pop();
+    out.push({ ...step, structure: moments[0]! });
+    for (const m of moments.slice(1)) out.push({ ...step, structure: m, arrows: undefined, note: undefined } as T);
+  }
+  return out;
 }
 
 /** The steps of a mechanism, checked one by one and drawn together on one page. */

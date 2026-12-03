@@ -557,3 +557,97 @@ test('find_structure reads PubChem\'s answer, old and new, and says when a name 
   await assert.rejects(findStructure('nonsense', answer(404, { Fault: { Code: 'PUGREST.NotFound' } })), /PubChem has no compound called "nonsense"/);
   await assert.rejects(findStructure('x', answer(503, {})), /PubChem did not answer \(503\)/);
 });
+
+test('a mapped reaction reaches the editor: each stage keeps its own map numbers', async () => {
+  const { call } = await connect({ sketcherHtml: async () => '<!doctype html>' });
+  const id = ((await call('open_sketcher', {})).structuredContent as { sketch: string }).sketch;
+  // A mapped reaction repeats its numbers from stage to stage. Read as one SMILES they looked like
+  // duplicates and the call was refused; the stages are read one by one, so it draws.
+  const shown = JSON.parse(textOf(await call('show_in_sketcher', {
+    sketch: id,
+    reaction: { stages: ['CC(C)(C)OC(=[O:2])N1CCc2ccccc12.[H+:1]', 'CC(C)(C)OC(=[OH+:2])N1CCc2ccccc12'], arrows: [{ reagents: 'TFA' }] },
+  })));
+  // All three species are drawn, the protonated one with the charge its map number carried.
+  assert.deepEqual(shown.drawn.structures.map((x: { formula: string }) => x.formula), ['C13H17NO2', 'H+', 'C13H18NO2+']);
+  assert.equal(shown.drawn.structures[0].name, 'tert-butyl indoline-1-carboxylate');
+  const { updates } = (await call('sketch_updates', { sketch: id, since: 0 })).structuredContent as { updates: { structure?: string }[] };
+  const { readStructure } = await import('@hexsketch/agent');
+  const page = await readStructure(updates.at(-1)!.structure!);
+  assert.equal(page.mol.fragments().length, 3);
+
+  // A step written as the species and what they become -- the commonest way the editor was got
+  // wrong -- is read as the reaction it describes, and now draws rather than failing.
+  const id2 = ((await call('open_sketcher', {})).structuredContent as { sketch: string }).sketch;
+  const both = await call('show_in_sketcher', { sketch: id2, steps: [
+    { structure: '[OH-:1].[CH3:2][Br:3].[CH3:2][OH:1].[Br-:3]', note: 'Substitution' },
+    { structure: '[CH3:2][OH:1].[Br-:3]', note: 'Products' },
+  ] });
+  assert.equal(both.isError, undefined);
+  assert.match(textOf(both), /"steps"/);
+
+  // A number repeated inside one species is still a mistake, and still says which step.
+  const bad = await call('show_in_sketcher', { steps: [{ structure: '[CH3:1][CH2:1]O' }, { structure: 'CCO' }] });
+  assert.match(textOf(bad), /Step 1: .*map number 1/);
+});
+
+test('a protecting group holding a mapped atom is drawn out, in whichever stage it is', async () => {
+  const { abbreviateGroups, scheme } = await import('@hexsketch/agent');
+  const { smilesAtomMaps, smilesMappedAtoms } = await import('@hexsketch/core');
+  // The same number in both stages, each on an atom inside a Boc. Flattened, only the first
+  // stage's atom was known and the second stage's Boc was abbreviated over a mapped atom.
+  const s = await scheme({ stages: ['[CH3:1]C(C)(C)OC(=O)N1CCCC1', 'C[C:1](C)(C)OC(=O)N1CCCCC1'] });
+  assert.equal(smilesAtomMaps(s.mol).size, 1);
+  assert.equal(smilesMappedAtoms(s.mol).size, 2);
+  assert.equal(abbreviateGroups(s.mol), 0);
+  assert.deepEqual([...s.mol.atoms()].filter((a) => a.label).map((a) => a.label), []);
+  // With nothing mapped the same Boc is abbreviated, so it is the map numbers holding it open.
+  const plain = await scheme({ stages: ['CC(C)(C)OC(=O)N1CCCC1', 'CC(C)(C)OC(=O)N1CCCCC1'] });
+  assert.equal(abbreviateGroups(plain.mol), 2);
+});
+
+test('a mechanism step holding both halves is read as the two moments it describes', async () => {
+  const { splitMechanismSteps } = await import('../src/toolkit.ts');
+  const before = '[OH-:1].[CH3:2][Br:3]', after = '[CH3:2][OH:1].[Br-:3]';
+  const arrows = [{ from: [1], to: [1, 2] }];
+
+  // Both halves in one step: the arrows stay with the species they act on, and the outcome
+  // becomes a step of its own -- except that here the writer's next step already draws it.
+  const together = splitMechanismSteps([{ structure: `${before}.${after}`, arrows, note: 'Attack' }, { structure: after, note: 'Products' }]);
+  assert.deepEqual(together.map((x) => x.structure), [before, after]);
+  assert.deepEqual(together.map((x) => x.note), ['Attack', 'Products']);
+
+  // With nothing after it, the outcome is added, with no arrows and no note of its own.
+  const alone = splitMechanismSteps([{ structure: `${before}.${after}`, arrows, note: 'Attack' }, { structure: 'CCO', arrows, note: 'Else' }]);
+  assert.deepEqual(alone.map((x) => x.structure), [before, after, 'CCO']);
+  assert.deepEqual(alone.map((x) => x.note), ['Attack', undefined, 'Else']);
+  assert.equal(alone[1]!.arrows, undefined);
+
+  // Steps already written one moment each are left exactly as they are, and so are steps
+  // without curly arrows, which become the reaction they describe further down instead.
+  const fine = [{ structure: before, arrows, note: 'a' }, { structure: after, note: 'b' }];
+  assert.deepEqual(splitMechanismSteps(fine), fine);
+  const noArrows = [{ structure: `${before}.${after}`, note: 'a' }, { structure: after, note: 'b' }];
+  assert.deepEqual(splitMechanismSteps(noArrows), noArrows);
+
+  // End to end: the call used to come back telling the model to write what it had just written.
+  const { call } = await connect({ sketcherHtml: async () => '<!doctype html>' });
+  const id = ((await call('open_sketcher', {})).structuredContent as { sketch: string }).sketch;
+  const shown = await call('show_in_sketcher', { sketch: id, steps: [
+    { structure: `${before}.${after}`, arrows, note: 'Attack' },
+    { structure: after, arrows: [{ from: [1], to: [1] }], note: 'Products' },
+  ] });
+  assert.equal(shown.isError, undefined);
+  assert.match(textOf(shown), /"steps"/);
+  const { readStructure } = await import('@hexsketch/agent');
+  const { updates } = (await call('sketch_updates', { sketch: id, since: 0 })).structuredContent as { updates: { structure?: string; note?: string }[] };
+  const page = await readStructure(updates.at(-1)!.structure!);
+  // Two moments, two species each, with one reaction arrow between them -- the outcome once only.
+  assert.equal(page.mol.fragments().length, 4);
+  assert.equal(page.objects.filter((o) => o.kind === 'arrow' && !(o as { curve?: unknown }).curve).length, 1);
+  assert.equal(updates.at(-1)!.note, '1. Attack\n2. Products');
+
+  // A number repeated inside one species is a different mistake, and is still refused.
+  assert.match(textOf(await call('show_in_sketcher', { steps: [
+    { structure: '[CH3:1][CH2:1]O', arrows, note: 'a' }, { structure: 'CCO', note: 'b' },
+  ] })), /Step 1: atom map number 1 appears twice/);
+});
