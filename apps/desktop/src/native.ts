@@ -13,7 +13,6 @@ import { Channel } from '@tauri-apps/api/core';
 export interface NativeDocument { path: string; name: string; text: string | null; bytes: string | null }
 export interface Recent { path: string; name: string }
 export interface WindowState { width: number; height: number; x: number | null; y: number | null; maximised: boolean }
-export interface Settings { window: WindowState; recent: Recent[]; model: string | null; guideSeen: boolean }
 
 /** A failure from the Rust side, with why it matters. */
 export interface Failed { message: string; signsOut: boolean; cancelled: boolean }
@@ -54,9 +53,6 @@ export function base64(bytes: Uint8Array): string {
 
 // ---------------------------------------------------------------- settings
 
-export const settings = () => invoke<Settings>('settings_get');
-export const rememberModel = (model: string) => invoke<void>('remember_model', { model });
-export const rememberGuide = () => invoke<void>('remember_guide');
 export const rememberWindow = (state: WindowState) => invoke<void>('remember_window', { state });
 export const recentFiles = () => invoke<Recent[]>('recent_files');
 
@@ -75,7 +71,6 @@ export const signedIn = () => invoke<boolean>('signed_in');
 export const setKey = (key: string | null) => invoke<boolean>('set_key', { key });
 export const signIn = () => invoke<boolean>('sign_in');
 export const toolModels = () => invoke<Model[]>('models');
-export const creditLeft = () => invoke<number | null>('credit');
 export const stopTurn = () => invoke<void>('stop');
 
 /** One turn of the model, with the reply streamed back as it is written. */

@@ -50,6 +50,12 @@ export interface AppOptions {
     save?: (name: string, kind: 'cdxml' | 'mol' | 'png' | 'svg' | 'pdf', blob: Blob) => void | Promise<void>;
     open?: () => void | Promise<void>;
   };
+  /**
+   * How to open a link to somewhere else. The desktop application sends them
+   * to the user's own browser, where their sign-ins are and where a page
+   * belongs; in a browser they open in a new tab, as they always have.
+   */
+  openExternal?: (url: string) => void | Promise<void>;
 }
 export interface AppApi {
   editor: Editor;
@@ -279,6 +285,9 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     { label: 'MOL Text', shortcut: '⌥⇧⌘O', run: () => copyAsText('mol') },
   ];
 
+  /** A link to somewhere else: the host's way where it has one, else a new tab. */
+  const openLink = (url: string) => { void (opts.openExternal ? opts.openExternal(url) : window.open(url, '_blank', 'noopener')); };
+
   /** File > Open: the host's own dialog where it has one, else the browser's file input. */
   const openPicker = () => (opts.files?.open ? opts.files.open() : $<HTMLInputElement>('fileInput').click());
 
@@ -302,8 +311,10 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       { label: 'Getting Started Guide', run: () => { void openGuide().then(() => wrapEl.focus()); } },
       { label: 'Send Feedback…', run: () => { void openFeedback().then(() => wrapEl.focus()); } },
       ...(opts.aboutLinks ? ['sep' as const,
-        { label: 'Use with Claude…', run: () => { window.open('/ai', '_blank', 'noopener'); } },
-        { label: 'Star on GitHub', run: () => { window.open('https://github.com/angus-e-mcmillan/HexSketch', '_blank', 'noopener'); } },
+        // Written out in full: a host that is not hexsketch.com has nothing
+        // for "/ai" to be relative to.
+        { label: 'Use with Claude…', run: () => openLink('https://hexsketch.com/ai') },
+        { label: 'Star on GitHub', run: () => openLink('https://github.com/angus-e-mcmillan/HexSketch') },
       ] : []),
     ] },
     { title: 'Edit', items: () => [

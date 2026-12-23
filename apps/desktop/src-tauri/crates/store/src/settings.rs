@@ -51,10 +51,6 @@ const RECENT: usize = 10;
 pub struct Settings {
     pub window: WindowState,
     pub recent: Vec<Recent>,
-    /// The model the chat last used, so it opens on the same one.
-    pub model: Option<String>,
-    /// Whether the getting-started guide has been shown.
-    pub guide_seen: bool,
 }
 
 impl Settings {

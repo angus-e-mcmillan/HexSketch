@@ -2,9 +2,11 @@ import './style.css';
 import { mountApp, type AppApi } from '@hexsketch/web';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { writeCdxml } from '@hexsketch/core';
 import * as menu from './menu.ts';
 import * as native from './native.ts';
+import { askAboutUnsaved, Unsaved } from './unsaved.ts';
 
 /**
  * HexSketch as a desktop application.
@@ -28,9 +30,12 @@ async function save(name: string, kind: string, blob: Blob): Promise<string | nu
 }
 
 const api: AppApi = mountApp({
-  firstRunGuide: false,
+  firstRunGuide: true,
   openLinks: false,
   aboutLinks: true,
+  // A page belongs in the user's own browser, where their sign-ins are, not in
+  // a second window of a structure editor.
+  openExternal: (url) => openUrl(url).catch((err: unknown) => api.flash(`Could not open ${url}: ${native.reason(err)}`)),
   files: {
     // Every Save and Export comes through here, so one dialog serves them all.
     async save(name, kind, blob) {
@@ -39,7 +44,10 @@ const api: AppApi = mountApp({
         // A drawing saved as a drawing is the document now, so the window is
         // named after it and it joins Open Recent; a picture exported from it
         // is neither.
-        if (path && (kind === 'cdxml' || kind === 'mol')) await Promise.all([title(), installMenu()]);
+        if (path && (kind === 'cdxml' || kind === 'mol')) {
+          unsaved.saved();
+          await Promise.all([title(), installMenu()]);
+        }
         if (path) api.flash(`Saved to ${path}`);
       } catch (err) {
         api.flash(native.reason(err));
@@ -47,6 +55,7 @@ const api: AppApi = mountApp({
     },
     async open() {
       try {
+        if (!(await mayDiscard())) return;
         const doc = await native.openDialog();
         if (doc) await put(doc);
       } catch (err) {
@@ -56,10 +65,29 @@ const api: AppApi = mountApp({
   },
 });
 
+const unsaved = new Unsaved(() => api.editor.doc.undoDepth);
+
+/**
+ * Ask about work that has not been saved, and do what the answer says.
+ * `false` means the user went back, so whatever was about to happen must not.
+ */
+async function mayDiscard(): Promise<boolean> {
+  if (!unsaved.changed) return true;
+  const name = (await native.openFilePath().catch(() => null))?.split(/[\\/]/).pop() ?? null;
+  const answer = await askAboutUnsaved(name);
+  if (answer === 'cancel') return false;
+  if (answer === 'discard') return true;
+  await saveNow();
+  // Saving may have been called off at the dialog, and then the drawing is
+  // still only in the window.
+  return !unsaved.changed;
+}
+
 /** Put a file the Rust side read into the editor, and name the window after it. */
 async function put(doc: native.NativeDocument): Promise<void> {
   await api.openFile(doc.name, native.contentsOf(doc));
   api.reveal();
+  unsaved.saved();
   await title();
   await installMenu();
 }
@@ -68,7 +96,10 @@ async function put(doc: native.NativeDocument): Promise<void> {
 async function title(): Promise<void> {
   const path = await native.openFilePath().catch(() => null);
   const name = path?.split(/[\\/]/).pop();
-  await win.setTitle(name ? `${name} — HexSketch` : 'HexSketch').catch(() => {});
+  // A dot before the name, as editors mark a document with work in it that is
+  // not yet on disk.
+  const mark = unsaved.changed ? '• ' : '';
+  await win.setTitle(name ? `${mark}${name} — HexSketch` : `${mark}HexSketch`).catch(() => {});
 }
 
 /** Save over the file being edited; with none yet, ask where to put it. */
@@ -78,11 +109,14 @@ async function saveNow(): Promise<void> {
   try {
     const written = await native.saveOpenFile({ text: cdxml });
     if (written) {
+      unsaved.saved();
       api.flash(`Saved to ${written}`);
+      await title();
       return;
     }
     const path = await native.saveDialog('structure.cdxml', 'cdxml', { text: cdxml });
     if (path) {
+      unsaved.saved();
       api.flash(`Saved to ${path}`);
       await Promise.all([title(), installMenu()]);
     }
@@ -111,18 +145,37 @@ void win.onDragDropEvent(async (event) => {
 void listen<string>('menu', (event) => {
   const id = event.payload;
   if (id === 'save') { void saveNow(); return; }
-  if (id === 'quit') { void win.close(); return; }
-  if (id === 'fullscreen') { void win.isFullscreen().then((on) => win.setFullscreen(!on)); return; }
+  // Said out loud rather than swallowed: a window call the application is not
+  // allowed to make is rejected quietly, and a menu item that does nothing at
+  // all is the hardest kind of fault to notice.
+  if (id === 'quit') { void win.close().catch(complain('close the window')); return; }
+  if (id === 'fullscreen') {
+    void win.isFullscreen().then((on) => win.setFullscreen(!on)).catch(complain('switch full screen'));
+    return;
+  }
   if (id === 'chat') { void chat(); return; }
   if (id.startsWith('recent/')) { void openRecent(id.slice('recent/'.length)); return; }
+  // New throws the drawing away and there is then no file to save over.
+  if (id === 'File/New') { void startNew(); return; }
   menu.run(api, id);
-  // New starts a fresh drawing, so there is no longer a file to save over.
-  if (id === 'File/New') { void native.closeFile().then(title); }
 });
+
+/** Report a window call that was refused, rather than leaving a dead menu item. */
+const complain = (what: string) => (err: unknown) => api.flash(`Could not ${what}: ${native.reason(err)}`);
+
+/** File > New: a blank sheet, once whatever is in the window is safe. */
+async function startNew(): Promise<void> {
+  if (!(await mayDiscard())) return;
+  menu.run(api, 'File/New');
+  unsaved.saved();
+  await native.closeFile();
+  await title();
+}
 
 /** A file chosen from Open Recent. */
 async function openRecent(path: string): Promise<void> {
   try {
+    if (!(await mayDiscard())) return;
     await put(await native.openPath(path));
   } catch (err) {
     api.flash(native.reason(err));
@@ -144,9 +197,15 @@ async function installMenu(): Promise<void> {
 // changes many times during a drag, and the menu need only be right by the
 // time it is opened.
 let pending = 0;
+let wasChanged = false;
 api.editor.onChange(() => {
   if (pending) return;
-  pending = requestAnimationFrame(() => { pending = 0; void menu.refresh(api).catch(() => {}); });
+  pending = requestAnimationFrame(() => {
+    pending = 0;
+    void menu.refresh(api).catch(() => {});
+    // The title's dot, only when it has actually turned over.
+    if (unsaved.changed !== wasChanged) { wasChanged = unsaved.changed; void title(); }
+  });
 });
 
 /** Ask AI: the chat, and the chemistry it brings, loaded the first time it is opened. */
@@ -176,6 +235,17 @@ document.getElementById('menu')!.replaceChildren(ask);
 // A file the application was opened with: double-clicked in Finder or Explorer,
 // or chosen with "Open with". The Rust side has read it already.
 void listen<native.NativeDocument>('opened-with', (event) => { void put(event.payload); });
+
+// Closing the window is the last chance to keep the drawing.
+void win.onCloseRequested(async (event) => {
+  if (unsaved.changed) {
+    event.preventDefault();
+    if (await mayDiscard()) {
+      unsaved.saved();
+      await win.close();
+    }
+  }
+});
 
 // Where the window was and how big, so it opens where it was left.
 let saving = 0;

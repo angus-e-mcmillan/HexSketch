@@ -84,9 +84,12 @@ this repository and cannot be.
 
 The application builds and runs on Linux too, which is how it is tested in
 CI. It needs `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`,
-`libayatana-appindicator3-dev`, `librsvg2-dev` and `patchelf`. There is no
-password store in a bare container, so the OpenRouter key is kept in memory
-for as long as the application runs rather than written to a file.
+`libayatana-appindicator3-dev`, `librsvg2-dev` and `patchelf`. Two things
+differ there: there is no password store in a bare container, so the
+OpenRouter key is kept in memory for as long as the application runs rather
+than written to a file; and `.cdxml` and `.mol` are not registered as
+HexSketch's to open, because Tauri writes file associations on macOS and
+Windows only. A file given on the command line still opens.
 
 ## How it is laid out
 

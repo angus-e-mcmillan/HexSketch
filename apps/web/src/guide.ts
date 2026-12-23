@@ -40,12 +40,24 @@ const WELCOME_ART = `
   <path d="M150,78 L152,70 L158,76 Z" fill="#1d1d1f"/>
 </svg>`;
 
+/**
+ * The same editor runs in a browser tab and in the desktop application, and
+ * the welcome page should not tell someone using the application that they
+ * are in a browser. The host marks the page; everything else here is shared.
+ */
+const inTheApplication = document.body.classList.contains('desktop');
+const WHERE_IT_RUNS = inTheApplication
+  ? 'Everything runs on this computer. Your drawings stay on it.'
+  : 'Everything runs in your browser. Your drawings stay on your computer.';
+/** The application keeps its help where a desktop application keeps it. */
+const WHERE_THIS_IS = inTheApplication ? 'Help › Getting Started Guide' : 'File › Getting Started Guide';
+
 const PAGES: { title: string; badge?: string; html: string }[] = [
   {
     title: 'Welcome to HexSketch',
     html: `${WELCOME_ART}<p>Draw chemical structures the way you would in ChemDraw: the same tools, the same clicks and the same keyboard shortcuts.</p>
-      <p>Everything runs in your browser. Your drawings stay on your computer.</p>
-      <p class="guide-muted">This guide takes a minute. Reopen it any time from <b>File › Getting Started Guide</b>.</p>`,
+      <p>${WHERE_IT_RUNS}</p>
+      <p class="guide-muted">This guide takes a minute. Reopen it any time from <b>${WHERE_THIS_IS}</b>.</p>`,
   },
   {
     title: 'Copy and paste into Word, PowerPoint and Google',

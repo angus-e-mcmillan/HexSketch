@@ -146,6 +146,9 @@ npm run typecheck
 npm run build:web    # static build in apps/web/dist
 npm run build:pkg    # npm package in packages/hexsketch/dist
 npm run dev:mcp      # the connector at http://127.0.0.1:8787/mcp
+
+npm run dev --workspace @hexsketch/desktop     # the desktop application (needs Rust)
+npm run build --workspace @hexsketch/desktop   # an installer for this machine
 ```
 
 `tools/opsin/fetch.sh` downloads OPSIN (needs Java) so the naming tests can
@@ -164,6 +167,9 @@ apps/web           hexsketch.com, plus worker.ts for the feedback endpoint; src/
                    side of an editor (Notes, highlights, labels, steps), shared with apps/mcp-app
 apps/mcp-app       the editor as it appears inside the chat
 apps/mcp-worker    the Claude connector at mcp.hexsketch.com (docs/connector.md)
+apps/desktop       HexSketch as an application for macOS and Windows: the same editor in a
+                   window, with the system's file dialogs, a native menu bar and the
+                   OpenRouter key in the Keychain (apps/desktop/README.md). Rust, with Tauri
 ```
 
 ### Deployment

@@ -17,3 +17,20 @@ body.desktop .status { user-select: none; -webkit-user-select: none; }
 
 /* Nothing in the window is a web page, so there is no page to drag a link to. */
 body.desktop a { -webkit-user-drag: none; }
+
+/* Asking about work that has not been saved; see src/unsaved.ts. */
+dialog.unsaved {
+  border: none;
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem 1rem;
+  max-width: 24rem;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 30%);
+  font: inherit;
+  color: inherit;
+}
+dialog.unsaved::backdrop { background: rgb(0 0 0 / 25%); }
+dialog.unsaved .question { margin: 0 0 0.4rem; }
+dialog.unsaved .note { margin: 0 0 1.1rem; opacity: 0.75; font-size: 0.9em; }
+dialog.unsaved menu { display: flex; gap: 0.5rem; margin: 0; padding: 0; align-items: center; }
+dialog.unsaved .spacer { flex: 1; }
+dialog.unsaved button { padding: 0.35rem 0.9rem; border-radius: 6px; font: inherit; cursor: pointer; }

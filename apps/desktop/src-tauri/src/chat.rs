@@ -61,13 +61,6 @@ pub async fn models(app: State<'_, App>) -> Result<Vec<Model>, Failed> {
     Ok(app.client.tool_models().await?)
 }
 
-/// What is left on the account, where OpenRouter says.
-#[tauri::command]
-pub async fn credit(app: State<'_, App>) -> Result<Option<f64>, Failed> {
-    let Some(key) = app.key() else { return Ok(None) };
-    Ok(app.client.credit_left(&key).await?)
-}
-
 /// One turn of the model. The reply is streamed to `progress` as it is
 /// written; the finished message, tool calls and all, is the return value.
 #[tauri::command]

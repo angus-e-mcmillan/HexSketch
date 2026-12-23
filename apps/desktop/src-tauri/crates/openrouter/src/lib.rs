@@ -140,26 +140,6 @@ impl Client {
         models::parse_listing(&body)
     }
 
-    /// What is left on the account, for the chat to show. `None` where
-    /// OpenRouter does not say (a key with no limit set).
-    pub async fn credit_left(&self, key: &str) -> Result<Option<f64>, Error> {
-        let r = self
-            .http
-            .get(format!("{}/auth/key", self.api))
-            .bearer_auth(key)
-            .send()
-            .await?;
-        if r.status().as_u16() == 401 {
-            return Err(Error::Unauthorized);
-        }
-        let body = r.text().await.unwrap_or_default();
-        let v: serde_json::Value = serde_json::from_str(&body).unwrap_or(serde_json::Value::Null);
-        let data = v.get("data").unwrap_or(&serde_json::Value::Null);
-        let limit = data.get("limit").and_then(|x| x.as_f64());
-        let used = data.get("usage").and_then(|x| x.as_f64()).unwrap_or(0.0);
-        Ok(limit.map(|l| l - used))
-    }
-
     /// One turn of the model: its reply, which may ask for tools.
     ///
     /// Streamed, so `on_event` sees the reply as it is written rather than all

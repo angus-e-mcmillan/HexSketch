@@ -25,8 +25,7 @@ fn what_is_saved_is_what_comes_back() {
     settings.window.width = 1000.0;
     settings.window.x = Some(40.0);
     settings.window.maximised = true;
-    settings.model = Some("anthropic/claude-sonnet-5-5".into());
-    settings.guide_seen = true;
+    settings.remember("/a/aspirin.cdxml");
     // The folder does not exist yet: saving makes it.
     file.save(&settings).expect("saves");
     assert_eq!(file.load().unwrap(), settings);

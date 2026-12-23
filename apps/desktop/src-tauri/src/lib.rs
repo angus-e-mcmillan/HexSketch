@@ -18,7 +18,7 @@ mod menu;
 mod signin;
 mod state;
 
-use hexsketch_store::{Recent, Settings, WindowState};
+use hexsketch_store::{Recent, WindowState};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Wry};
 
 use state::App;
@@ -54,24 +54,6 @@ fn update_menu(app: AppHandle, states: Vec<menu::State>) -> Result<(), String> {
         handle.state::<menu::LiveMenu<Wry>>().apply(&states);
     })
     .map_err(|e| e.to_string())
-}
-
-/// The settings as the window asks for them.
-#[tauri::command]
-fn settings_get(app: tauri::State<'_, App>) -> Settings {
-    app.settings()
-}
-
-/// Remember the model the chat is on, so it opens on the same one.
-#[tauri::command]
-fn remember_model(app: tauri::State<'_, App>, model: String) {
-    app.update(|s| s.model = Some(model));
-}
-
-/// Remember that the getting-started guide has been seen.
-#[tauri::command]
-fn remember_guide(app: tauri::State<'_, App>) {
-    app.update(|s| s.guide_seen = true);
 }
 
 /// Remember where the window is and how big, for next time.
@@ -140,9 +122,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             set_menu,
             update_menu,
-            settings_get,
-            remember_model,
-            remember_guide,
             remember_window,
             recent_files,
             files::open_dialog,
@@ -154,7 +133,6 @@ pub fn run() {
             chat::signed_in,
             chat::set_key,
             chat::models,
-            chat::credit,
             chat::complete,
             chat::stop,
             signin::sign_in,
