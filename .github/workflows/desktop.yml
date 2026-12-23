@@ -132,21 +132,34 @@ jobs:
           retention-days: 14
       # An application built for the wrong chip still builds, still packages
       # and still runs -- under Rosetta, slowly, on the Macs this is for. So
-      # the architecture is read back out of the binary that was just built,
-      # and the job fails unless it is arm64 and nothing else.
+      # the architecture is read back out of what was built, and the job fails
+      # unless it is arm64 and nothing else.
+      #
+      # It is the .dmg that is opened, not the .app beside it: the .dmg is
+      # what gets downloaded, and checking the .app leaves the step that wraps
+      # it into a .dmg unverified. So it is mounted, as it would be on the Mac
+      # it is for, and the binary is read out of the application inside.
       #
       # The binary is found rather than named: it is called after the crate
       # (hexsketch-desktop), not after the application (HexSketch.app), and
       # guessing the one from the other is how this went wrong before.
-      - name: Check the application is built for Apple silicon
+      - name: Check the installer is built for Apple silicon
         if: startsWith(matrix.os, 'macos')
         run: |
-          app=$(find apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos \
-            -maxdepth 1 -name '*.app' | head -1)
-          [ -n "$app" ] || { echo "::error::no .app was built"; exit 1; }
+          dmg=$(find apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/dmg \
+            -maxdepth 1 -name '*.dmg' | head -1)
+          [ -n "$dmg" ] || { echo "::error::no .dmg was built"; exit 1; }
+          echo "installer: $dmg"
+          mnt=$(mktemp -d)
+          trap 'hdiutil detach "$mnt" -quiet 2>/dev/null || true' EXIT
+          hdiutil attach "$dmg" -mountpoint "$mnt" -nobrowse -readonly
+          app=$(find "$mnt" -maxdepth 1 -name '*.app' | head -1)
+          [ -n "$app" ] || { echo "::error::no .app inside the installer"; exit 1; }
+          echo "inside it: $(basename "$app")"
           ls -l "$app/Contents/MacOS"
           for bin in "$app"/Contents/MacOS/*; do
             archs=$(lipo -archs "$bin")
             echo "$(basename "$bin"): $archs"
-            [ "$archs" = arm64 ] || { echo "::error::$(basename "$bin") is built for '$archs', not arm64"; exit 1; }
+            [ "$archs" = arm64 ] \
+              || { echo "::error::$(basename "$bin") in the installer is built for '$archs', not arm64"; exit 1; }
           done
