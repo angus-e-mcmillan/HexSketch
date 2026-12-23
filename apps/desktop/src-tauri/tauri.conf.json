@@ -1,0 +1,68 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HexSketch",
+  "version": "0.1.0",
+  "identifier": "com.hexsketch.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev:frontend",
+    "devUrl": "http://localhost:5175",
+    "beforeBuildCommand": "npm run build:frontend",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "title": "HexSketch",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 800,
+        "minHeight": 560,
+        "resizable": true,
+        "fullscreen": false,
+        "dragDropEnabled": true,
+        "titleBarStyle": "Visible"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self' blob:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["dmg", "app", "msi", "nsis", "deb", "appimage"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"],
+    "copyright": "Developed by Angus McMillan",
+    "category": "Education",
+    "shortDescription": "Draw chemical structures",
+    "longDescription": "HexSketch draws chemical structures: ChemDraw-style drawing and shortcuts, IUPAC names, formula and mass, and copy and paste with Word and PowerPoint. Structures stay on this computer.",
+    "fileAssociations": [
+      {
+        "ext": ["cdxml"],
+        "name": "ChemDraw XML",
+        "description": "ChemDraw XML drawing",
+        "role": "Editor"
+      },
+      {
+        "ext": ["mol"],
+        "name": "MDL Molfile",
+        "description": "MDL molfile structure",
+        "role": "Editor"
+      },
+      {
+        "ext": ["sdf"],
+        "name": "SDfile",
+        "description": "MDL structure-data file",
+        "role": "Editor"
+      }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "perMachine"
+      }
+    }
+  }
+}

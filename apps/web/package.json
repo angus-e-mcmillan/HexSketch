@@ -23,6 +23,8 @@
   "exports": {
     ".": "./src/app.ts",
     "./ai": "./src/ai.ts",
-    "./style.css": "./src/style.css"
+    "./style.css": "./src/style.css",
+    "./chat": "./src/chat.ts",
+    "./menus": "./src/menus.ts"
   }
 }

@@ -4,7 +4,30 @@ import { analyze, compare, convert, drawingSummary, link, name, validate } from 
 import { findStructure, needsAnotherTurn, pageTools, prepare, prepareSteps, safetyOf, textOf, HIGHLIGHTS, PAGE_INSTRUCTIONS, SHOWN_NEXT, type Show } from '../../../packages/hexsketch/src/toolkit.ts';
 import { createAiLayer, formatted, type AiLayer } from './ai.ts';
 import type { AppApi } from './app.ts';
-import * as openrouter from './openrouter.ts';
+import * as browser from './openrouter.ts';
+
+/**
+ * Where the chat gets its model from. The website talks to OpenRouter from the
+ * page itself; the desktop app hands the same calls to Rust, so the key never
+ * enters the webview and sign-in comes back to the machine rather than to a
+ * website. Everything else about the chat -- the tools, the instructions, the
+ * rounds, what is shown -- is the same either way.
+ */
+export interface ChatBackend extends Pick<typeof browser, 'apiKey' | 'setApiKey' | 'onKeyChange' | 'signIn' | 'toolModels' | 'suggested' | 'complete'> {
+  /** Whether a failure means the key itself is no longer good. */
+  readonly isSignedOut: (err: unknown) => boolean;
+  /** What to say when sign-in could not even be started. */
+  readonly signInProblem: string;
+  /** Where the key is kept, for the small print under the sign-in. */
+  readonly keyNote: string;
+}
+
+const inThePage: ChatBackend = {
+  ...browser,
+  isSignedOut: (err) => err instanceof browser.OpenRouterError && err.signOut,
+  signInProblem: 'Your browser blocked the sign-in window: allow pop-ups for hexsketch.com, or paste a key',
+  keyNote: 'Your messages and your drawing go from this browser to OpenRouter and the model you pick, not to HexSketch. The key stays in this browser.',
+};
 
 /**
  * Ask AI: a chat beside the editor on hexsketch.com. The model (any on
@@ -30,8 +53,8 @@ const DOING: Record<string, string> = {
 let chat: Chat | null = null;
 
 /** Open the chat, or close it if it is open. */
-export function toggleChat(ui: AppApi): void {
-  chat ??= new Chat(ui);
+export function toggleChat(ui: AppApi, backend: ChatBackend = inThePage): void {
+  chat ??= new Chat(ui, backend);
   chat.toggle();
 }
 
@@ -42,16 +65,18 @@ class Chat {
   private readonly sendButton: HTMLButtonElement;
   private readonly model: HTMLSelectElement;
   private readonly ai: AiLayer;
-  private messages: openrouter.Message[] = [{ role: 'system', content: PAGE_INSTRUCTIONS }];
+  private messages: browser.Message[] = [{ role: 'system', content: PAGE_INSTRUCTIONS }];
   /** The drawing as the model last saw it, so a message only carries it when it has changed. */
   private lastSeen: string | null = null;
   private busy: AbortController | null = null;
   /** Takes away the status line of the turn under way. */
   private stopStatus = () => {};
   private readonly ui: AppApi;
+  private readonly or: ChatBackend;
 
-  constructor(ui: AppApi) {
+  constructor(ui: AppApi, backend: ChatBackend) {
     this.ui = ui;
+    this.or = backend;
     this.ai = createAiLayer(ui);
     this.el.className = 'chat';
     this.el.setAttribute('aria-label', 'Ask AI');
@@ -63,7 +88,7 @@ class Chat {
         <p>The chat runs on <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a>: one account for Claude, GPT, Gemini and open models. You pay OpenRouter for what you use, usually a few cents a question.</p>
         <button type="button" class="primary signin-button">Sign in with OpenRouter</button>
         <details><summary>Or paste an OpenRouter API key</summary><form class="key"><input type="password" placeholder="sk-or-…" autocomplete="off" aria-label="OpenRouter API key"><button type="submit">Use key</button></form></details>
-        <p class="fineprint">Your messages and your drawing go from this browser to OpenRouter and the model you pick, not to HexSketch. The key stays in this browser.</p>
+        <p class="fineprint key-note"></p>
       </section>
       <ol class="messages" aria-live="polite"></ol>
       <form class="compose"><textarea rows="2" placeholder="Ask about your structure, or what to draw…" aria-label="Message"></textarea><button type="submit" class="primary">Send</button></form>
@@ -73,20 +98,21 @@ class Chat {
     this.input = this.el.querySelector('textarea')!;
     this.sendButton = this.el.querySelector('.compose button')!;
     this.model = this.el.querySelector('.model')!;
+    this.el.querySelector('.key-note')!.textContent = backend.keyNote;
 
     this.el.querySelector('.close')!.addEventListener('click', () => this.toggle(false));
     this.el.querySelector('.new')!.addEventListener('click', () => this.reset());
     this.el.querySelector('.signin-button')!.addEventListener('click', async () => {
-      if (!(await openrouter.signIn())) this.ui.flash('Your browser blocked the sign-in window: allow pop-ups for hexsketch.com, or paste a key');
+      if (!(await this.or.signIn())) this.ui.flash(this.or.signInProblem);
     });
     this.el.querySelector<HTMLFormElement>('.key')!.addEventListener('submit', (e) => {
       e.preventDefault();
       const field = this.el.querySelector<HTMLInputElement>('.key input')!;
-      openrouter.setApiKey(field.value);
+      this.or.setApiKey(field.value);
       field.value = '';
     });
-    this.el.querySelector('.signout')!.addEventListener('click', () => openrouter.setApiKey(null));
-    openrouter.onKeyChange(() => this.showSignedIn());
+    this.el.querySelector('.signout')!.addEventListener('click', () => this.or.setApiKey(null));
+    this.or.onKeyChange(() => this.showSignedIn());
     this.el.querySelector<HTMLFormElement>('.compose')!.addEventListener('submit', (e) => { e.preventDefault(); void this.send(); });
     this.input.addEventListener('keydown', (e) => {
       // Enter sends, Shift+Enter starts a new line; keys typed here are not the editor's shortcuts.
@@ -100,22 +126,22 @@ class Chat {
 
   toggle(open = !document.body.classList.contains('chat-open')): void {
     document.body.classList.toggle('chat-open', open);
-    if (open) (openrouter.apiKey() ? this.input : this.el.querySelector<HTMLElement>('.signin-button')!).focus();
+    if (open) (this.or.apiKey() ? this.input : this.el.querySelector<HTMLElement>('.signin-button')!).focus();
     this.ui.reveal();
   }
 
   private showSignedIn(): void {
-    const signedIn = !!openrouter.apiKey();
+    const signedIn = !!this.or.apiKey();
     this.el.classList.toggle('signed-in', signedIn);
     if (signedIn && document.body.classList.contains('chat-open')) this.input.focus();
   }
 
   private async loadModels(): Promise<void> {
-    let models: openrouter.Model[];
-    try { models = await openrouter.toolModels(); } catch (err) { this.say('error', (err as Error).message); return; }
-    const top = openrouter.suggested(models);
-    const option = (m: openrouter.Model) => Object.assign(document.createElement('option'), { value: m.id, textContent: m.free ? `${m.name} (free)` : m.name });
-    const group = (label: string, list: openrouter.Model[]) => {
+    let models: browser.Model[];
+    try { models = await this.or.toolModels(); } catch (err) { this.say('error', (err as Error).message); return; }
+    const top = this.or.suggested(models);
+    const option = (m: browser.Model) => Object.assign(document.createElement('option'), { value: m.id, textContent: m.free ? `${m.name} (free)` : m.name });
+    const group = (label: string, list: browser.Model[]) => {
       const g = Object.assign(document.createElement('optgroup'), { label });
       g.append(...list.map(option));
       return g;
@@ -164,7 +190,7 @@ class Chat {
     if (this.busy) { this.busy.abort(); return; }
     const text = this.input.value.trim();
     if (!text) return;
-    if (!openrouter.apiKey()) { this.showSignedIn(); return; }
+    if (!this.or.apiKey()) { this.showSignedIn(); return; }
     if (!this.model.value) { this.ui.flash('Pick a model first'); return; }
     this.input.value = '';
     this.say('user', text);
@@ -194,7 +220,7 @@ class Chat {
         tick();
         // The reply appears as the model writes it, then is set out properly (bold, lists, colours) when it ends.
         const view: { bubble?: HTMLLIElement } = {};
-        const reply = await openrouter.complete(this.model.value, this.messages, tools, {
+        const reply = await this.or.complete(this.model.value, this.messages, tools, {
           signal: this.busy.signal,
           onCost: (usd) => { cost += usd; },
           onText: (soFar) => {
@@ -236,7 +262,7 @@ class Chat {
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         this.say('error', (err as Error).message);
-        if (err instanceof openrouter.OpenRouterError && err.signOut) openrouter.setApiKey(null);
+        if (this.or.isSignedOut(err)) this.or.setApiKey(null);
       }
     } finally {
       this.stopStatus();

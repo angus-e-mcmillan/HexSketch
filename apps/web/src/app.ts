@@ -6,7 +6,7 @@ import { ICONS } from './icons.ts';
 import { createCaptionEditor } from './textedit.ts';
 import { arrowFlyout, HIGHLIGHT_COLORS, popover, RING_FILL_COLORS, shapeFlyout, swatchGrid, type FlyoutEntry } from './flyouts.ts';
 import { clipboardContent, copyStructure, smilesFromClipboard, structureFromClipboard, structureFromImages, structureImage, svgToPng, EXPORT_MAX_PIXELS } from './clipboard.ts';
-import { menuBar, openMenu, type MenuItem } from './menus.ts';
+import { menuBar, openMenu, type MenuBarMenu, type MenuItem } from './menus.ts';
 import { recallCopy, rememberCopy } from './recent.ts';
 import { documentSettingsDialog, drawRuler, loadPrefs, PT_PER, savePrefs } from './docsettings.ts';
 import { drawingSettingsDialog, loadStyleLibrary, saveStyleLibrary } from './drawsettings.ts';
@@ -39,6 +39,17 @@ export interface AppOptions {
   aboutLinks?: boolean;
   /** The page new drawings are laid out on, in place of the user's saved default (the in-chat editor's is two A4 pages wide). */
   page?: PageSettings;
+  /**
+   * A host that owns files, in place of the browser's download and file input:
+   * the desktop app, which saves and opens through the operating system's own
+   * dialogs. `save` is given the name HexSketch suggests, the kind of file and
+   * its bytes; `open` is asked to put a file to the editor through
+   * {@link AppApi.openFile}.
+   */
+  files?: {
+    save?: (name: string, kind: 'cdxml' | 'mol' | 'png' | 'svg' | 'pdf', blob: Blob) => void | Promise<void>;
+    open?: () => void | Promise<void>;
+  };
 }
 export interface AppApi {
   editor: Editor;
@@ -51,6 +62,19 @@ export interface AppApi {
   /** If any of the drawing is out of view, zoom out until it all shows and scroll it to the middle. */
   reveal: () => void;
   image: () => ReturnType<typeof structureImage>;
+  /**
+   * Open a file's contents, whatever HexSketch can read: CDXML, a molfile or
+   * an SD file's first record, or a PNG with a structure in it. For a host
+   * that finds files itself (the desktop app) and for files dropped on the
+   * window.
+   */
+  openFile: (name: string, data: ArrayBuffer) => Promise<void>;
+  /**
+   * The menu bar, as the app itself draws it: the same items, the same state,
+   * the same actions. The desktop app builds its native menus from this, so
+   * there is one set of menus and not two that drift apart.
+   */
+  menus: MenuBarMenu[];
 }
 
 /**
@@ -255,15 +279,18 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     { label: 'MOL Text', shortcut: '⌥⇧⌘O', run: () => copyAsText('mol') },
   ];
 
+  /** File > Open: the host's own dialog where it has one, else the browser's file input. */
+  const openPicker = () => (opts.files?.open ? opts.files.open() : $<HTMLInputElement>('fileInput').click());
+
   const viewToggles = (): MenuItem[] => [
     { label: 'Show Rulers', checked: prefs.rulers, run: () => { prefs = { ...prefs, rulers: !prefs.rulers }; savePrefs(prefs); render(); } },
     { label: 'Show Grid', checked: prefs.grid, run: () => { prefs = { ...prefs, grid: !prefs.grid }; savePrefs(prefs); render(); } },
   ];
 
-  menuBar($('menu'), [
+  const menus: MenuBarMenu[] = [
     { title: 'File', items: () => [
       { label: 'New', run: () => { editor.doc.page = newPage(); editor.doc.replace(new Molecule(), [], [], newDocStyle()); setZoom(zoom); } },
-      { label: 'Open…', shortcut: '⌘O', run: () => $<HTMLInputElement>('fileInput').click() },
+      { label: 'Open…', shortcut: '⌘O', run: openPicker },
       'sep',
       { label: 'Save as CDXML', shortcut: '⌘S', run: saveCdxml },
       { label: 'Save as MOL', run: () => download('structure.mol', writeMolfile(editor.doc.mol, editor.doc.style.bondLength, 'HexSketch structure'), 'chemical/x-mdl-molfile'), enabled: editor.doc.mol.atomCount > 0 },
@@ -323,7 +350,8 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       'sep',
       { label: 'Palette', submenu: paletteItems },
     ] },
-  ]);
+  ];
+  menuBar($('menu'), menus);
 
   function expandLabel() {
     if (!editor.expandLabels()) flash("Nothing to expand: select a peptide (H-Ala-Gly-OH), an oligonucleotide (5'-ACGT-3') or an abbreviated label (Ph, OMe, Boc…)");
@@ -532,36 +560,40 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     downloadBlob(name, new Blob([text], { type }));
   }
 
+  /** The kind of file, from its name, for a host that must offer it in a dialog. */
+  const kindOf = (name: string) => (/\.(cdxml|mol|png|svg|pdf)$/i.exec(name)?.[1]?.toLowerCase() ?? 'cdxml') as 'cdxml' | 'mol' | 'png' | 'svg' | 'pdf';
+
   function downloadBlob(name: string, blob: Blob) {
+    // The desktop app asks where to put it instead, and writes it itself.
+    if (opts.files?.save) { void opts.files.save(name, kindOf(name), blob); return; }
     const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement('a'), { href: url, download: name });
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  $<HTMLInputElement>('fileInput').addEventListener('change', async (e) => {
-    const file = (e.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-    if (/\.png$/i.test(file.name) || file.type === 'image/png') {
+  /**
+   * Put a file to the editor, however it was found: chosen in the browser,
+   * chosen in the desktop app's own dialog, or dropped on the window.
+   */
+  async function openFile(name: string, data: ArrayBuffer): Promise<void> {
+    if (/\.png$/i.test(name)) {
       // A PNG exported or copied from HexSketch carries its structure.
-      const text = payloadFromPng(new Uint8Array(await file.arrayBuffer()));
-      const p = text ? await decodePayload(text) : null;
+      const payload = payloadFromPng(new Uint8Array(data));
+      const p = payload ? await decodePayload(payload) : null;
       if (p) editor.doc.replace(p.mol, p.objects, p.groups, p.style);
-      else flash(`${file.name} has no HexSketch structure in it`);
-      (e.target as HTMLInputElement).value = '';
+      else flash(`${name} has no HexSketch structure in it`);
       return;
     }
-    const text = await file.text();
-    if (/\.(mol|sdf)$/i.test(file.name) || /V2000/.test(text.split('\n')[3] ?? '')) {
+    const text = new TextDecoder().decode(data);
+    if (/\.(mol|sdf)$/i.test(name) || /V2000/.test(text.split('\n')[3] ?? '')) {
       // First record of an SD file, or a molfile.
       try { editor.doc.replace(readMolfile(text.split('$$$$')[0]!, editor.doc.style.bondLength)); }
-      catch (err) { flash(`Could not open ${file.name}: ${(err as Error).message}`); }
-      (e.target as HTMLInputElement).value = '';
+      catch (err) { flash(`Could not open ${name}: ${(err as Error).message}`); }
       return;
     }
-    (e.target as HTMLInputElement).value = '';
     // A file that is not CDXML, or is damaged, says so and leaves the drawing as it was.
-    if (!/<(CDXML|page|fragment)\b/.test(text)) { flash(`Could not open ${file.name}: not a CDXML or MOL file`); return; }
+    if (!/<(CDXML|page|fragment)\b/.test(text)) { flash(`Could not open ${name}: not a CDXML or MOL file`); return; }
     try {
       const style = readCdxmlStyle(text, editor.doc.style);
       const opened = readCdxmlDocument(text);
@@ -569,8 +601,17 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       if ([...opened.mol.atoms()].every((a) => a.x === 0 && a.y === 0)) layout2D(opened.mol, style.bondLength);
       editor.doc.page = readCdxmlPage(text) ?? editor.doc.page;
       editor.doc.replace(opened.mol, opened.objects, opened.groups, style);
-      if (!opened.mol.atomCount && !opened.objects.length) flash(`${file.name} has nothing in it that HexSketch can show`);
-    } catch (err) { flash(`Could not open ${file.name}: ${(err as Error).message}`); }
+      if (!opened.mol.atomCount && !opened.objects.length) flash(`${name} has nothing in it that HexSketch can show`);
+    } catch (err) { flash(`Could not open ${name}: ${(err as Error).message}`); }
+  }
+
+  $<HTMLInputElement>('fileInput').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const data = await file.arrayBuffer();
+    input.value = '';
+    await openFile(file.name, data);
   });
 
   // ----------------------------------------------------------------- viewport
@@ -1087,7 +1128,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       return;
     }
     if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveCdxml(); return; }
-    if ((e.metaKey || e.ctrlKey) && e.key === 'o') { e.preventDefault(); $<HTMLInputElement>('fileInput').click(); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'o') { e.preventDefault(); void openPicker(); return; }
     if (editor.key(e.key, { meta: e.metaKey, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey })) e.preventDefault();
   });
 
@@ -1153,6 +1194,8 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     },
     reveal() { if (!drawingInView()) revealDrawing(); },
     image: () => structureImage(editor.doc.mol, editor.doc.style, editor.doc.objects),
+    openFile,
+    menus,
   };
 
   setZoom(zoom);

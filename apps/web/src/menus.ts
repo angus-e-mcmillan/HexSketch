@@ -142,7 +142,10 @@ export function openMenu(items: MenuItem[], at: { x: number; y: number } | HTMLE
  * marks and enabled states are current). Once one is open, moving to another
  * title opens that one, as on the Mac.
  */
-export function menuBar(host: HTMLElement, menus: { title: string; items: () => MenuItem[] }[]): void {
+/** One drop-down of the menu bar. Its items are asked for each time it opens, so check marks and greyed-out items are always current. */
+export interface MenuBarMenu { title: string; items: () => MenuItem[] }
+
+export function menuBar(host: HTMLElement, menus: MenuBarMenu[]): void {
   let active: HTMLButtonElement | null = null;
   const open = (b: HTMLButtonElement, items: () => MenuItem[]) => {
     active?.classList.remove('open');

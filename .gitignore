@@ -27,3 +27,7 @@ tools/llm-bench/questions/questions.html
 tools/llm-bench/chemdraw/wanted.*
 
 tools/llm-bench/answer-sheet*.cdxml
+
+# The desktop application: Rust build output and the files Tauri generates.
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/

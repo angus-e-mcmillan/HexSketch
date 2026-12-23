@@ -1,0 +1,26 @@
+[package]
+name = "hexsketch-openrouter"
+description = "OpenRouter client for HexSketch: sign-in, models, and streaming chat with tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "charset", "http2"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+base64 = "0.22"
+sha2 = "0.10"
+rand = "0.9"
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+
+[[test]]
+name = "client"
+path = "tests/client.rs"

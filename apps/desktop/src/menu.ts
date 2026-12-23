@@ -1,0 +1,226 @@
+/**
+ * The native menu bar, built from the editor's own menus.
+ *
+ * The editor already describes its menus as data -- the items, their
+ * shortcuts, which are ticked, which are greyed out -- and draws them itself
+ * in the window. On the desktop the operating system draws them instead, from
+ * exactly that description, so there is one set of menus and not two that
+ * drift apart. An item added to the editor appears in the native bar with no
+ * change here.
+ *
+ * Each item is named by where it sits ("File/New", "Object/Align/Left Edges").
+ * A click comes back with that name, and is run by finding the item again and
+ * calling it -- the same function the window's own menu would have called.
+ */
+import { invoke } from '@tauri-apps/api/core';
+import type { AppApi } from '@hexsketch/web';
+import type { MenuItem } from '@hexsketch/web/menus';
+
+interface Node {
+  id: string;
+  label: string;
+  separator?: boolean;
+  accelerator?: string;
+  /** Set only on an item that shows a check mark. */
+  checked?: boolean;
+  enabled: boolean;
+  children?: Node[];
+  /** One of the operating system's own items. */
+  predefined?: string;
+}
+
+interface State { id: string; enabled: boolean; checked: boolean }
+
+/**
+ * The editor writes shortcuts the way a Mac menu does ("⇧⌘K"); the operating
+ * system wants them written out. `CmdOrCtrl` is Command on macOS and Control
+ * everywhere else, which is what each platform's users expect.
+ */
+function accelerator(shortcut: string | undefined): string | undefined {
+  if (!shortcut) return undefined;
+  const parts: string[] = [];
+  let key = shortcut;
+  for (const [sign, name] of [['⇧', 'Shift'], ['⌥', 'Alt'], ['⌘', 'CmdOrCtrl'], ['⌃', 'Ctrl']] as const) {
+    if (key.includes(sign)) { parts.push(name); key = key.replaceAll(sign, ''); }
+  }
+  // The editor writes these as symbols; the operating system wants the key.
+  // Zooming in is Ctrl and the "=" key, which is where "+" is printed and what
+  // every browser and editor binds -- nobody reaches for the shift.
+  const named: Record<string, string> = { '+': 'Equal', '−': 'Minus', '⌫': 'Backspace' };
+  key = named[key] ?? key;
+  if (!key) return undefined;
+  // Modifiers come first, as the operating system wants them.
+  return [...parts, key.length === 1 ? key.toUpperCase() : key].join('+');
+}
+
+/** Walk the editor's menus, deepest first, and build the tree the Rust side takes. */
+function nodesOf(items: MenuItem[], path: string, depth = 0): Node[] {
+  const out: Node[] = [];
+  for (const [i, item] of items.entries()) {
+    if (item === 'sep') { out.push({ id: `${path}/sep${i}`, label: '', separator: true, enabled: true }); continue; }
+    if ('heading' in item) continue;
+    // A panel of colour swatches is not a list, so it cannot be a menu item.
+    // It stays on the right-click menu in the window, where it is on the website too.
+    if (item.panel) continue;
+    const id = `${path}/${item.label}`;
+    const node: Node = { id, label: item.label, enabled: item.enabled !== false };
+    const key = accelerator(item.shortcut);
+    if (key) node.accelerator = key;
+    if (item.checked !== undefined) node.checked = item.checked;
+    // Four deep is deeper than any menu here; the guard is against a submenu
+    // that somehow returns itself, which would otherwise never end.
+    if (item.submenu && depth < 4) {
+      const children = nodesOf(item.submenu(), id, depth + 1);
+      if (children.length) node.children = children;
+    }
+    out.push(node);
+  }
+  return out;
+}
+
+const sep = (id: string): Node => ({ id, label: '', separator: true, enabled: true });
+const os = (id: string, label: string, predefined: string, accelerator?: string): Node =>
+  ({ id, label, predefined, enabled: true, ...(accelerator ? { accelerator } : {}) });
+
+const isMac = navigator.userAgent.includes('Mac');
+
+/**
+ * The whole bar: the editor's menus, with the items only an application has.
+ *
+ * Save writes over the file being edited, which a website cannot do; cut, copy
+ * and paste are the operating system's, because the webview turns them into
+ * the events the editor already listens for, so a copy still carries the
+ * structure and not just its text.
+ */
+export function tree(api: AppApi, recent: { path: string; name: string }[]): Node[] {
+  const of = (title: string) => {
+    const menu = api.menus.find((m) => m.title === title);
+    return menu ? nodesOf(menu.items(), title) : [];
+  };
+  const file = of('File');
+  // Everything after Drawing Settings belongs in Help on a desktop, where help
+  // is its own menu rather than the foot of a long File menu.
+  const helpLabels = ['Getting Started Guide', 'Send Feedback…', 'Use with Claude…', 'Star on GitHub'];
+  const inFile = file.filter((n) => !helpLabels.includes(n.label));
+  const help = file.filter((n) => helpLabels.includes(n.label));
+
+  const fileItems: Node[] = [];
+  for (const node of inFile) {
+    // On the website every save is a download, so "Save as CDXML" is the whole
+    // story. Here Save writes over the file being edited and this one asks
+    // where to put it, which is what Save As means and what ⇧⌘S reaches.
+    if (node.label === 'Save as CDXML') {
+      fileItems.push({ ...node, label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S' });
+      continue;
+    }
+    fileItems.push(node);
+    if (node.label === 'Open…') {
+      if (recent.length) {
+        fileItems.push({
+          id: 'recent', label: 'Open Recent', enabled: true,
+          children: recent.map((r) => ({ id: `recent/${r.path}`, label: r.name, enabled: true })),
+        });
+      }
+      fileItems.push(sep('File/sep-save'), { id: 'save', label: 'Save', accelerator: 'CmdOrCtrl+S', enabled: true });
+    }
+  }
+  if (!isMac) fileItems.push(sep('File/sep-quit'), { id: 'quit', label: 'Exit', accelerator: 'CmdOrCtrl+Q', enabled: true });
+
+  const edit = of('Edit');
+  // Undo and Redo are the editor's own: it, and not the webview, knows what
+  // the last change to the drawing was.
+  const editItems: Node[] = [
+    ...edit.filter((n) => n.label === 'Undo' || n.label === 'Redo'),
+    sep('Edit/sep-clip'),
+    os('Edit/Cut', 'Cut', 'cut', 'CmdOrCtrl+X'),
+    os('Edit/Copy', 'Copy', 'copy', 'CmdOrCtrl+C'),
+    os('Edit/Paste', 'Paste', 'paste', 'CmdOrCtrl+V'),
+    ...edit.filter((n) => n.label !== 'Undo' && n.label !== 'Redo' && !n.separator),
+  ];
+
+  // Full screen is ours and not the system's: on Linux the system's own item
+  // is drawn but does nothing, and a dead menu item is worse than none.
+  const view = [...of('View'), sep('View/sep-full'),
+    { id: 'fullscreen', label: 'Full Screen', accelerator: isMac ? 'Ctrl+Cmd+F' : 'F11', enabled: true }];
+
+  const menus: Node[] = [];
+  if (isMac) {
+    menus.push({
+      id: 'app', label: 'HexSketch', enabled: true,
+      children: [
+        os('app/About', 'About HexSketch', 'about'),
+        sep('app/sep1'),
+        os('app/Hide', 'Hide HexSketch', 'hide'),
+        os('app/HideOthers', 'Hide Others', 'hideOthers'),
+        os('app/ShowAll', 'Show All', 'showAll'),
+        sep('app/sep2'),
+        os('app/Quit', 'Quit HexSketch', 'quit'),
+      ],
+    });
+  }
+  menus.push(
+    { id: 'File', label: 'File', enabled: true, children: fileItems },
+    { id: 'Edit', label: 'Edit', enabled: true, children: editItems },
+    { id: 'View', label: 'View', enabled: true, children: view },
+    { id: 'Object', label: 'Object', enabled: true, children: of('Object') },
+    { id: 'Structure', label: 'Structure', enabled: true, children: of('Structure') },
+    { id: 'Colors', label: 'Colors', enabled: true, children: of('Colors') },
+    { id: 'Chat', label: 'Chat', enabled: true, children: [{ id: 'chat', label: 'Ask AI', accelerator: 'CmdOrCtrl+Shift+A', enabled: true }] },
+  );
+  if (isMac) {
+    menus.push({
+      id: 'Window', label: 'Window', enabled: true,
+      children: [
+        os('Window/Minimize', 'Minimise', 'minimize', 'CmdOrCtrl+M'),
+        os('Window/Maximize', 'Zoom', 'maximize'),
+        sep('Window/sep'),
+        os('Window/Close', 'Close', 'closeWindow', 'CmdOrCtrl+W'),
+      ],
+    });
+  }
+  menus.push({ id: 'Help', label: 'Help', enabled: true, children: help });
+  return menus;
+}
+
+/** Hand the bar to the operating system. */
+export async function install(api: AppApi, recent: { path: string; name: string }[]): Promise<void> {
+  await invoke('set_menu', { tree: tree(api, recent) });
+}
+
+/** Which items are ticked and which are greyed out, as the drawing is now. */
+export function states(api: AppApi): State[] {
+  const out: State[] = [];
+  const walk = (nodes: Node[]) => {
+    for (const n of nodes) {
+      if (n.children) walk(n.children);
+      else if (!n.separator && !n.predefined) out.push({ id: n.id, enabled: n.enabled, checked: n.checked ?? false });
+    }
+  };
+  for (const menu of api.menus) walk(nodesOf(menu.items(), menu.title));
+  return out;
+}
+
+/** Bring the bar up to date with the drawing. */
+export async function refresh(api: AppApi): Promise<void> {
+  await invoke('update_menu', { states: states(api) });
+}
+
+/**
+ * Run the item a click named. Walking the menus again rather than keeping the
+ * functions means the item does whatever it would do now, with the drawing as
+ * it is now, which is what the editor's own menus do.
+ */
+export function run(api: AppApi, id: string): boolean {
+  const [title, ...rest] = id.split('/');
+  const menu = api.menus.find((m) => m.title === title);
+  if (!menu || !rest.length) return false;
+  let items = menu.items();
+  for (const [i, label] of rest.entries()) {
+    const found = items.find((it) => it !== 'sep' && 'label' in it && it.label === label);
+    if (!found || found === 'sep' || !('label' in found)) return false;
+    if (i === rest.length - 1) { found.run?.(); return !!found.run; }
+    if (!found.submenu) return false;
+    items = found.submenu();
+  }
+  return false;
+}

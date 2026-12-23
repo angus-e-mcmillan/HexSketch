@@ -1,0 +1,107 @@
+//! The commands the chat in the window calls.
+//!
+//! The model is reached from here, in Rust, rather than from the page: the key
+//! then never enters the webview, and the request carries no browser origin.
+//! The chemistry tools the model asks for are not run here -- they are the
+//! editor's, and they run where the drawing is -- so a turn goes: the page
+//! sends the conversation, Rust streams the reply back as it is written, the
+//! page runs any tool the model asked for and sends the conversation again.
+
+use hexsketch_openrouter::{Cancel, Message, Model, Tool};
+use serde::Serialize;
+use tauri::ipc::Channel;
+use tauri::State;
+
+use crate::state::App;
+
+/// A failure as the page sees it. `signs_out` means the key is the problem, so
+/// the chat shows the sign-in again; `cancelled` is the user pressing Stop,
+/// which is not shown at all.
+#[derive(Debug, Serialize)]
+pub struct Failed {
+    pub message: String,
+    pub signs_out: bool,
+    pub cancelled: bool,
+}
+
+impl From<hexsketch_openrouter::Error> for Failed {
+    fn from(e: hexsketch_openrouter::Error) -> Self {
+        Self { message: e.to_string(), signs_out: e.signs_out(), cancelled: e.is_cancelled() }
+    }
+}
+
+/// What the page is told while a turn runs.
+#[derive(Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Progress {
+    /// The reply so far, as the model writes it.
+    Text { text: String },
+    /// What the turn has cost on the user's account.
+    Cost { usd: f64 },
+}
+
+#[tauri::command]
+pub fn signed_in(app: State<'_, App>) -> bool {
+    app.key().is_some()
+}
+
+/// Keep a key the user pasted, or forget the one we have when signing out.
+#[tauri::command]
+pub fn set_key(app: State<'_, App>, key: Option<String>) -> Result<bool, String> {
+    app.keys.set(key.as_deref()).map_err(|e| e.to_string())?;
+    Ok(app.key().is_some())
+}
+
+#[tauri::command]
+pub async fn models(app: State<'_, App>) -> Result<Vec<Model>, Failed> {
+    Ok(app.client.tool_models().await?)
+}
+
+/// What is left on the account, where OpenRouter says.
+#[tauri::command]
+pub async fn credit(app: State<'_, App>) -> Result<Option<f64>, Failed> {
+    let Some(key) = app.key() else { return Ok(None) };
+    Ok(app.client.credit_left(&key).await?)
+}
+
+/// One turn of the model. The reply is streamed to `progress` as it is
+/// written; the finished message, tool calls and all, is the return value.
+#[tauri::command]
+pub async fn complete(
+    app: State<'_, App>,
+    model: String,
+    messages: Vec<Message>,
+    tools: Vec<Tool>,
+    progress: Channel<Progress>,
+) -> Result<Message, Failed> {
+    let Some(key) = app.key() else { return Err(hexsketch_openrouter::Error::NotSignedIn.into()) };
+    let cancel = Cancel::new();
+    *app.turn.lock().expect("the turn") = Some(cancel.clone());
+    let reply = app
+        .client
+        .complete(&key, &model, &messages, &tools, &cancel, |event| {
+            // A send that fails means the window has gone; the turn ends with it.
+            let _ = progress.send(match event {
+                hexsketch_openrouter::Event::Text(text) => Progress::Text { text },
+                hexsketch_openrouter::Event::Cost(usd) => Progress::Cost { usd },
+            });
+        })
+        .await;
+    *app.turn.lock().expect("the turn") = None;
+    if let Err(err) = &reply {
+        if err.signs_out() {
+            // The key will not work again: forget it rather than leave the user
+            // pressing Send against it.
+            let _ = app.keys.set(None);
+        }
+    }
+    Ok(reply?)
+}
+
+/// Stop the turn under way, wherever it has got to.
+#[tauri::command]
+pub fn stop(app: State<'_, App>) {
+    if let Some(cancel) = app.turn.lock().expect("the turn").as_ref() {
+        cancel.stop();
+    }
+}

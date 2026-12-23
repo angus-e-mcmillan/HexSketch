@@ -1,0 +1,89 @@
+/**
+ * The chat's backend in the desktop app: the same calls the website makes in
+ * the page, made instead by the Rust side.
+ *
+ * Three things are better here than they can be on a website. The key is in
+ * the operating system's password store rather than a browser's local storage.
+ * Signing in comes back to a port on this machine rather than through a
+ * website, so the code OpenRouter hands out reaches nobody else. And the
+ * requests carry no browser origin, so nothing in the window can read the key
+ * even if a structure were ever to smuggle a script in.
+ */
+import type { ChatBackend } from '@hexsketch/web/chat';
+import * as native from './native.ts';
+
+/**
+ * Whether the user is signed in, as the chat asks it: synchronously, many
+ * times, to decide what to show. The key itself is never brought over, so this
+ * stands in for it -- the chat only ever asks whether there is one.
+ */
+let present = false;
+const watchers = new Set<() => void>();
+const tell = () => { for (const fn of watchers) fn(); };
+
+/** Read the state the window starts in, before the chat is first opened. */
+export async function load(): Promise<void> {
+  present = await native.signedIn();
+  tell();
+}
+
+async function set(key: string | null): Promise<void> {
+  try {
+    present = await native.setKey(key);
+  } catch {
+    present = false;
+  }
+  tell();
+}
+
+export const desktopBackend: ChatBackend = {
+  // A word, not the key: enough for the chat to know it may send, and nothing
+  // worth stealing if a page in this window ever read it.
+  apiKey: () => (present ? 'in the keychain' : null),
+  setApiKey: (key) => { void set(key?.trim() || null); },
+  onKeyChange: (fn) => { watchers.add(fn); },
+
+  async signIn() {
+    const done = await native.signIn();
+    if (done) await load();
+    return done;
+  },
+
+  toolModels: () => native.toolModels(),
+
+  /** A few to start from, chosen by the same rules as on the website. */
+  suggested: (models) => {
+    const families = [/^anthropic\/claude-sonnet/, /^anthropic\/claude-opus/, /^openai\/gpt-(?!.*(mini|nano|oss))/, /^google\/gemini-.*pro/, /^qwen\/qwen/, /^deepseek\//, /^openai\/gpt-oss/];
+    const out: typeof models = [];
+    for (const f of families) {
+      const newest = models.filter((m) => f.test(m.id) && !m.free).sort((a, b) => b.created - a.created)[0];
+      if (newest && !out.includes(newest)) out.push(newest);
+    }
+    return out;
+  },
+
+  async complete(model, messages, tools, opts = {}) {
+    // Stop is the window's to press and Rust's to act on: the turn ends where
+    // it has got to, mid-reply if need be.
+    const stop = () => { void native.stopTurn(); };
+    opts.signal?.addEventListener('abort', stop, { once: true });
+    try {
+      const reply = await native.complete(model, messages as native.Message[], tools, (p) => {
+        if (p.kind === 'text') opts.onText?.(p.text);
+        else opts.onCost?.(p.usd);
+      });
+      return reply as Extract<typeof messages[number], { role: 'assistant' }>;
+    } catch (err) {
+      if (native.isFailed(err) && err.signsOut) present = false;
+      // The user pressing Stop is not a fault: thrown as the chat already knows it.
+      if (native.isFailed(err) && err.cancelled) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+      throw new Error(native.reason(err));
+    } finally {
+      opts.signal?.removeEventListener('abort', stop);
+    }
+  },
+
+  isSignedOut: (err) => native.isFailed(err) && err.signsOut,
+  signInProblem: 'HexSketch could not open your browser to sign in: open openrouter.ai yourself and paste a key instead',
+  keyNote: 'Your messages and your drawing go from this computer to OpenRouter and the model you pick, not to HexSketch. The key is kept in your Keychain (macOS) or Credential Manager (Windows), not in a file.',
+};

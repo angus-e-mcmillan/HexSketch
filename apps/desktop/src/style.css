@@ -1,0 +1,19 @@
+/*
+ * The window uses the website's stylesheet unchanged, so the editor looks and
+ * behaves the same; only what belongs to a window and not a page is added here.
+ */
+@import '@hexsketch/web/style.css';
+
+/* A desktop window is never scrolled as a page: the sheet scrolls inside it. */
+html, body.desktop { height: 100%; overflow: hidden; }
+
+/*
+ * Text in the chrome is not content: selecting the menu titles or the status
+ * line by dragging is never wanted and gets in the way of dragging the window.
+ */
+body.desktop .topbar,
+body.desktop .palette,
+body.desktop .status { user-select: none; -webkit-user-select: none; }
+
+/* Nothing in the window is a web page, so there is no page to drag a link to. */
+body.desktop a { -webkit-user-drag: none; }
