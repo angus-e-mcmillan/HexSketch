@@ -71,14 +71,23 @@ jobs:
         include:
           # One build for both kinds of Mac: Apple silicon and Intel in one
           # application, so there is a single download and it is the right one.
-          # An Intel runner, because Apple silicon runners are not available
-          # to this account ("the configuration 'macos-14-arm64-us-default' is
-          # not supported"). It still builds for both: the Apple silicon half
-          # is cross-compiled, which Rust does from either kind of Mac.
-          - os: macos-13
-            name: macOS (Apple silicon and Intel)
+          # Two Mac runners, until it is known which this account can use.
+          # macos-14 was refused outright ("the configuration
+          # 'macos-14-arm64-us-default' is not supported") and macos-13, the
+          # last Intel image, is being retired and queues for a long time.
+          # Both build the same universal application, so whichever gets a
+          # machine first gives a .dmg that is right on any Mac; drop the
+          # other once it is clear which works.
+          - os: macos-latest
+            name: macOS (on Apple silicon)
             target: universal-apple-darwin
             artifact: hexsketch-macos
+            files: |
+              apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          - os: macos-13
+            name: macOS (on Intel)
+            target: universal-apple-darwin
+            artifact: hexsketch-macos-from-intel
             files: |
               apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           - os: windows-latest
@@ -111,6 +120,19 @@ jobs:
       # repository: see apps/desktop/README.md.
       - name: Build the application
         run: npm run build --workspace @hexsketch/desktop -- --target ${{ matrix.target }}
+      # A universal application that quietly lost its Apple silicon half would
+      # still build, still package and still run -- under Rosetta, slowly, on
+      # the Macs that matter most. So it is read back and the build fails if
+      # arm64 is not there.
+      - name: Check the application is built for Apple silicon
+        if: startsWith(matrix.os, 'macos')
+        run: |
+          app=$(find apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos \
+            -name '*.app' -maxdepth 1 | head -1)
+          bin="$app/Contents/MacOS/$(basename "$app" .app)"
+          echo "$bin"
+          lipo -archs "$bin"
+          lipo -archs "$bin" | grep -q arm64 || { echo "::error::no arm64 slice"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
