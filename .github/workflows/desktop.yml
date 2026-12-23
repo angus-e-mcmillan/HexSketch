@@ -119,23 +119,34 @@ jobs:
       # repository: see apps/desktop/README.md.
       - name: Build the application
         run: npm run build --workspace @hexsketch/desktop -- --target ${{ matrix.target }}
-      # An application built for the wrong chip still builds, still packages
-      # and still runs -- under Rosetta, slowly, on the Macs this is for. So
-      # the architecture is read back out of the binary that was just built,
-      # and the build fails unless it is arm64 and nothing else.
-      - name: Check the application is built for Apple silicon
-        if: startsWith(matrix.os, 'macos')
-        run: |
-          app=$(find apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos \
-            -name '*.app' -maxdepth 1 | head -1)
-          bin="$app/Contents/MacOS/$(basename "$app" .app)"
-          echo "$bin"
-          archs=$(lipo -archs "$bin")
-          echo "built for: $archs"
-          [ "$archs" = arm64 ] || { echo "::error::built for '$archs', not arm64"; exit 1; }
+      # Uploaded before it is checked, on purpose: the check below is the gate
+      # on whether the build is good, and a red job says so plainly, but a
+      # mistake in the check itself should not throw away a build that took
+      # the better part of ten minutes. The installer is wanted either way --
+      # to look at, if nothing else.
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.files }}
           if-no-files-found: error
           retention-days: 14
+      # An application built for the wrong chip still builds, still packages
+      # and still runs -- under Rosetta, slowly, on the Macs this is for. So
+      # the architecture is read back out of the binary that was just built,
+      # and the job fails unless it is arm64 and nothing else.
+      #
+      # The binary is found rather than named: it is called after the crate
+      # (hexsketch-desktop), not after the application (HexSketch.app), and
+      # guessing the one from the other is how this went wrong before.
+      - name: Check the application is built for Apple silicon
+        if: startsWith(matrix.os, 'macos')
+        run: |
+          app=$(find apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos \
+            -maxdepth 1 -name '*.app' | head -1)
+          [ -n "$app" ] || { echo "::error::no .app was built"; exit 1; }
+          ls -l "$app/Contents/MacOS"
+          for bin in "$app"/Contents/MacOS/*; do
+            archs=$(lipo -archs "$bin")
+            echo "$(basename "$bin"): $archs"
+            [ "$archs" = arm64 ] || { echo "::error::$(basename "$bin") is built for '$archs', not arm64"; exit 1; }
+          done
