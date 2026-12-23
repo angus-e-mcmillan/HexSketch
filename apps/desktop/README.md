@@ -66,10 +66,17 @@ The result is under `src-tauri/target/release/bundle`: a `.dmg` on macOS, a
 ### macOS and Windows installers
 
 An installer can only be built on the kind of machine it is for, so
-`.github/workflows/desktop.yml` builds both: a universal `.dmg` for Apple
-silicon and Intel on a macOS runner, and an `.msi` and `.exe` on a Windows
-runner. Run it from the Actions tab and the installers are attached to the
-run.
+`.github/workflows/desktop.yml` builds both: a `.dmg` for Apple silicon on a
+macOS runner, and an `.msi` and `.exe` on a Windows runner. Run it from the
+Actions tab and the installers are attached to the run.
+
+The Mac build is **Apple silicon only** — it will not run on a Mac with an
+Intel chip. The workflow reads the architecture back out of the binary it
+just built and fails if it is anything but `arm64`, so a build for the wrong
+chip cannot be published by mistake. Because free arm64 Mac runners are
+often all busy, the same application is built on two kinds of runner at
+once, one of them Intel cross-compiling for Apple silicon; whichever gets a
+machine first is the download, and the other failing to get one is harmless.
 
 They are **not signed**. macOS will say the application is from an
 unidentified developer and Windows SmartScreen will warn before it runs;
