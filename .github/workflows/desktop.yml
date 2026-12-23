@@ -11,9 +11,13 @@ on:
   pull_request:
     paths: ['apps/desktop/**', 'apps/web/**', 'packages/**', '.github/workflows/desktop.yml']
   push:
-    branches: [main]
+    # The development branch is here so the installers can be built before this
+    # reaches main: a workflow can only be started by hand once it is on the
+    # default branch, and until then a push is the only way to run it.
+    branches: [main, claude/gifted-fermat-7dqflb]
     paths: ['apps/desktop/**', 'apps/web/**', 'packages/**', '.github/workflows/desktop.yml']
-  # Run by hand from the Actions tab to get installers to try out.
+  # Run by hand from the Actions tab to get installers to try out. Works once
+  # this file is on main.
   workflow_dispatch:
 
 permissions:
