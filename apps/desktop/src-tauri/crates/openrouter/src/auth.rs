@@ -101,18 +101,32 @@ impl Loopback {
     /// Anything may knock on a listening port, so requests that carry no code
     /// are answered and ignored rather than ending the wait.
     pub fn wait_for_code(&self, timeout: Duration) -> Result<String, Error> {
+        // Asked for connections rather than waiting for one, because waiting
+        // for one never ends: someone who closes the sign-in window without
+        // finishing it never connects at all, and a blocking accept would sit
+        // there for as long as the application ran, holding the port and a
+        // thread. The deadline has to be looked at while nothing is arriving,
+        // which means asking every so often and giving up when the time is up.
         self.listener
-            .set_nonblocking(false)
+            .set_nonblocking(true)
             .map_err(|e| Error::SignIn(format!("Could not wait for the sign-in: {e}")))?;
         let deadline = std::time::Instant::now() + timeout;
-        for stream in self.listener.incoming() {
-            if std::time::Instant::now() >= deadline {
-                break;
-            }
-            let Ok(stream) = stream else { continue };
-            match read_code(stream) {
-                Some(code) => return Ok(code),
-                None => continue,
+        while std::time::Instant::now() < deadline {
+            match self.listener.accept() {
+                Ok((stream, _)) => {
+                    // This one conversation is read the ordinary way; only the
+                    // waiting had to be interruptible.
+                    let _ = stream.set_nonblocking(false);
+                    if let Some(code) = read_code(stream) {
+                        return Ok(code);
+                    }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    // Nothing yet. Long enough not to spin, short enough that
+                    // the browser coming back feels immediate.
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                Err(_) => continue,
             }
         }
         Err(Error::SignIn("The sign-in was not finished".into()))

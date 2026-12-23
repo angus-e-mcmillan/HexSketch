@@ -114,18 +114,15 @@ fn a_code_with_escaped_characters_comes_back_as_it_was_sent() {
 
 #[test]
 fn giving_up_is_not_an_endless_wait() {
+    // Nobody knocks on the port at all: this is the user who closes the
+    // sign-in window and never comes back. The wait has to end on its own,
+    // and an earlier version of this test knocked once to wake it, which hid
+    // the fact that without the knock it would have waited for ever.
     let back = Loopback::bind().expect("a port");
-    let port = back.port();
     let started = std::time::Instant::now();
     let waiting = std::thread::spawn(move || back.wait_for_code(Duration::from_millis(150)));
-    // One knock with no code, so the loop wakes, sees the deadline and stops;
-    // a user who closes the browser window is not left waiting for ever.
-    std::thread::sleep(Duration::from_millis(250));
-    let _ = visit(port, "/");
     assert!(waiting.join().unwrap().is_err());
-    assert!(
-        started.elapsed() < Duration::from_secs(5),
-        "took {:?}",
-        started.elapsed()
-    );
+    let took = started.elapsed();
+    assert!(took >= Duration::from_millis(150), "gave up early: {took:?}");
+    assert!(took < Duration::from_secs(5), "took {took:?}");
 }
