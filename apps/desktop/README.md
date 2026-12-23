@@ -73,10 +73,14 @@ Actions tab and the installers are attached to the run.
 The Mac build is **Apple silicon only** — it will not run on a Mac with an
 Intel chip. The workflow mounts the `.dmg` it just built, reads the
 architecture out of the binary inside it, and fails if that is anything but
-`arm64`, so a build for the wrong chip cannot reach anyone by mistake. Because free arm64 Mac runners are
-often all busy, the same application is built on two kinds of runner at
-once, one of them Intel cross-compiling for Apple silicon; whichever gets a
-machine first is the download, and the other failing to get one is harmless.
+`arm64`, so a build for the wrong chip cannot reach anyone by mistake.
+
+It is built on an Intel runner, which is less odd than it sounds: a Mac with
+an Intel chip builds for Apple silicon perfectly well, being the same
+toolchain and the same SDK with only the chip underneath different. An arm64
+runner would be the obvious choice, but free ones are heavily oversubscribed
+and never got a machine in three attempts, so the build is not left waiting
+on one.
 
 They are **not signed**. macOS will say the application is from an
 unidentified developer and Windows SmartScreen will warn before it runs;

@@ -73,24 +73,24 @@ jobs:
           # and an arm64-only build is half the size and half the build of a
           # universal one. A Mac with an Intel chip cannot run this.
           #
-          # The same application is built twice, on two kinds of runner, and
-          # whichever gets a machine first is the download. Free arm64 Mac
-          # runners are often all busy -- a job waiting for one is cancelled
-          # with "not acquired by Runner of type hosted" -- while the Intel
-          # ones are usually free, and a Mac with an Intel chip builds for
-          # Apple silicon perfectly well: same toolchain, same SDK, only the
-          # chip it runs on differs. Neither job stops the other, so one
-          # waiting for a machine does not take the other down with it.
-          - os: macos-15
-            name: macOS (Apple silicon runner)
+          # Built on an Intel runner, which is not as odd as it looks: a Mac
+          # with an Intel chip builds for Apple silicon perfectly well, being
+          # the same toolchain and the same SDK with only the chip underneath
+          # different. The step at the end of this job proves it, by mounting
+          # the installer and reading the architecture back out.
+          #
+          # An arm64 runner would be the obvious choice and was tried three
+          # times -- macos-latest and macos-15 -- and never once got a
+          # machine: free arm64 Mac runners are heavily oversubscribed, and a
+          # job waiting for one is eventually cancelled outright with "not
+          # acquired by Runner of type hosted". It is not kept as a second
+          # chance here because a job that always fails makes every run red
+          # and teaches people to ignore the colour. If that capacity ever
+          # frees up, this is one label.
+          - os: macos-26-intel
+            name: macOS (Apple silicon)
             target: aarch64-apple-darwin
             artifact: hexsketch-macos
-            files: |
-              apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
-          - os: macos-26-intel
-            name: macOS (Intel runner, Apple silicon build)
-            target: aarch64-apple-darwin
-            artifact: hexsketch-macos-built-on-intel
             files: |
               apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
           - os: windows-latest
