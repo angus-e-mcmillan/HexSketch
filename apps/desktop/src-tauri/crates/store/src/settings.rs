@@ -25,7 +25,13 @@ pub struct WindowState {
 impl Default for WindowState {
     fn default() -> Self {
         // Wide enough for the palette, an A4 sheet and the chat beside it.
-        Self { width: 1280.0, height: 860.0, x: None, y: None, maximised: false }
+        Self {
+            width: 1280.0,
+            height: 860.0,
+            x: None,
+            y: None,
+            maximised: false,
+        }
     }
 }
 
@@ -93,10 +99,17 @@ impl SettingsFile {
         let text = match std::fs::read_to_string(&self.path) {
             Ok(t) => t,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Settings::default()),
-            Err(e) => return Err(Error::Read { path: self.path.display().to_string(), why: e.to_string() }),
+            Err(e) => {
+                return Err(Error::Read {
+                    path: self.path.display().to_string(),
+                    why: e.to_string(),
+                })
+            }
         };
-        serde_json::from_str(&text)
-            .map_err(|e| Error::Read { path: self.path.display().to_string(), why: e.to_string() })
+        serde_json::from_str(&text).map_err(|e| Error::Read {
+            path: self.path.display().to_string(),
+            why: e.to_string(),
+        })
     }
 
     /// The settings, falling back to the defaults rather than failing.
@@ -106,12 +119,17 @@ impl SettingsFile {
 
     /// Write, then rename over the old file, so it is replaced in one step.
     pub fn save(&self, settings: &Settings) -> Result<(), Error> {
-        let write = |path: &Path, why: std::io::Error| Error::Write { path: path.display().to_string(), why: why.to_string() };
+        let write = |path: &Path, why: std::io::Error| Error::Write {
+            path: path.display().to_string(),
+            why: why.to_string(),
+        };
         if let Some(dir) = self.path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| write(dir, e))?;
         }
-        let text = serde_json::to_string_pretty(settings)
-            .map_err(|e| Error::Write { path: self.path.display().to_string(), why: e.to_string() })?;
+        let text = serde_json::to_string_pretty(settings).map_err(|e| Error::Write {
+            path: self.path.display().to_string(),
+            why: e.to_string(),
+        })?;
         let temp = self.path.with_extension("json.new");
         std::fs::write(&temp, text).map_err(|e| write(&temp, e))?;
         std::fs::rename(&temp, &self.path).map_err(|e| write(&self.path, e))

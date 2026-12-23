@@ -18,13 +18,25 @@ pub struct Reply {
 
 impl Reply {
     pub fn json(body: &str) -> Self {
-        Self { status: 200, body: body.into(), stream: false }
+        Self {
+            status: 200,
+            body: body.into(),
+            stream: false,
+        }
     }
     pub fn status(status: u16, body: &str) -> Self {
-        Self { status, body: body.into(), stream: false }
+        Self {
+            status,
+            body: body.into(),
+            stream: false,
+        }
     }
     pub fn sse(body: &str) -> Self {
-        Self { status: 200, body: body.into(), stream: true }
+        Self {
+            status: 200,
+            body: body.into(),
+            stream: true,
+        }
     }
 }
 
@@ -85,9 +97,18 @@ impl Server {
                 if length > 0 {
                     reader.read_exact(&mut body).ok();
                 }
-                tx.send(Seen { target, headers, body: String::from_utf8_lossy(&body).into_owned() }).ok();
+                tx.send(Seen {
+                    target,
+                    headers,
+                    body: String::from_utf8_lossy(&body).into_owned(),
+                })
+                .ok();
 
-                let kind = if reply.stream { "text/event-stream" } else { "application/json" };
+                let kind = if reply.stream {
+                    "text/event-stream"
+                } else {
+                    "application/json"
+                };
                 let head = format!(
                     "HTTP/1.1 {} OK\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                     reply.status,
@@ -109,11 +130,16 @@ impl Server {
                 stream.flush().ok();
             }
         });
-        Self { base: format!("http://127.0.0.1:{port}"), seen }
+        Self {
+            base: format!("http://127.0.0.1:{port}"),
+            seen,
+        }
     }
 
     /// The next request the client made.
     pub fn took(&self) -> Seen {
-        self.seen.recv_timeout(std::time::Duration::from_secs(10)).expect("a request")
+        self.seen
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .expect("a request")
     }
 }

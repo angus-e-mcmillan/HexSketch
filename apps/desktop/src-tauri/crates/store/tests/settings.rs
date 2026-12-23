@@ -64,7 +64,11 @@ fn the_recent_list_puts_the_latest_first_and_does_not_repeat_itself() {
     settings.remember("/a/first.mol");
     settings.remember("/a/second.cdxml");
     settings.remember("/a/first.mol");
-    assert_eq!(settings.recent.len(), 2, "opening a file again moves it, it does not add it twice");
+    assert_eq!(
+        settings.recent.len(),
+        2,
+        "opening a file again moves it, it does not add it twice"
+    );
     assert_eq!(settings.recent[0].name, "first.mol");
     assert_eq!(settings.recent[1].name, "second.cdxml");
 }

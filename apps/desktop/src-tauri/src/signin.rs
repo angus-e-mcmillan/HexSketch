@@ -27,19 +27,26 @@ pub async fn sign_in(window: tauri::Window, app: State<'_, App>) -> Result<bool,
     let back = Loopback::bind().map_err(Failed::from)?;
     let url = back.sign_in_url();
     let verifier = back.pkce.verifier.clone();
-    window
-        .opener()
-        .open_url(&url, None::<&str>)
-        .map_err(|e| Failed { message: format!("Could not open your browser: {e}"), signs_out: false, cancelled: false })?;
+    window.opener().open_url(&url, None::<&str>).map_err(|e| Failed {
+        message: format!("Could not open your browser: {e}"),
+        signs_out: false,
+        cancelled: false,
+    })?;
     // Listening blocks, so it waits on a thread of its own rather than holding
     // up the window: the user can go on drawing while they sign in.
     let caught = tokio::task::spawn_blocking(move || back.wait_for_code(WAIT))
         .await
-        .map_err(|e| Failed { message: format!("The sign-in could not be waited for: {e}"), signs_out: false, cancelled: false })?;
+        .map_err(|e| Failed {
+            message: format!("The sign-in could not be waited for: {e}"),
+            signs_out: false,
+            cancelled: false,
+        })?;
     let Ok(code) = caught else { return Ok(false) };
     let key = app.client.exchange_code(&code, &Pkce::from_verifier(verifier)).await?;
-    app.keys
-        .set(Some(&key))
-        .map_err(|e| Failed { message: e.to_string(), signs_out: false, cancelled: false })?;
+    app.keys.set(Some(&key)).map_err(|e| Failed {
+        message: e.to_string(),
+        signs_out: false,
+        cancelled: false,
+    })?;
     Ok(true)
 }

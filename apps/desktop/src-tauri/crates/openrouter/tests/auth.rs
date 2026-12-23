@@ -21,8 +21,20 @@ fn a_fresh_verifier_is_long_random_and_url_safe() {
     assert_ne!(a.verifier, b.verifier, "each sign-in gets its own secret");
     // RFC 7636 wants 43 to 128 characters from the unreserved set.
     assert!((43..=128).contains(&a.verifier.len()), "{}", a.verifier.len());
-    assert!(a.verifier.chars().all(|c| c.is_ascii_alphanumeric() || "-._~".contains(c)), "{}", a.verifier);
-    assert!(a.challenge.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c)), "{}", a.challenge);
+    assert!(
+        a.verifier
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-._~".contains(c)),
+        "{}",
+        a.verifier
+    );
+    assert!(
+        a.challenge
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c)),
+        "{}",
+        a.challenge
+    );
 }
 
 #[test]
@@ -32,11 +44,23 @@ fn the_sign_in_address_sends_the_user_back_to_this_machine_only() {
     assert!(url.starts_with("https://openrouter.ai/auth?"), "{url}");
     // The loopback address, url-encoded, and never a public one: the code is a
     // secret, and the whole point is that it reaches no other machine.
-    assert!(url.contains(&format!("callback_url=http%3A%2F%2F127.0.0.1%3A{}%2Fcallback", back.port())), "{url}");
+    assert!(
+        url.contains(&format!(
+            "callback_url=http%3A%2F%2F127.0.0.1%3A{}%2Fcallback",
+            back.port()
+        )),
+        "{url}"
+    );
     assert!(url.contains("code_challenge_method=S256"), "{url}");
-    assert!(url.contains(&format!("code_challenge={}", back.pkce.challenge)), "{url}");
+    assert!(
+        url.contains(&format!("code_challenge={}", back.pkce.challenge)),
+        "{url}"
+    );
     // The secret itself is never in the address.
-    assert!(!url.contains(&back.pkce.verifier), "the verifier must not leave this machine");
+    assert!(
+        !url.contains(&back.pkce.verifier),
+        "the verifier must not leave this machine"
+    );
 }
 
 /// Knock on the port the way a browser would, and read the reply.
@@ -99,5 +123,9 @@ fn giving_up_is_not_an_endless_wait() {
     std::thread::sleep(Duration::from_millis(250));
     let _ = visit(port, "/");
     assert!(waiting.join().unwrap().is_err());
-    assert!(started.elapsed() < Duration::from_secs(5), "took {:?}", started.elapsed());
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "took {:?}",
+        started.elapsed()
+    );
 }

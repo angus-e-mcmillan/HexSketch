@@ -72,7 +72,10 @@ impl Loopback {
     pub fn bind() -> Result<Self, Error> {
         let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0)))
             .map_err(|e| Error::SignIn(format!("Could not listen for the sign-in to come back: {e}")))?;
-        Ok(Self { listener, pkce: Pkce::new() })
+        Ok(Self {
+            listener,
+            pkce: Pkce::new(),
+        })
     }
 
     pub fn port(&self) -> u16 {
@@ -162,14 +165,24 @@ fn urldecode(s: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         match bytes[i] {
-            b'%' if i + 2 < bytes.len() => {
-                match u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                    Ok(b) => { out.push(b); i += 3; }
-                    Err(_) => { out.push(b'%'); i += 1; }
+            b'%' if i + 2 < bytes.len() => match u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                Ok(b) => {
+                    out.push(b);
+                    i += 3;
                 }
+                Err(_) => {
+                    out.push(b'%');
+                    i += 1;
+                }
+            },
+            b'+' => {
+                out.push(b' ');
+                i += 1;
             }
-            b'+' => { out.push(b' '); i += 1; }
-            b => { out.push(b); i += 1; }
+            b => {
+                out.push(b);
+                i += 1;
+            }
         }
     }
     String::from_utf8_lossy(&out).into_owned()

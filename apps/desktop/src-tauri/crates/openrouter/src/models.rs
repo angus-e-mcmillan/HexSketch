@@ -76,6 +76,18 @@ pub(crate) fn tool_models(listing: Listing) -> Vec<Model> {
     out
 }
 
+/// Whether a model is one to put in front of somebody drawing a structure.
+///
+/// OpenRouter lists variants after a colon: `:batch` is answered when the
+/// provider gets round to it, which can be hours, and `:free` and the rest are
+/// the same model under other terms. The plain id is always listed too, so
+/// skipping every variant loses nothing. Image models take tools and are
+/// listed with the rest, and are not what a chemist wants to ask about a
+/// mechanism.
+fn usable(id: &str) -> bool {
+    !id.contains(':') && !id.contains("-image")
+}
+
 /// A few to start from: the newest paid model of each family that does well
 /// with HexSketch's tools. Matched on the id, as OpenRouter writes it.
 pub fn suggested(models: &[Model]) -> Vec<Model> {
@@ -94,7 +106,7 @@ pub fn suggested(models: &[Model]) -> Vec<Model> {
     for matches in families {
         let newest = models
             .iter()
-            .filter(|m| !m.free && matches(&m.id))
+            .filter(|m| !m.free && usable(&m.id) && matches(&m.id))
             .max_by_key(|m| m.created);
         if let Some(m) = newest {
             if !out.iter().any(|x| x.id == m.id) {
@@ -106,7 +118,7 @@ pub fn suggested(models: &[Model]) -> Vec<Model> {
 }
 
 pub(crate) fn parse_listing(body: &str) -> Result<Vec<Model>, Error> {
-    let listing: Listing = serde_json::from_str(body)
-        .map_err(|e| Error::Api(format!("the model list could not be read ({e})")))?;
+    let listing: Listing =
+        serde_json::from_str(body).map_err(|e| Error::Api(format!("the model list could not be read ({e})")))?;
     Ok(tool_models(listing))
 }

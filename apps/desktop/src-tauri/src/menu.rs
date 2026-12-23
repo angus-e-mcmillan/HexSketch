@@ -21,7 +21,9 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use serde::Deserialize;
-use tauri::menu::{AboutMetadata, CheckMenuItem, IsMenuItem, Menu, MenuItem, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
+use tauri::menu::{
+    AboutMetadata, CheckMenuItem, IsMenuItem, Menu, MenuItem, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder,
+};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 /// An item as the window describes it.
@@ -156,7 +158,14 @@ fn make<R: Runtime>(app: &AppHandle<R>, node: &Node, live: &LiveMenu<R>) -> taur
         return Ok(Box::new(b.build()?));
     }
     if let Some(checked) = node.checked {
-        let item = CheckMenuItem::with_id(app, &node.id, &node.label, node.enabled, checked, node.accelerator.as_deref())?;
+        let item = CheckMenuItem::with_id(
+            app,
+            &node.id,
+            &node.label,
+            node.enabled,
+            checked,
+            node.accelerator.as_deref(),
+        )?;
         live.remember(node.id.clone(), Changeable::Check(item.clone()));
         return Ok(Box::new(item));
     }

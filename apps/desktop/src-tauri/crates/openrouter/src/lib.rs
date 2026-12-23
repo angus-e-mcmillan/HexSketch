@@ -94,7 +94,10 @@ impl Client {
         let http = reqwest::Client::builder()
             .user_agent(concat!("HexSketch/", env!("CARGO_PKG_VERSION")))
             .build()?;
-        Ok(Self { http, api: api.trim_end_matches('/').to_owned() })
+        Ok(Self {
+            http,
+            api: api.trim_end_matches('/').to_owned(),
+        })
     }
 
     /// Swap the code OpenRouter sent back for a key. The verifier never left
@@ -119,7 +122,8 @@ impl Client {
         let key = serde_json::from_str::<serde_json::Value>(&body)
             .ok()
             .and_then(|v| v.get("key").and_then(|k| k.as_str()).map(str::to_owned));
-        key.filter(|k| !k.is_empty()).ok_or_else(|| Error::SignIn("OpenRouter sent no key".into()))
+        key.filter(|k| !k.is_empty())
+            .ok_or_else(|| Error::SignIn("OpenRouter sent no key".into()))
     }
 
     /// The models that can use tools. Public, so this works signed out.
@@ -128,7 +132,10 @@ impl Client {
         let status = r.status().as_u16();
         let body = r.text().await.unwrap_or_default();
         if status != 200 {
-            return Err(error::from_status(status, &format!("the model list did not load ({status})")));
+            return Err(error::from_status(
+                status,
+                &format!("the model list did not load ({status})"),
+            ));
         }
         models::parse_listing(&body)
     }
@@ -198,7 +205,12 @@ impl Client {
             let text = r.text().await.unwrap_or_default();
             let why = serde_json::from_str::<serde_json::Value>(&text)
                 .ok()
-                .and_then(|v| v.get("error").and_then(|e| e.get("message")).and_then(|m| m.as_str()).map(str::to_owned))
+                .and_then(|v| {
+                    v.get("error")
+                        .and_then(|e| e.get("message"))
+                        .and_then(|m| m.as_str())
+                        .map(str::to_owned)
+                })
                 .unwrap_or_default();
             return Err(error::from_status(status, &why));
         }

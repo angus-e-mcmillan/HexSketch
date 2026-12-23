@@ -26,7 +26,11 @@ pub struct Failed {
 
 impl From<hexsketch_openrouter::Error> for Failed {
     fn from(e: hexsketch_openrouter::Error) -> Self {
-        Self { message: e.to_string(), signs_out: e.signs_out(), cancelled: e.is_cancelled() }
+        Self {
+            message: e.to_string(),
+            signs_out: e.signs_out(),
+            cancelled: e.is_cancelled(),
+        }
     }
 }
 
@@ -74,7 +78,9 @@ pub async fn complete(
     tools: Vec<Tool>,
     progress: Channel<Progress>,
 ) -> Result<Message, Failed> {
-    let Some(key) = app.key() else { return Err(hexsketch_openrouter::Error::NotSignedIn.into()) };
+    let Some(key) = app.key() else {
+        return Err(hexsketch_openrouter::Error::NotSignedIn.into());
+    };
     let cancel = Cancel::new();
     *app.turn.lock().expect("the turn") = Some(cancel.clone());
     let reply = app

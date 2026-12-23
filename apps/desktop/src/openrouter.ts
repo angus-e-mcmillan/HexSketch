@@ -53,10 +53,13 @@ export const desktopBackend: ChatBackend = {
 
   /** A few to start from, chosen by the same rules as on the website. */
   suggested: (models) => {
+    // Variants listed after a colon (`:batch`, answered whenever the provider
+    // gets round to it) and image models are no use for drawing chemistry.
+    const usable = (id: string) => !id.includes(':') && !id.includes('-image');
     const families = [/^anthropic\/claude-sonnet/, /^anthropic\/claude-opus/, /^openai\/gpt-(?!.*(mini|nano|oss))/, /^google\/gemini-.*pro/, /^qwen\/qwen/, /^deepseek\//, /^openai\/gpt-oss/];
     const out: typeof models = [];
     for (const f of families) {
-      const newest = models.filter((m) => f.test(m.id) && !m.free).sort((a, b) => b.created - a.created)[0];
+      const newest = models.filter((m) => f.test(m.id) && !m.free && usable(m.id)).sort((a, b) => b.created - a.created)[0];
       if (newest && !out.includes(newest)) out.push(newest);
     }
     return out;

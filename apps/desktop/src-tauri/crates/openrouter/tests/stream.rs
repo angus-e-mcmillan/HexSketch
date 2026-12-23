@@ -17,7 +17,9 @@ fn reads_text_as_it_arrives_and_reports_the_whole_reply_each_time() {
     let events = r.feed(&format!("data: {CHUNK}\n")).unwrap();
     assert_eq!(events, vec![Event::Text("Hello".into())]);
     // The next piece comes with everything before it, which is what a chat shows.
-    let more = r.feed("data: {\"choices\":[{\"delta\":{\"content\":\" there\"}}]}\n").unwrap();
+    let more = r
+        .feed("data: {\"choices\":[{\"delta\":{\"content\":\" there\"}}]}\n")
+        .unwrap();
     assert_eq!(more, vec![Event::Text("Hello there".into())]);
     assert_eq!(r.finish().unwrap(), ("Hello there".into(), vec![]));
 }
@@ -47,7 +49,9 @@ fn a_line_split_between_two_chunks_is_joined_up() {
 #[test]
 fn comments_and_unreadable_chunks_are_skipped_rather_than_failing_the_reply() {
     // OpenRouter sends ": OPENROUTER PROCESSING" while it waits for a provider.
-    let r = read(&format!(": OPENROUTER PROCESSING\ndata: not json\ndata: {CHUNK}\ndata: [DONE]\n"));
+    let r = read(&format!(
+        ": OPENROUTER PROCESSING\ndata: not json\ndata: {CHUNK}\ndata: [DONE]\n"
+    ));
     assert!(r.is_done());
     assert_eq!(r.finish().unwrap().0, "Hello");
 }
@@ -121,6 +125,9 @@ fn an_empty_reply_with_no_reason_is_reported_as_one() {
 fn nothing_is_emitted_until_a_line_is_whole() {
     let mut r = Reader::new();
     // No newline yet, so the chunk is not a line and nothing has been read.
-    assert_eq!(r.feed("data: {\"choices\":[{\"delta\":{\"content\":\"Hi").unwrap(), vec![]);
+    assert_eq!(
+        r.feed("data: {\"choices\":[{\"delta\":{\"content\":\"Hi").unwrap(),
+        vec![]
+    );
     assert_eq!(r.feed("\"}}]}\n").unwrap(), vec![Event::Text("Hi".into())]);
 }

@@ -104,11 +104,15 @@ impl Reader {
         self.pending.push_str(bytes);
         let mut events = Vec::new();
         // Everything up to the last newline is whole lines; keep the rest for next time.
-        let Some(end) = self.pending.rfind('\n') else { return Ok(events) };
+        let Some(end) = self.pending.rfind('\n') else {
+            return Ok(events);
+        };
         let lines: Vec<String> = self.pending[..end].lines().map(str::to_owned).collect();
         self.pending.drain(..=end);
         for line in lines {
-            let Some(data) = line.strip_prefix("data: ") else { continue };
+            let Some(data) = line.strip_prefix("data: ") else {
+                continue;
+            };
             let data = data.trim();
             if data == "[DONE]" {
                 self.done = true;
@@ -116,14 +120,18 @@ impl Reader {
             }
             // A chunk that will not parse is skipped rather than failing the reply:
             // a keep-alive or a provider's own framing is not the model stopping.
-            let Ok(chunk) = serde_json::from_str::<Chunk>(data) else { continue };
+            let Ok(chunk) = serde_json::from_str::<Chunk>(data) else {
+                continue;
+            };
             if let Some(err) = chunk.error {
                 return Err(Error::Api(err.message.unwrap_or_else(|| "the model stopped".into())));
             }
             if let Some(cost) = chunk.usage.and_then(|u| u.cost) {
                 events.push(Event::Cost(cost));
             }
-            let Some(choice) = chunk.choices.into_iter().next() else { continue };
+            let Some(choice) = chunk.choices.into_iter().next() else {
+                continue;
+            };
             if let Some(reason) = choice.finish_reason {
                 self.finish = reason;
             }
@@ -168,7 +176,8 @@ impl Reader {
             // which looks like a fault and is not one: say which it was.
             if self.finish == "length" {
                 return Err(Error::Api(
-                    "The model thought for as long as it may and wrote no answer: ask again, or choose another model".into(),
+                    "The model thought for as long as it may and wrote no answer: ask again, or choose another model"
+                        .into(),
                 ));
             }
             return Err(Error::Api("the model sent an empty reply".into()));
@@ -179,6 +188,13 @@ impl Reader {
 
 impl ToolCall {
     fn empty() -> Self {
-        Self { id: String::new(), kind: "function".into(), function: FunctionCall { name: String::new(), arguments: String::new() } }
+        Self {
+            id: String::new(),
+            kind: "function".into(),
+            function: FunctionCall {
+                name: String::new(),
+                arguments: String::new(),
+            },
+        }
     }
 }

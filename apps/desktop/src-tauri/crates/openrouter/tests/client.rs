@@ -37,7 +37,13 @@ async fn a_turn_is_sent_as_a_streamed_request_and_read_back_as_it_arrives() {
         .await
         .expect("a reply");
 
-    assert_eq!(reply, Message::Assistant { content: Some("Ethanol.".into()), tool_calls: vec![] });
+    assert_eq!(
+        reply,
+        Message::Assistant {
+            content: Some("Ethanol.".into()),
+            tool_calls: vec![]
+        }
+    );
     assert_eq!(seen, vec![Event::Text("Ethanol.".into()), Event::Cost(0.0004)]);
 
     let sent = server.took();
@@ -67,11 +73,21 @@ async fn claude_is_sent_the_cache_marks_and_a_smaller_allowance() {
     let messages = [
         Message::system("Draw chemistry"),
         Message::user("first"),
-        Message::Assistant { content: Some("ok".into()), tool_calls: vec![] },
+        Message::Assistant {
+            content: Some("ok".into()),
+            tool_calls: vec![],
+        },
         Message::user("second"),
     ];
     client
-        .complete("k", "anthropic/claude-sonnet-5-5", &messages, &tools(), &Cancel::new(), |_| {})
+        .complete(
+            "k",
+            "anthropic/claude-sonnet-5-5",
+            &messages,
+            &tools(),
+            &Cancel::new(),
+            |_| {},
+        )
         .await
         .unwrap();
     let body = server.took().json();
@@ -91,7 +107,14 @@ async fn another_provider_gets_plain_messages() {
     let server = Server::start(vec![Reply::sse(STREAM)]);
     let client = Client::with_base(&server.base).unwrap();
     client
-        .complete("k", "google/gemini-3.1-pro", &[Message::system("s"), Message::user("u")], &[], &Cancel::new(), |_| {})
+        .complete(
+            "k",
+            "google/gemini-3.1-pro",
+            &[Message::system("s"), Message::user("u")],
+            &[],
+            &Cancel::new(),
+            |_| {},
+        )
         .await
         .unwrap();
     let body = server.took().json();
@@ -110,12 +133,18 @@ async fn a_tool_result_goes_back_with_the_id_of_the_call_it_answers() {
             tool_calls: vec![hexsketch_openrouter::ToolCall {
                 id: "call_1".into(),
                 kind: "function".into(),
-                function: hexsketch_openrouter::FunctionCall { name: "name_structure".into(), arguments: "{}".into() },
+                function: hexsketch_openrouter::FunctionCall {
+                    name: "name_structure".into(),
+                    arguments: "{}".into(),
+                },
             }],
         },
         Message::tool("call_1", r#"{"name":"ethanol"}"#),
     ];
-    client.complete("k", "x/y", &messages, &[], &Cancel::new(), |_| {}).await.unwrap();
+    client
+        .complete("k", "x/y", &messages, &[], &Cancel::new(), |_| {})
+        .await
+        .unwrap();
     let body = server.took().json();
     assert_eq!(body["messages"][1]["role"], "assistant");
     assert_eq!(body["messages"][1]["content"], serde_json::Value::Null);
@@ -131,7 +160,12 @@ async fn signing_out_is_asked_for_only_where_the_key_is_the_problem() {
         (401u16, "{}", true, "sign in again"),
         (402, "{}", false, "credit has run out"),
         (429, "{}", false, "Too many requests"),
-        (500, r#"{"error":{"message":"the provider fell over"}}"#, false, "the provider fell over"),
+        (
+            500,
+            r#"{"error":{"message":"the provider fell over"}}"#,
+            false,
+            "the provider fell over",
+        ),
     ] {
         let server = Server::start(vec![Reply::status(status, body)]);
         let client = Client::with_base(&server.base).unwrap();
@@ -159,7 +193,9 @@ async fn with_no_key_nothing_is_sent_at_all() {
 #[tokio::test]
 async fn stopping_a_turn_ends_it_and_is_not_an_error_to_show() {
     // A reply that never comes: the server takes the request and says nothing.
-    let server = Server::start(vec![Reply::sse(&"data: {\"choices\":[{\"delta\":{\"content\":\"x\"}}]}\n".repeat(400))]);
+    let server = Server::start(vec![Reply::sse(
+        &"data: {\"choices\":[{\"delta\":{\"content\":\"x\"}}]}\n".repeat(400),
+    )]);
     let client = Client::with_base(&server.base).unwrap();
     let cancel = Cancel::new();
     let stopper = cancel.clone();
@@ -184,11 +220,18 @@ async fn the_model_list_keeps_only_what_can_use_tools() {
     ]}"#;
     let server = Server::start(vec![Reply::json(listing)]);
     let models = Client::with_base(&server.base).unwrap().tool_models().await.unwrap();
-    assert_eq!(models.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["free/thing", "anthropic/claude-sonnet-5-5"]);
+    assert_eq!(
+        models.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(),
+        ["free/thing", "anthropic/claude-sonnet-5-5"]
+    );
     assert!(models[0].free, "no charge either way means free");
     assert!(!models[1].free);
     // Shown per million tokens, which is how prices are quoted.
-    assert!((models[1].prompt_price - 3.0).abs() < 1e-9, "{}", models[1].prompt_price);
+    assert!(
+        (models[1].prompt_price - 3.0).abs() < 1e-9,
+        "{}",
+        models[1].prompt_price
+    );
     assert!((models[1].completion_price - 15.0).abs() < 1e-9);
     assert_eq!(server.took().target, "/models");
 }

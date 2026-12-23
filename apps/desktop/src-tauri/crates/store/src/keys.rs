@@ -23,7 +23,10 @@ pub struct Keyring {
 
 impl Keyring {
     pub fn new(service: impl Into<String>, user: impl Into<String>) -> Self {
-        Self { service: service.into(), user: user.into() }
+        Self {
+            service: service.into(),
+            user: user.into(),
+        }
     }
 
     fn entry(&self) -> Result<keyring::Entry, Error> {

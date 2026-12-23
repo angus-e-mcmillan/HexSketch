@@ -1,0 +1,155 @@
+# HexSketch for the desktop
+
+HexSketch as an application for macOS and Windows: the editor you use at
+hexsketch.com, in a window, with the things only an application has — the
+operating system's own file dialogs, a real menu bar, files that open
+HexSketch when you double-click them, and an OpenRouter key kept in your
+Keychain rather than in a browser.
+
+## What is the same, and why
+
+The chemistry is not rewritten. The editor, the SMILES and molfile readers,
+the IUPAC naming, the layout, the hazard screening and the AI tools are the
+same code that runs on the website, running here in the window. There are
+about 37,000 lines of it, 18,700 of which are naming rules.
+
+That is a decision and not a shortcut. A structure drawn in the application
+and the same structure drawn on the website have to *be* the same structure —
+read by the same parser, named by the same rules, written to the same CDXML.
+Two editors would answer differently sooner or later, and a chemist cannot
+use a program that disagrees with itself about what they drew.
+
+So the Rust is the application, not the chemistry: the process, the window,
+the menus, the files, the settings, and the talking to OpenRouter.
+
+## What the application adds
+
+| | Website | Application |
+|---|---|---|
+| Opening a file | the browser's file picker | the system's dialog, files dropped on the window, `.cdxml` `.mol` `.sdf` opening HexSketch when double-clicked, Open Recent |
+| Saving | a download, every time | **Save** writes over the file you opened; **Save As…** asks where |
+| Menus | drawn in the page | the operating system's own menu bar, with the shortcuts it expects |
+| The OpenRouter key | the browser's local storage | the Keychain (macOS) or Credential Manager (Windows) |
+| Signing in to OpenRouter | a pop-up that comes back through hexsketch.com | your browser, coming back to a port on your own machine — the code reaches no website |
+| The window | a tab | opens where you left it |
+
+Everything else — drawing, shortcuts, names, analysis, copy and paste with
+Word and PowerPoint, Ask AI — behaves as it does on the website.
+
+The one thing the website's menus have and these do not is the colour
+swatches, which are a panel and not a list, so they cannot be a menu item.
+They are on the right-click menu, as they are on the website.
+
+## Building it
+
+Node and a Rust toolchain, then from the repository root:
+
+```bash
+npm install
+```
+
+```bash
+npm run dev --workspace @hexsketch/desktop
+```
+
+That opens the application with the editor reloading as you change it.
+
+To build an installer for the machine you are on:
+
+```bash
+npm run build --workspace @hexsketch/desktop
+```
+
+The result is under `src-tauri/target/release/bundle`: a `.dmg` on macOS, a
+`.msi` and an `.exe` on Windows.
+
+### macOS and Windows installers
+
+An installer can only be built on the kind of machine it is for, so
+`.github/workflows/desktop.yml` builds both: a universal `.dmg` for Apple
+silicon and Intel on a macOS runner, and an `.msi` and `.exe` on a Windows
+runner. Run it from the Actions tab and the installers are attached to the
+run.
+
+They are **not signed**. macOS will say the application is from an
+unidentified developer and Windows SmartScreen will warn before it runs;
+both can be opened past that, but for anything you give to other people you
+want a Developer ID certificate (macOS, plus notarisation) and a code
+signing certificate (Windows). Tauri takes both as environment variables in
+CI — see <https://v2.tauri.app/distribute/sign/macos/> and
+<https://v2.tauri.app/distribute/sign/windows/>. The certificates are not in
+this repository and cannot be.
+
+### Linux
+
+The application builds and runs on Linux too, which is how it is tested in
+CI. It needs `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`,
+`libayatana-appindicator3-dev`, `librsvg2-dev` and `patchelf`. There is no
+password store in a bare container, so the OpenRouter key is kept in memory
+for as long as the application runs rather than written to a file.
+
+## How it is laid out
+
+```
+apps/desktop/
+  index.html, src/        the window: the website's editor, plus the bridges
+    main.ts                 mounts the editor and wires it to the Rust side
+    menu.ts                 turns the editor's menus into the native menu bar
+    native.ts               the Rust side, as the window sees it
+    openrouter.ts           the chat's backend, going through Rust
+  src-tauri/
+    src/                    the application: windows, menus, files, commands
+    crates/openrouter/      OpenRouter: sign-in, models, streaming chat
+    crates/store/           settings, recent files, the key in the password store
+```
+
+The two crates under `src-tauri/crates` have no dependency on Tauri or on a
+window, which is why they can be tested anywhere:
+
+```bash
+npm run test:rust --workspace @hexsketch/desktop
+```
+
+42 tests cover the streamed reply (fed to the reader cut at every byte
+boundary, because the network splits where it likes), tool calls arriving in
+pieces and out of order, each failure a user can meet and which of them means
+the key is no longer good, stopping a turn mid-reply, the sign-in exchange
+(checked against the worked example in RFC 7636), which models the chat
+offers, and the settings file.
+
+The menu bar's crossing from the editor to the operating system is tested
+with the rest of the TypeScript, by `npm test`.
+
+## The menu bar
+
+There is one set of menus and the editor owns it. At startup the window walks
+the editor's own menu data — the items, their shortcuts, which are ticked,
+which are greyed out — and sends it to Rust, which builds a real menu from
+it. Each item is named by where it sits (`File/New`,
+`Object/Align/Left Edges`); a click comes back with that name and the window
+runs the editor's own function.
+
+So the native menu and the editor cannot drift apart, check marks and
+greyed-out items follow the drawing as you draw, and an item added to the
+editor appears in the menu bar with no change to the application.
+
+## Ask AI
+
+The chat is the website's, with its transport swapped: the model is reached
+from Rust rather than from the page, so the key never enters the webview and
+the request carries no browser origin.
+
+The chemistry tools the model calls are *not* in Rust — they are the
+editor's, and they run where the drawing is. A turn goes: the window sends
+the conversation, Rust streams the reply back as the model writes it, the
+window runs whatever tool the model asked for, and sends the conversation
+again.
+
+Signing in opens your browser at OpenRouter and listens on a port on this
+machine for it to come back. A desktop application has no website to return
+to, and sending the code through one would be handing it to somebody else.
+The exchange is PKCE: a random secret stays on this machine and only its
+SHA-256 is sent out, so the code is worth nothing to anyone who intercepts
+it.
+
+You can also paste a key, which goes to the same place.

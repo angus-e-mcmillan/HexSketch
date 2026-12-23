@@ -50,18 +50,29 @@ const READABLE: &[(&str, &[&str])] = &[
 /// Whether a file is read as text or as bytes, by its name.
 fn is_text(path: &Path) -> bool {
     !matches!(
-        path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref(),
+        path.extension()
+            .and_then(|e| e.to_str())
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
         Some("png") | Some("pdf")
     )
 }
 
 fn read(path: &Path) -> Result<Document, String> {
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let raw = std::fs::read(path).map_err(|e| format!("{name} could not be opened: {e}"))?;
     let doc = if is_text(path) {
         let text = String::from_utf8(raw)
             .map_err(|_| format!("{name} is not a text file, so it is not a structure HexSketch can read"))?;
-        Document { path: path.display().to_string(), name, text: Some(text), bytes: None }
+        Document {
+            path: path.display().to_string(),
+            name,
+            text: Some(text),
+            bytes: None,
+        }
     } else {
         Document {
             path: path.display().to_string(),
@@ -120,7 +131,10 @@ fn savable(kind: &str) -> (&'static str, &'static [&'static str]) {
 }
 
 fn write(path: &Path, contents: &Contents) -> Result<(), String> {
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let failed = |e: std::io::Error| format!("{name} could not be saved: {e}");
     if let Some(text) = &contents.text {
         std::fs::write(path, text).map_err(failed)
@@ -185,7 +199,11 @@ pub fn save_open_file(app: State<'_, App>, contents: Contents) -> Result<Option<
 /// The file the window is showing, for the title bar.
 #[tauri::command]
 pub fn open_file_path(app: State<'_, App>) -> Option<String> {
-    app.open_path.lock().expect("the open file").as_ref().map(|p| p.display().to_string())
+    app.open_path
+        .lock()
+        .expect("the open file")
+        .as_ref()
+        .map(|p| p.display().to_string())
 }
 
 /// Forget which file is open, as New does.

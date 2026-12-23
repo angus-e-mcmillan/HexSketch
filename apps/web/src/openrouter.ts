@@ -76,11 +76,20 @@ export async function toolModels(): Promise<Model[]> {
 }
 
 /** A few to start from: the newest of each family that does well with HexSketch's tools. */
+/**
+ * Whether a model is one to put in front of somebody drawing a structure.
+ * OpenRouter lists variants after a colon: `:batch` is answered when the
+ * provider gets round to it, which can be hours. The plain id is always listed
+ * too, so skipping every variant loses nothing. Image models take tools and
+ * are listed with the rest, and are not what a chemist wants.
+ */
+const usable = (id: string) => !id.includes(':') && !id.includes('-image');
+
 export function suggested(models: Model[]): Model[] {
   const families = [/^anthropic\/claude-sonnet/, /^anthropic\/claude-opus/, /^openai\/gpt-(?!.*(mini|nano|oss))/, /^google\/gemini-.*pro/, /^qwen\/qwen/, /^deepseek\//, /^openai\/gpt-oss/];
   const out: Model[] = [];
   for (const f of families) {
-    const newest = models.filter((m) => f.test(m.id) && !m.free).sort((a, b) => b.created - a.created)[0];
+    const newest = models.filter((m) => f.test(m.id) && !m.free && usable(m.id)).sort((a, b) => b.created - a.created)[0];
     if (newest && !out.includes(newest)) out.push(newest);
   }
   return out;

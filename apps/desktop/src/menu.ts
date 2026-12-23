@@ -16,7 +16,10 @@ import { invoke } from '@tauri-apps/api/core';
 import type { AppApi } from '@hexsketch/web';
 import type { MenuItem } from '@hexsketch/web/menus';
 
-interface Node {
+/** All this needs of the editor is its menus. */
+type Menus = Pick<AppApi, 'menus'>;
+
+export interface Node {
   id: string;
   label: string;
   separator?: boolean;
@@ -29,14 +32,14 @@ interface Node {
   predefined?: string;
 }
 
-interface State { id: string; enabled: boolean; checked: boolean }
+export interface State { id: string; enabled: boolean; checked: boolean }
 
 /**
  * The editor writes shortcuts the way a Mac menu does ("⇧⌘K"); the operating
  * system wants them written out. `CmdOrCtrl` is Command on macOS and Control
  * everywhere else, which is what each platform's users expect.
  */
-function accelerator(shortcut: string | undefined): string | undefined {
+export function accelerator(shortcut: string | undefined): string | undefined {
   if (!shortcut) return undefined;
   const parts: string[] = [];
   let key = shortcut;
@@ -82,7 +85,8 @@ const sep = (id: string): Node => ({ id, label: '', separator: true, enabled: tr
 const os = (id: string, label: string, predefined: string, accelerator?: string): Node =>
   ({ id, label, predefined, enabled: true, ...(accelerator ? { accelerator } : {}) });
 
-const isMac = navigator.userAgent.includes('Mac');
+/** Which menus the platform expects: macOS puts an application menu first. */
+export const thisPlatform = (): 'mac' | 'other' => (navigator.userAgent.includes('Mac') ? 'mac' : 'other');
 
 /**
  * The whole bar: the editor's menus, with the items only an application has.
@@ -92,7 +96,8 @@ const isMac = navigator.userAgent.includes('Mac');
  * the events the editor already listens for, so a copy still carries the
  * structure and not just its text.
  */
-export function tree(api: AppApi, recent: { path: string; name: string }[]): Node[] {
+export function tree(api: Menus, recent: { path: string; name: string }[], platform = thisPlatform()): Node[] {
+  const isMac = platform === 'mac';
   const of = (title: string) => {
     const menu = api.menus.find((m) => m.title === title);
     return menu ? nodesOf(menu.items(), title) : [];
@@ -183,12 +188,12 @@ export function tree(api: AppApi, recent: { path: string; name: string }[]): Nod
 }
 
 /** Hand the bar to the operating system. */
-export async function install(api: AppApi, recent: { path: string; name: string }[]): Promise<void> {
+export async function install(api: Menus, recent: { path: string; name: string }[]): Promise<void> {
   await invoke('set_menu', { tree: tree(api, recent) });
 }
 
 /** Which items are ticked and which are greyed out, as the drawing is now. */
-export function states(api: AppApi): State[] {
+export function states(api: Menus): State[] {
   const out: State[] = [];
   const walk = (nodes: Node[]) => {
     for (const n of nodes) {
@@ -201,7 +206,7 @@ export function states(api: AppApi): State[] {
 }
 
 /** Bring the bar up to date with the drawing. */
-export async function refresh(api: AppApi): Promise<void> {
+export async function refresh(api: Menus): Promise<void> {
   await invoke('update_menu', { states: states(api) });
 }
 
@@ -210,7 +215,7 @@ export async function refresh(api: AppApi): Promise<void> {
  * functions means the item does whatever it would do now, with the drawing as
  * it is now, which is what the editor's own menus do.
  */
-export function run(api: AppApi, id: string): boolean {
+export function run(api: Menus, id: string): boolean {
   const [title, ...rest] = id.split('/');
   const menu = api.menus.find((m) => m.title === title);
   if (!menu || !rest.length) return false;
