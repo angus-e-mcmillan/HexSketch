@@ -71,7 +71,11 @@ jobs:
         include:
           # One build for both kinds of Mac: Apple silicon and Intel in one
           # application, so there is a single download and it is the right one.
-          - os: macos-14
+          # An Intel runner, because Apple silicon runners are not available
+          # to this account ("the configuration 'macos-14-arm64-us-default' is
+          # not supported"). It still builds for both: the Apple silicon half
+          # is cross-compiled, which Rust does from either kind of Mac.
+          - os: macos-13
             name: macOS (Apple silicon and Intel)
             target: universal-apple-darwin
             artifact: hexsketch-macos
@@ -89,9 +93,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      # The universal Mac build needs the Intel target as well as this runner's own.
-      - name: Add the Intel Mac target
-        if: matrix.os == 'macos-14'
+      # The universal Mac build is both halves, so both targets must be there.
+      - name: Add both Mac targets
+        if: startsWith(matrix.os, 'macos')
         run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:
