@@ -123,6 +123,18 @@ Either way the drawing on screen stays as it was, the file is not adopted,
 and a dialog says why — so the next Save cannot write a blank, or a fragment,
 over the bytes a chemist might still recover their route from.
 
+### Large drawings
+
+Everything that reads a structure lays it out, and laying out used to cost
+time squared in the size of the molecule, because ring perception looked for
+a way round every bond in turn. On a chain, where no bond has a way round, it
+walked the whole molecule once per bond. A structure of 20,000 atoms took two
+and a half minutes to lay out; the same work is now 143 ms, and it is linear.
+
+The same perception runs on every repaint, so this is felt while drawing: a
+1,200-atom structure repainted in 154 ms before, which is about six frames a
+second and visibly juddering under a drag, and in 11 ms now.
+
 ### What a saved file can carry
 
 Captions and labels are whatever is typed or pasted into them, and XML — which
