@@ -46,11 +46,14 @@ struct Pricing {
     completion: Option<String>,
 }
 
-/// Prices come as strings of dollars per token; a missing or unreadable one is
-/// treated as zero, which only ever makes a model look cheaper than it is, so
-/// the caller must not bill from this -- it is for the chat's own label.
-fn price(s: &Option<String>) -> f64 {
-    s.as_deref().and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0)
+/// Prices come as strings of dollars per token. `None` means OpenRouter sent
+/// none, or sent something this cannot read.
+///
+/// Which is not the same as nothing to pay, and must not be rounded to it: a
+/// model marked free that is not sends the user off to spend their own credit
+/// believing otherwise, and if the format ever changed, every model at once.
+fn price(s: &Option<String>) -> Option<f64> {
+    s.as_deref().and_then(|v| v.parse::<f64>().ok())
 }
 
 /// The models that can use tools, which HexSketch's chat needs.
@@ -66,9 +69,10 @@ pub(crate) fn tool_models(listing: Listing) -> Vec<Model> {
                 name: m.name.unwrap_or_else(|| m.id.clone()),
                 id: m.id,
                 created: m.created.unwrap_or(0),
-                free: prompt == 0.0 && completion == 0.0,
-                prompt_price: prompt * 1_000_000.0,
-                completion_price: completion * 1_000_000.0,
+                // Free only where both prices were read and both were nought.
+                free: prompt == Some(0.0) && completion == Some(0.0),
+                prompt_price: prompt.unwrap_or(0.0) * 1_000_000.0,
+                completion_price: completion.unwrap_or(0.0) * 1_000_000.0,
             }
         })
         .collect();
@@ -121,4 +125,31 @@ pub(crate) fn parse_listing(body: &str) -> Result<Vec<Model>, Error> {
     let listing: Listing =
         serde_json::from_str(body).map_err(|e| Error::Api(format!("the model list could not be read ({e})")))?;
     Ok(tool_models(listing))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_listing;
+    #[test]
+    fn a_model_whose_price_cannot_be_read_is_not_called_free() {
+        // Free means nothing to pay, and saying it wrongly sends the user off to
+        // spend their own credit believing otherwise. If OpenRouter's pricing
+        // ever stopped being a number this would have said it of every model.
+        let listing = r#"{"data":[
+          {"id":"a/free","name":"Really free","supported_parameters":["tools"],
+           "pricing":{"prompt":"0","completion":"0"}},
+          {"id":"a/paid","name":"Paid","supported_parameters":["tools"],
+           "pricing":{"prompt":"0.000003","completion":"0.000015"}},
+          {"id":"a/unreadable","name":"Price in a format we do not know",
+           "supported_parameters":["tools"],
+           "pricing":{"prompt":"$3 per million","completion":"$15 per million"}},
+          {"id":"a/missing","name":"No pricing at all","supported_parameters":["tools"]}
+        ]}"#;
+        let models = parse_listing(listing).expect("a listing");
+        let free = |id: &str| models.iter().find(|m| m.id == id).expect(id).free;
+        assert!(free("a/free"), "nought is free");
+        assert!(!free("a/paid"));
+        assert!(!free("a/unreadable"), "unreadable is not free");
+        assert!(!free("a/missing"), "absent is not free either");
+    }
 }
