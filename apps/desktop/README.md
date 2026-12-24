@@ -62,6 +62,11 @@ to drag back, and HexSketch would look as though it had not started. Enough
 of the title bar has to be on a screen attached now; if it is not, the
 system places the window.
 
+Saving writes the file beside itself and moves it into place, rather than
+emptying it and filling it again. A crash, a full disk or a network share
+that goes away mid-save therefore leaves the drawing that was there, not half
+of each; and a file that was private to its owner stays that way.
+
 Dropping a file on the window opens it, and asks about unsaved work first,
 just as Open does. HexSketch shows one drawing at a time, so if several files
 are dropped at once the first opens and the status bar says the others did

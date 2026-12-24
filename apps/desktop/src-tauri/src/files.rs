@@ -137,6 +137,36 @@ fn savable(kind: &str) -> (&'static str, &'static [&'static str]) {
     }
 }
 
+/// Write a file by putting it beside the target and moving it into place.
+///
+/// A plain write empties the file first, so a crash, a full disk or a lost
+/// network share in the middle of it leaves the user with neither the drawing
+/// they had nor the one they were saving. The move is a single step: the file
+/// on disk is either the one that was there before or the one just written,
+/// never half of each.
+///
+/// The temporary goes beside the file rather than in the system's temporary
+/// folder, so that it is on the same filesystem and the move stays one step
+/// instead of becoming a copy.
+fn write_atomically(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    let mut name = std::ffi::OsString::from(".");
+    name.push(path.file_name().unwrap_or_default());
+    name.push(".hexsketch-saving");
+    let temp = path.parent().unwrap_or_else(|| Path::new(".")).join(name);
+    let done = std::fs::write(&temp, data).and_then(|()| {
+        // Whatever the file already allowed, the new one allows: saving must
+        // not quietly open a private drawing up to everyone on the machine.
+        if let Ok(meta) = std::fs::metadata(path) {
+            let _ = std::fs::set_permissions(&temp, meta.permissions());
+        }
+        std::fs::rename(&temp, path)
+    });
+    if done.is_err() {
+        let _ = std::fs::remove_file(&temp);
+    }
+    done
+}
+
 fn write(path: &Path, contents: &Contents) -> Result<(), String> {
     let name = path
         .file_name()
@@ -144,12 +174,14 @@ fn write(path: &Path, contents: &Contents) -> Result<(), String> {
         .unwrap_or_default();
     let failed = |e: std::io::Error| format!("{name} could not be saved: {e}");
     if let Some(text) = &contents.text {
-        std::fs::write(path, text).map_err(failed)
+        write_atomically(path, text.as_bytes()).map_err(failed)
     } else if let Some(bytes) = &contents.bytes {
+        // Decoded before anything is written, so a payload that makes no sense
+        // cannot be what empties the file.
         let raw = base64::engine::general_purpose::STANDARD
             .decode(bytes)
             .map_err(|e| format!("{name} could not be saved: {e}"))?;
-        std::fs::write(path, raw).map_err(failed)
+        write_atomically(path, &raw).map_err(failed)
     } else {
         Err(format!("{name} was given nothing to save"))
     }
@@ -278,6 +310,96 @@ pub fn accept_urls(app: &AppHandle, urls: &[tauri::Url]) {
 
 #[cfg(test)]
 mod tests {
+    use super::{write, write_atomically, Contents};
+
+    /// A directory of this test's own, cleaned up when it is done.
+    struct Dir(std::path::PathBuf);
+    impl Dir {
+        fn new(name: &str) -> Self {
+            let path = std::env::temp_dir().join(format!("hexsketch-write-{name}"));
+            let _ = std::fs::remove_dir_all(&path);
+            std::fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+        fn join(&self, name: &str) -> std::path::PathBuf {
+            self.0.join(name)
+        }
+        /// What is in the directory besides the files named.
+        fn strays(&self, named: &[&str]) -> Vec<String> {
+            std::fs::read_dir(&self.0)
+                .unwrap()
+                .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+                .filter(|n| !named.contains(&n.as_str()))
+                .collect()
+        }
+    }
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_drawing_is_written_and_nothing_is_left_beside_it() {
+        let dir = Dir::new("plain");
+        let file = dir.join("benzene.mol");
+        write_atomically(&file, b"a molfile").unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"a molfile");
+        // The file it was written through must not be left behind.
+        assert_eq!(dir.strays(&["benzene.mol"]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn writing_again_replaces_what_was_there() {
+        let dir = Dir::new("again");
+        let file = dir.join("benzene.mol");
+        write_atomically(&file, b"first").unwrap();
+        write_atomically(&file, b"second").unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"second");
+        assert_eq!(dir.strays(&["benzene.mol"]), Vec::<String>::new());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_private_drawing_stays_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = Dir::new("perms");
+        let file = dir.join("secret.cdxml");
+        std::fs::write(&file, b"old").unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+        write_atomically(&file, b"new").unwrap();
+        let mode = std::fs::metadata(&file).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600, "saving must not open the file up to everyone");
+    }
+
+    #[test]
+    fn a_payload_that_makes_no_sense_leaves_the_file_alone() {
+        let dir = Dir::new("bad");
+        let file = dir.join("picture.png");
+        std::fs::write(&file, b"the drawing that was there").unwrap();
+        let contents = Contents {
+            text: None,
+            bytes: Some("not base64 at all!!".into()),
+        };
+        assert!(write(&file, &contents).is_err());
+        // Still exactly what it was: nothing was emptied on the way to failing.
+        assert_eq!(std::fs::read(&file).unwrap(), b"the drawing that was there");
+        assert_eq!(dir.strays(&["picture.png"]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn nothing_to_write_is_refused_before_the_file_is_touched() {
+        let dir = Dir::new("empty");
+        let file = dir.join("benzene.mol");
+        std::fs::write(&file, b"still here").unwrap();
+        let contents = Contents {
+            text: None,
+            bytes: None,
+        };
+        assert!(write(&file, &contents).is_err());
+        assert_eq!(std::fs::read(&file).unwrap(), b"still here");
+    }
+
     use super::file_in_args;
     use std::ffi::OsString;
 
