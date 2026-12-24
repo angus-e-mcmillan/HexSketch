@@ -135,7 +135,29 @@ jobs:
       # Signing needs the developer's own certificates, which are not in this
       # repository: see apps/desktop/README.md.
       - name: Build the application
-        run: npm run build --workspace @hexsketch/desktop -- --target ${{ matrix.target }}
+        shell: bash
+        run: |
+          set -o pipefail
+          # Packaging the dmg mounts a disk image, and on a busy runner hdiutil
+          # sometimes cannot eject it again -- "couldn't eject disk2 - Resource
+          # busy". It has nothing to do with the code: it has failed a run whose
+          # only change was a line of README, and the next attempt works. Only
+          # that failure is retried; anything else stops the job at once, so a
+          # real mistake is not hidden behind three slow builds.
+          for attempt in 1 2 3; do
+            if npm run build --workspace @hexsketch/desktop -- --target ${{ matrix.target }} 2>&1 | tee build.log; then
+              rm -f build.log
+              exit 0
+            fi
+            if ! grep -qF "couldn't eject" build.log; then
+              echo "The build failed for a reason that another attempt will not change."
+              exit 1
+            fi
+            echo "::warning::hdiutil could not eject its disk image (attempt ${attempt}); trying again"
+            sleep 20
+          done
+          echo "The dmg could not be packaged in three attempts."
+          exit 1
       # Uploaded before it is checked, on purpose: the check below is the gate
       # on whether the build is good, and a red job says so plainly, but a
       # mistake in the check itself should not throw away a build that took
