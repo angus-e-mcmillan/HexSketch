@@ -1135,20 +1135,19 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     // Cmd+D copy as CDXML, Option+Cmd+C copy as SMILES (ChemDraw's shortcuts).
     if (cmd && e.key === 'd' && !e.shiftKey) {
       e.preventDefault();
-      const src = copySource();
-      navigator.clipboard.writeText(writeCdxml(src.mol, editor.doc.style, src.objects, { groups: src.groups })).then(() => flash('Copied as CDXML'));
+      copyAsText('cdxml');
       return;
     }
     if (cmd && e.altKey && (e.code === 'KeyC')) {
       e.preventDefault();
-      navigator.clipboard.writeText(writeSmiles(copySource().mol)).then(() => flash('Copied as SMILES'));
+      copyAsText('smiles');
       return;
     }
     if (cmd && e.altKey && e.code === 'KeyN') { e.preventDefault(); convertToName(); return; }
     // Option+Shift+Cmd+O: copy as MOL text (ChemDraw).
     if (cmd && e.altKey && e.shiftKey && e.code === 'KeyO') {
       e.preventDefault();
-      navigator.clipboard.writeText(writeMolfile(copySource().mol, editor.doc.style.bondLength)).then(() => flash('Copied as MOL text'));
+      copyAsText('mol');
       return;
     }
     if (cmd && (e.code === 'KeyL' || e.code === 'KeyE') && !e.shiftKey && !e.altKey) {
