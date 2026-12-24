@@ -6,6 +6,7 @@ import { createAiLayer, formatted, type AiLayer } from './ai.ts';
 import type { AppApi } from './app.ts';
 import * as browser from './openrouter.ts';
 import { reasonOf } from './reason.ts';
+import { fitHistory } from './history.ts';
 
 /**
  * Where the chat gets its model from. The website talks to OpenRouter from the
@@ -41,6 +42,7 @@ const inThePage: ChatBackend = {
 const MODEL = 'hexsketch.aiModel';
 /** Tool rounds per message before the model has to answer. */
 const MAX_ROUNDS = 10;
+
 
 const tools = pageTools();
 /** A reply's "**yellow**" in that highlight's colour, as in Notes. */
@@ -201,6 +203,9 @@ class Chat {
     const context = seen !== (this.lastSeen ?? '') ? `\n\n${now ? `What the editor shows now:\n${now}` : 'The editor is now empty.'}` : '';
     this.lastSeen = seen;
     this.messages.push({ role: 'user', content: text + context });
+    // Said plainly, because the model is about to answer without knowing what
+    // it has been told to forget, and the chemist should know that too.
+    if (fitHistory(this.messages)) this.say('cost', 'The start of this conversation was dropped to stay inside the model\u2019s limit \u00b7 New starts a fresh one');
 
     this.busy = new AbortController();
     this.el.classList.add('busy');
