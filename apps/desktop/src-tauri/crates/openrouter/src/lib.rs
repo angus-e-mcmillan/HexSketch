@@ -76,6 +76,14 @@ impl Cancel {
         self.0.stopped.load(Ordering::SeqCst)
     }
 
+    /// Whether these are the same turn, not merely two turns alike.
+    ///
+    /// A caller that keeps "the turn under way" in one place needs this to
+    /// put it down again without taking someone else's with it.
+    pub fn is(&self, other: &Cancel) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
     async fn cancelled(&self) {
         let notified = self.0.notify.notified();
         tokio::pin!(notified);

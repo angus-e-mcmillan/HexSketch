@@ -97,7 +97,17 @@ pub async fn complete(
             });
         })
         .await;
-    *app.turn.lock().expect("the turn") = None;
+    // Only put down this turn. A turn that was stopped can still be unwinding
+    // here while the next one is already under way and has put itself in this
+    // place: clearing it blindly would leave Stop with nothing to stop, and
+    // the user watching a reply they asked to end with a button that does
+    // nothing.
+    {
+        let mut under_way = app.turn.lock().expect("the turn");
+        if under_way.as_ref().is_some_and(|t| t.is(&cancel)) {
+            *under_way = None;
+        }
+    }
     if let Err(err) = &reply {
         if err.signs_out() {
             // The key will not work again: forget it rather than leave the user

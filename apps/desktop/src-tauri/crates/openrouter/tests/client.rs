@@ -311,3 +311,18 @@ async fn openrouter_being_out_of_reach_says_so_in_words() {
     // Nothing a sign-out should be triggered by.
     assert!(!err.signs_out(), "{said}");
 }
+
+#[test]
+fn a_turn_knows_itself_apart_from_another() {
+    use hexsketch_openrouter::Cancel;
+    let turn = Cancel::new();
+    let same = turn.clone();
+    let other = Cancel::new();
+    assert!(turn.is(&same), "a clone is the same turn");
+    assert!(!turn.is(&other), "a second turn is not this one");
+    // Alike in every visible way, and still not the same turn.
+    turn.stop();
+    other.stop();
+    assert_eq!(turn.is_stopped(), other.is_stopped());
+    assert!(!turn.is(&other));
+}
