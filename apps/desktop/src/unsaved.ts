@@ -15,18 +15,22 @@
 
 export type Answer = 'save' | 'discard' | 'cancel';
 
+/** Put a name into a dialog as text, so that a file cannot write markup. */
+function named(dialog: HTMLDialogElement, what: string): void {
+  dialog.querySelector('.what')!.textContent = what;
+}
+
 /**
  * Ask what to do with work that has not been saved. Going back is the answer
  * for anyone who presses Escape or clicks away, because that is the one that
  * cannot lose anything.
  */
 export function askAboutUnsaved(name: string | null): Promise<Answer> {
-  const what = name ? `“${name}”` : 'this drawing';
   const dialog = document.createElement('dialog');
   dialog.className = 'unsaved';
   dialog.innerHTML = `
     <form method="dialog">
-      <p class="question"><strong>Save your changes to ${what}?</strong></p>
+      <p class="question"><strong>Save your changes to <span class="what"></span>?</strong></p>
       <p class="note">If you don’t save, your changes will be lost.</p>
       <menu>
         <button value="discard" class="discard" type="submit">Don’t Save</button>
@@ -35,6 +39,11 @@ export function askAboutUnsaved(name: string | null): Promise<Answer> {
         <button value="save" class="primary" type="submit" autofocus>Save</button>
       </menu>
     </form>`;
+  // The name comes off the disk, so it is written in as text and never as
+  // markup. A file called `<img src=x onerror=...>.mol` would otherwise run
+  // whatever it liked inside the window, and the window can read and write
+  // files through HexSketch's own commands.
+  named(dialog, name ? `“${name}”` : 'this drawing');
   document.body.append(dialog);
   return new Promise<Answer>((resolve) => {
     dialog.addEventListener('close', () => {
@@ -63,9 +72,9 @@ export function askAboutMolfile(name: string, lost: string): Promise<MolfileAnsw
   dialog.className = 'unsaved';
   dialog.innerHTML = `
     <form method="dialog">
-      <p class="question"><strong>Save “${name}” as a molfile?</strong></p>
-      <p class="note">A molfile holds the structure only. The ${lost} in this
-        drawing would not be saved. Saving as ChemDraw XML keeps all of it.</p>
+      <p class="question"><strong>Save <span class="what"></span> as a molfile?</strong></p>
+      <p class="note">A molfile holds the structure only. The <span class="lost"></span> in
+        this drawing would not be saved. Saving as ChemDraw XML keeps all of it.</p>
       <menu>
         <button value="mol" class="discard" type="submit">Molfile Anyway</button>
         <span class="spacer"></span>
@@ -73,6 +82,9 @@ export function askAboutMolfile(name: string, lost: string): Promise<MolfileAnsw
         <button value="cdxml" class="primary" type="submit" autofocus>Save as CDXML…</button>
       </menu>
     </form>`;
+  // As above: the name is the file's own and is never treated as markup.
+  named(dialog, `“${name}”`);
+  dialog.querySelector('.lost')!.textContent = lost;
   document.body.append(dialog);
   return new Promise<MolfileAnswer>((resolve) => {
     dialog.addEventListener('close', () => {

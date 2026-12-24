@@ -82,6 +82,16 @@ in the status bar: nobody is watching the window when the operating system
 starts HexSketch, and an empty sheet with no explanation is the worst
 possible answer.
 
+### Names from the disk
+
+A file name is written into the two dialogs as text, never as markup. Names
+may hold any character but `/` on macOS and Linux, angle brackets and quotes
+among them, and script in this window is not idle mischief: the window reads
+and writes files through HexSketch's own commands, so a drawing sent to
+someone could otherwise read or overwrite their other files. Everywhere else
+a name reaches the screen it goes through the status line, which sets text
+and not markup.
+
 ### Where the window opens
 
 The window reopens where it was left, unless that place is on a screen that
