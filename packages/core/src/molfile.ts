@@ -221,9 +221,13 @@ function readV3000(lines: string[]): { atoms: RawAtom[]; bonds: RawBond[] } {
   const atoms: RawAtom[] = [], bonds: RawBond[] = [];
   const number = new Map<string, number>();
   let block = '';
+  // What the COUNTS line says is in here, to check what was read against.
+  let saidAtoms = -1, saidBonds = -1;
   const keys = (fields: string[]) => Object.fromEntries(fields.filter((f) => f.includes('=')).map((f) => { const k = f.indexOf('='); return [f.slice(0, k).toUpperCase(), f.slice(k + 1)]; }));
   for (const l of body) {
     const t = l.trim();
+    const counts = /^COUNTS\s+(\d+)\s+(\d+)/.exec(t);
+    if (counts) { saidAtoms = Number(counts[1]); saidBonds = Number(counts[2]); continue; }
     const begin = /^BEGIN (\w+)/.exec(t), end = /^END (\w+)/.exec(t);
     if (begin) { block = begin[1]!; continue; }
     if (end) { block = ''; if (end[1] === 'CTAB') break; continue; }
@@ -237,9 +241,22 @@ function readV3000(lines: string[]): { atoms: RawAtom[]; bonds: RawBond[] } {
       const k = keys(f.slice(4));
       // CFG: 1 up, 2 either, 3 down, as V2000's 1, 4 (3 on a double bond) and 6.
       const cfg = Number(k.CFG ?? 0), type = Number(f[1]) || 1;
-      bonds.push({ a: number.get(f[2]!) ?? 0, b: number.get(f[3]!) ?? 0, type, stereo: cfg === 1 ? 1 : cfg === 3 ? 6 : cfg === 2 ? (type === 2 ? 3 : 4) : 0 });
+      // A bond names its two atoms by the number the ATOM block gave them.
+      // One that names an atom this file never listed used to be kept as a
+      // bond from atom 0, and dropped later for naming no atom -- so the
+      // molecule quietly lost a bond. It is a damaged file, and says so.
+      const a = number.get(f[2]!), b = number.get(f[3]!);
+      if (a === undefined || b === undefined) throw new Error(`not a readable molfile: bond ${f[0]} joins an atom that is not in the file`);
+      bonds.push({ a, b, type, stereo: cfg === 1 ? 1 : cfg === 3 ? 6 : cfg === 2 ? (type === 2 ? 3 : 4) : 0 });
     }
   }
   if (!atoms.length && !body.length) throw new Error('not a molfile');
+  // The COUNTS line says what the file should hold. A file cut short simply
+  // stops, with no END BOND and nothing to mark the end, so without this it
+  // came back as whatever had been read by then: benzene's six carbons with
+  // nothing joining them, or two thirds of a ring. Reading fewer than were
+  // promised is how that shows.
+  if (saidAtoms >= 0 && atoms.length < saidAtoms) throw new Error(`not a readable molfile: it promises ${saidAtoms} atoms and holds ${atoms.length}`);
+  if (saidBonds >= 0 && bonds.length < saidBonds) throw new Error(`not a readable molfile: it promises ${saidBonds} bonds and holds ${bonds.length}`);
   return { atoms, bonds };
 }
