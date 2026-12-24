@@ -25,6 +25,7 @@
     "./ai": "./src/ai.ts",
     "./style.css": "./src/style.css",
     "./chat": "./src/chat.ts",
-    "./menus": "./src/menus.ts"
+    "./menus": "./src/menus.ts",
+    "./reason": "./src/reason.ts"
   }
 }

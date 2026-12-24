@@ -5,6 +5,7 @@ import { findStructure, needsAnotherTurn, pageTools, prepare, prepareSteps, safe
 import { createAiLayer, formatted, type AiLayer } from './ai.ts';
 import type { AppApi } from './app.ts';
 import * as browser from './openrouter.ts';
+import { reasonOf } from './reason.ts';
 
 /**
  * Where the chat gets its model from. The website talks to OpenRouter from the
@@ -138,7 +139,7 @@ class Chat {
 
   private async loadModels(): Promise<void> {
     let models: browser.Model[];
-    try { models = await this.or.toolModels(); } catch (err) { this.say('error', (err as Error).message); return; }
+    try { models = await this.or.toolModels(); } catch (err) { this.say('error', reasonOf(err)); return; }
     const top = this.or.suggested(models);
     const option = (m: browser.Model) => Object.assign(document.createElement('option'), { value: m.id, textContent: m.free ? `${m.name} (free)` : m.name });
     const group = (label: string, list: browser.Model[]) => {
@@ -261,7 +262,7 @@ class Chat {
       this.lastSeen = (await this.describe()) ?? '';
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
-        this.say('error', (err as Error).message);
+        this.say('error', reasonOf(err));
         if (this.or.isSignedOut(err)) this.or.setApiKey(null);
       }
     } finally {

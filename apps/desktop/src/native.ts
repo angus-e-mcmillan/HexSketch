@@ -9,6 +9,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { Channel } from '@tauri-apps/api/core';
+import { reasonOf } from '@hexsketch/web/reason';
 
 export interface NativeDocument { path: string; name: string; text: string | null; bytes: string | null }
 export interface Recent { path: string; name: string }
@@ -22,7 +23,7 @@ export const isFailed = (err: unknown): err is Failed =>
 
 /** The message of whatever went wrong, from Rust or from here. */
 export const reason = (err: unknown): string =>
-  isFailed(err) ? err.message : err instanceof Error ? err.message : String(err);
+  isFailed(err) ? err.message : reasonOf(err);
 
 // ------------------------------------------------------------------- files
 
