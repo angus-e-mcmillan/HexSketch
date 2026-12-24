@@ -73,8 +73,14 @@ export interface AppApi {
    * an SD file's first record, or a PNG with a structure in it. For a host
    * that finds files itself (the desktop app) and for files dropped on the
    * window.
+   *
+   * Null means it opened. Anything else is why it did not, already shown in
+   * the window and returned so a host can say it more loudly: the desktop
+   * application puts it in a dialog when the file came from a double-click in
+   * Finder, where a line in the status bar would go unread. A host that keeps
+   * track of which file is open must not adopt one it gets a reason for.
    */
-  openFile: (name: string, data: ArrayBuffer) => Promise<void>;
+  openFile: (name: string, data: ArrayBuffer) => Promise<string | null>;
   /**
    * The menu bar, as the app itself draws it: the same items, the same state,
    * the same actions. The desktop app builds its native menus from this, so
@@ -586,25 +592,35 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   /**
    * Put a file to the editor, however it was found: chosen in the browser,
    * chosen in the desktop app's own dialog, or dropped on the window.
+   *
+   * Returns null if the drawing was replaced, else why it was not. A file
+   * that cannot be read says so and leaves the drawing alone, and the caller
+   * has to know that:
+   * the desktop application would otherwise take the window's title, its
+   * Save, and its idea of which file is open from a file it never opened,
+   * and the next Save would write the drawing still on screen over it.
    */
-  async function openFile(name: string, data: ArrayBuffer): Promise<void> {
+  async function openFile(name: string, data: ArrayBuffer): Promise<string | null> {
     if (/\.png$/i.test(name)) {
       // A PNG exported or copied from HexSketch carries its structure.
       const payload = payloadFromPng(new Uint8Array(data));
       const p = payload ? await decodePayload(payload) : null;
-      if (p) editor.doc.replace(p.mol, p.objects, p.groups, p.style);
-      else flash(`${name} has no HexSketch structure in it`);
-      return;
+      if (!p) { const why = `${name} has no HexSketch structure in it`; flash(why); return why; }
+      editor.doc.replace(p.mol, p.objects, p.groups, p.style);
+      return null;
     }
     const text = new TextDecoder().decode(data);
     if (/\.(mol|sdf)$/i.test(name) || /V2000/.test(text.split('\n')[3] ?? '')) {
       // First record of an SD file, or a molfile.
-      try { editor.doc.replace(readMolfile(text.split('$$$$')[0]!, editor.doc.style.bondLength)); }
-      catch (err) { flash(`Could not open ${name}: ${(err as Error).message}`); }
-      return;
+      try { editor.doc.replace(readMolfile(text.split('$$$$')[0]!, editor.doc.style.bondLength)); return null; }
+      catch (err) { const why = `Could not open ${name}: ${(err as Error).message}`; flash(why); return why; }
     }
     // A file that is not CDXML, or is damaged, says so and leaves the drawing as it was.
-    if (!/<(CDXML|page|fragment)\b/.test(text)) { flash(`Could not open ${name}: not a CDXML or MOL file`); return; }
+    if (!/<(CDXML|page|fragment)\b/.test(text)) {
+      const why = `Could not open ${name}: not a CDXML or MOL file`;
+      flash(why);
+      return why;
+    }
     try {
       const style = readCdxmlStyle(text, editor.doc.style);
       const opened = readCdxmlDocument(text);
@@ -612,8 +628,11 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       if ([...opened.mol.atoms()].every((a) => a.x === 0 && a.y === 0)) layout2D(opened.mol, style.bondLength);
       editor.doc.page = readCdxmlPage(text) ?? editor.doc.page;
       editor.doc.replace(opened.mol, opened.objects, opened.groups, style);
+      // An empty page is a file that was read: it opened, there is just
+      // nothing in it, and it is the document now.
       if (!opened.mol.atomCount && !opened.objects.length) flash(`${name} has nothing in it that HexSketch can show`);
-    } catch (err) { flash(`Could not open ${name}: ${(err as Error).message}`); }
+      return null;
+    } catch (err) { const why = `Could not open ${name}: ${(err as Error).message}`; flash(why); return why; }
   }
 
   $<HTMLInputElement>('fileInput').addEventListener('change', async (e) => {

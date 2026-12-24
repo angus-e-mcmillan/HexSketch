@@ -70,6 +70,12 @@ fn recent_files(app: tauri::State<'_, App>) -> Vec<Recent> {
     settings.recent
 }
 
+/// Empty the Open Recent list. The files themselves are left alone.
+#[tauri::command]
+fn clear_recent(app: tauri::State<'_, App>) {
+    app.update(|s| s.recent.clear());
+}
+
 /// Where the settings file goes: beside the application's other data, which is
 /// `~/Library/Application Support/com.hexsketch.desktop` on macOS and
 /// `%APPDATA%\com.hexsketch.desktop` on Windows.
@@ -139,12 +145,14 @@ pub fn run() {
             update_menu,
             remember_window,
             recent_files,
+            clear_recent,
             files::open_dialog,
             files::open_file,
             files::save_dialog,
             files::save_open_file,
             files::open_file_path,
             files::close_file,
+            files::adopt_file,
             files::take_pending_file,
             chat::signed_in,
             chat::set_key,

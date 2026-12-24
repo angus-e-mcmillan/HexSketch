@@ -86,7 +86,7 @@ fn read(path: &Path) -> Result<Document, String> {
 
 /// Ask for a file and read it. `None` when the user cancels.
 #[tauri::command]
-pub async fn open_dialog(window: tauri::Window, app: State<'_, App>) -> Result<Option<Document>, String> {
+pub async fn open_dialog(window: tauri::Window) -> Result<Option<Document>, String> {
     let mut dialog = window.dialog().file().set_title("Open a structure");
     for (name, exts) in READABLE {
         dialog = dialog.add_filter(*name, exts);
@@ -98,19 +98,26 @@ pub async fn open_dialog(window: tauri::Window, app: State<'_, App>) -> Result<O
     });
     let Ok(Some(picked)) = rx.await else { return Ok(None) };
     let path = picked.into_path().map_err(|e| e.to_string())?;
-    let doc = read(&path)?;
-    remember(&app, &path);
-    Ok(Some(doc))
+    Ok(Some(read(&path)?))
 }
 
 /// Read a file the application already knows of: one chosen from Open Recent,
 /// one dropped on the window, or one the operating system opened HexSketch for.
 #[tauri::command]
-pub fn open_file(app: State<'_, App>, path: String) -> Result<Document, String> {
-    let path = PathBuf::from(path);
-    let doc = read(&path)?;
-    remember(&app, &path);
-    Ok(doc)
+pub fn open_file(path: String) -> Result<Document, String> {
+    read(&PathBuf::from(path))
+}
+
+/// This file is the document the window is showing: what Save writes over,
+/// and what Open Recent offers again.
+///
+/// Said by the window and not taken for granted when a file is read, because
+/// only the window knows whether the editor could make sense of it. A file
+/// that fails to open must not become the document: the next Save would write
+/// the drawing still on screen straight over it.
+#[tauri::command]
+pub fn adopt_file(app: State<'_, App>, path: String) {
+    remember(&app, &PathBuf::from(path));
 }
 
 fn remember(app: &App, path: &Path) {
@@ -234,7 +241,8 @@ pub fn accept(app: &AppHandle, path: &Path) -> bool {
     let Some(state) = app.try_state::<App>() else {
         return false;
     };
-    remember(&state, path);
+    // Not adopted here: whether this is the document is the window's to say,
+    // once the editor has actually read it.
     *state.pending.lock().expect("the waiting file") = Some(doc);
     let _ = app.emit("file-waiting", ());
     true

@@ -158,9 +158,17 @@ test('files opened before are offered again, and only when there are some', () =
   const recent = [{ path: '/a/aspirin.cdxml', name: 'aspirin.cdxml' }, { path: '/b/boc.mol', name: 'boc.mol' }];
   const built = tree(editor(menus), recent);
   const list = at(built, 'File/Open Recent')?.children ?? [];
-  assert.deepEqual(list.map((n) => n.label), ['aspirin.cdxml', 'boc.mol']);
+  const files = list.filter((n) => !n.separator && n.id !== 'clear-recent');
+  assert.deepEqual(files.map((n) => n.label), ['aspirin.cdxml', 'boc.mol']);
   // Named by the whole path, because two folders may hold the same name.
-  assert.deepEqual(list.map((n) => n.id), ['recent//a/aspirin.cdxml', 'recent//b/boc.mol']);
+  assert.deepEqual(files.map((n) => n.id), ['recent//a/aspirin.cdxml', 'recent//b/boc.mol']);
+  // The way out of the list, under a line, as every document application has.
+  assert.equal(list[list.length - 1]?.id, 'clear-recent');
+  assert.equal(list[list.length - 1]?.label, 'Clear Menu');
+  assert.ok(list[list.length - 2]?.separator, 'a line above it');
+  // Its id must not start with "recent/", or clicking it would be read as a
+  // path and HexSketch would try to open a file called "clear".
+  assert.ok(!list[list.length - 1]!.id.startsWith('recent/'));
 });
 
 test('each platform gets the menus it expects', () => {

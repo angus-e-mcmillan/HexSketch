@@ -33,6 +33,8 @@ export const saveDialog = (name: string, kind: string, contents: { text?: string
 export const saveOpenFile = (contents: { text?: string; bytes?: string }) =>
   invoke<string | null>('save_open_file', { contents });
 export const openFilePath = () => invoke<string | null>('open_file_path');
+/** This file is the document now: Save writes over it and Open Recent offers it. */
+export const adoptFile = (path: string) => invoke<void>('adopt_file', { path });
 export const closeFile = () => invoke<void>('close_file');
 /** A file the operating system handed over, if one is waiting. Taking it clears it. */
 export const takePendingFile = () => invoke<NativeDocument | null>('take_pending_file');
@@ -57,6 +59,8 @@ export function base64(bytes: Uint8Array): string {
 
 export const rememberWindow = (state: WindowState) => invoke<void>('remember_window', { state });
 export const recentFiles = () => invoke<Recent[]>('recent_files');
+/** Empty Open Recent. The files themselves are untouched. */
+export const clearRecent = () => invoke<void>('clear_recent');
 
 // -------------------------------------------------------------- openrouter
 

@@ -55,6 +55,15 @@ opened is a molfile, Save says so and offers ChemDraw XML, which keeps all of
 it. A drawing that is only a structure saves straight back to its molfile
 with nothing to say about it.
 
+A file HexSketch cannot read does not become the document. The drawing on
+screen is left alone, the window keeps its name, and Save still writes to
+whatever was open before — so opening a damaged file cannot destroy it by
+writing the wrong drawing over it. When the file came from a double-click
+rather than from the Open dialog, the reason is a dialog rather than a line
+in the status bar: nobody is watching the window when the operating system
+starts HexSketch, and an empty sheet with no explanation is the worst
+possible answer.
+
 Two formats cannot be written back over at all, so Save asks where to put the
 drawing instead of touching them: an SD file, because it holds a list of
 structures and HexSketch shows only the first, so writing one back would

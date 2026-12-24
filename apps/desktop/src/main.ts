@@ -3,6 +3,7 @@ import { mountApp, type AppApi } from '@hexsketch/web';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { message } from '@tauri-apps/plugin-dialog';
 import { writeCdxml, writeMolfile } from '@hexsketch/core';
 import * as menu from './menu.ts';
 import * as native from './native.ts';
@@ -87,13 +88,26 @@ async function mayDiscard(): Promise<boolean> {
   return !unsaved.changed;
 }
 
-/** Put a file the Rust side read into the editor, and name the window after it. */
-async function put(doc: native.NativeDocument): Promise<void> {
-  await api.openFile(doc.name, native.contentsOf(doc));
+/**
+ * Put a file the Rust side read into the editor, and name the window after it.
+ *
+ * Only if it actually opened. A file HexSketch cannot read leaves the drawing
+ * as it was, and must not become the document: the window would be named
+ * after a file it is not showing, and the next Save would write the drawing
+ * still on screen straight over it.
+ */
+async function put(doc: native.NativeDocument): Promise<string | null> {
+  // Whatever was open before stays open; the editor has shown the reason.
+  const why = await api.openFile(doc.name, native.contentsOf(doc));
+  if (why) return why;
+  // Only now is this the document: the file the window is showing, the one
+  // Save writes over, and the one Open Recent offers again.
+  await native.adoptFile(doc.path);
   api.reveal();
   unsaved.saved();
   await title();
   await installMenu();
+  return null;
 }
 
 /** The window's title: the file being edited, as every document application does. */
@@ -188,6 +202,7 @@ void listen<string>('menu', (event) => {
     return;
   }
   if (id === 'chat') { void chat(); return; }
+  if (id === 'clear-recent') { void native.clearRecent().then(installMenu).catch(complain('empty the list')); return; }
   if (id.startsWith('recent/')) { void openRecent(id.slice('recent/'.length)); return; }
   // New throws the drawing away and there is then no file to save over.
   if (id === 'File/New') { void startNew(); return; }
@@ -283,7 +298,12 @@ async function takeWaitingFile(): Promise<void> {
     // A file arriving while something unsaved is on the sheet must not
     // overwrite it without asking, exactly as Open does not.
     if (!(await mayDiscard())) return;
-    await put(doc);
+    const why = await put(doc);
+    // Said in a dialog, not in the status bar. Nobody is watching the window
+    // when the operating system starts HexSketch to open a file: the line
+    // would fade in three seconds, behind the welcome guide on a first run,
+    // and all the user would see is an empty sheet and no reason for it.
+    if (why) await message(why, { title: 'HexSketch', kind: 'error' });
   } catch (err) {
     api.flash(native.reason(err));
   }

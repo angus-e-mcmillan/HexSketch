@@ -123,7 +123,13 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
       if (recent.length) {
         fileItems.push({
           id: 'recent', label: 'Open Recent', enabled: true,
-          children: recent.map((r) => ({ id: `recent/${r.path}`, label: r.name, enabled: true })),
+          children: [
+            ...recent.map((r) => ({ id: `recent/${r.path}`, label: r.name, enabled: true })),
+            sep('recent/sep'),
+            // Where every document application puts it, and the only way to
+            // get a file out of this list without deleting it from the disk.
+            { id: 'clear-recent', label: 'Clear Menu', enabled: true },
+          ],
         });
       }
       fileItems.push(sep('File/sep-save'), { id: 'save', label: 'Save', accelerator: 'CmdOrCtrl+S', enabled: true });
