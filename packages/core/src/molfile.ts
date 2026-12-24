@@ -161,9 +161,28 @@ function readV2000(lines: string[], counts: string): { atoms: RawAtom[]; bonds: 
     }
     atoms.push({ x, y, symbol, charge: CHARGE[code] ?? 0, isotope: null, radical: code === 4 ? 2 : 0, valence: Number(l.slice(48, 51)) || 0 });
   }
+  // A bond line names the two atoms it joins. Read the same way the atom
+  // lines are -- fixed columns, else the same fields separated by spaces --
+  // and held to the same standard: a line that names no pair of atoms in this
+  // file is damaged or missing, and the file is refused.
+  //
+  // It used to be taken as written. A missing line read as a bond from atom 0
+  // to atom 0, which is dropped later for naming no atom, so a molfile cut
+  // short after its atoms came back as benzene's six carbons with nothing
+  // joining them, and one cut among its bonds came back as half a ring. Both
+  // are a different molecule, read without a word said.
+  const names = (n: number) => Number.isInteger(n) && n >= 1 && n <= nAtoms;
   for (let i = 0; i < nBonds; i++) {
     const l = lines[4 + nAtoms + i] ?? '';
-    bonds.push({ a: Number(l.slice(0, 3)), b: Number(l.slice(3, 6)), type: Number(l.slice(6, 9)) || 1, stereo: Number(l.slice(9, 12)) || 0 });
+    let a = Number(l.slice(0, 3)), b = Number(l.slice(3, 6));
+    let type = Number(l.slice(6, 9)) || 1, stereo = Number(l.slice(9, 12)) || 0;
+    if (!names(a) || !names(b)) {
+      const f = l.trim().split(/\s+/);
+      a = Number(f[0] ?? NaN); b = Number(f[1] ?? NaN);
+      if (!names(a) || !names(b)) throw new Error(`not a readable molfile: bond line ${i + 1} is damaged or missing`);
+      type = Number(f[2]) || 1; stereo = Number(f[3]) || 0;
+    }
+    bonds.push({ a, b, type, stereo });
   }
   // Properties block: charges, radicals and isotopes replace the atom-line values; an alias is an atom's label.
   let cleared = false;
