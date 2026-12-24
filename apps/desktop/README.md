@@ -102,6 +102,27 @@ someone could otherwise read or overwrite their other files. Everywhere else
 a name reaches the screen it goes through the status line, which sets text
 and not markup.
 
+### A damaged file is not taken as the document
+
+Opening a file only makes it the document — the name in the title bar, the
+entry in Open Recent, the file Save writes over — once the editor says it
+read a drawing out of it. A molfile that is damaged throws, and always did.
+CDXML does not: it is read leniently, which is what lets HexSketch open the
+dialects other programs write, so a damaged file comes back as a drawing
+rather than as an error. Two damages are now refused instead:
+
+- **Nothing came out of it.** Contents turned to rubbish still carry the
+  `<CDXML>` that says what the file is, and read as an empty drawing —
+  indistinguishable from a file saved empty. Neither is taken.
+- **The file stops in the middle.** A copy that was cut short leaves a root
+  element opened and never closed, and the reader hands back whichever atoms
+  survived. That is the worse kind of wrong, because a partial structure
+  looks like a drawing.
+
+Either way the drawing on screen stays as it was, the file is not adopted,
+and a dialog says why — so the next Save cannot write a blank, or a fragment,
+over the bytes a chemist might still recover their route from.
+
 ### Where the window opens
 
 The window reopens where it was left, unless that place is on a screen that

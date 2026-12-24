@@ -642,16 +642,42 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       flash(why);
       return why;
     }
+    // A whole CDXML document closes its root. If this one opened a <CDXML>
+    // and never closed it, the file is cut short -- a copy that stopped, a
+    // disk that gave out -- and the reader, being lenient, would hand back
+    // whichever atoms happened to survive. A partial structure is the
+    // dangerous kind of wrong: it looks like a drawing, so it is taken as the
+    // document, and the next Save writes those few atoms over the whole
+    // route. (A file holding only a <fragment>, as other programs write, has
+    // no <CDXML> to close and is not touched by this.)
+    if (/<CDXML\b/.test(text) && !/<\/CDXML\s*>/.test(text)) {
+      const why = `Could not open ${name}: the file stops in the middle, so part of the drawing is missing`;
+      flash(why);
+      return why;
+    }
     try {
       const style = readCdxmlStyle(text, editor.doc.style);
       const opened = readCdxmlDocument(text);
+      // Nothing came out of it. CDXML is read leniently -- a file that is cut
+      // short, or whose middle a bad disk turned to rubbish, still carries the
+      // <CDXML> that got us this far, and the reader does not throw: it
+      // returns an empty drawing. Which is exactly what a file saved with
+      // nothing in it returns, and nothing here can tell those two apart.
+      //
+      // One of them is safe to take as the document and the other is not.
+      // Taking it names the window after that file, puts it in Open Recent,
+      // and points Save at it -- so the next Save writes this drawing over
+      // the bytes a chemist might still have got their route back out of.
+      // Neither has anything to show, so neither is taken.
+      if (!opened.mol.atomCount && !opened.objects.length) {
+        const why = `Could not open ${name}: there is nothing in it HexSketch can read`;
+        flash(why);
+        return why;
+      }
       // Files without coordinates (from other programs) get laid out.
       if ([...opened.mol.atoms()].every((a) => a.x === 0 && a.y === 0)) layout2D(opened.mol, style.bondLength);
       editor.doc.page = readCdxmlPage(text) ?? editor.doc.page;
       editor.doc.replace(opened.mol, opened.objects, opened.groups, style);
-      // An empty page is a file that was read: it opened, there is just
-      // nothing in it, and it is the document now.
-      if (!opened.mol.atomCount && !opened.objects.length) flash(`${name} has nothing in it that HexSketch can show`);
       return null;
     } catch (err) { const why = `Could not open ${name}: ${(err as Error).message}`; flash(why); return why; }
   }
