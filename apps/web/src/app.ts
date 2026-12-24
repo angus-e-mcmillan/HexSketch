@@ -49,6 +49,17 @@ export interface AppOptions {
   files?: {
     save?: (name: string, kind: 'cdxml' | 'mol' | 'png' | 'svg' | 'pdf', blob: Blob) => void | Promise<void>;
     open?: () => void | Promise<void>;
+    /**
+     * What the drawing is called where the host keeps it, without its
+     * extension, or null when it is not in a file yet.
+     *
+     * A host that has a file for the drawing says so, and every dialog then
+     * offers that name rather than HexSketch's stand-in: Save As on
+     * `tosylate-route.cdxml` offers `tosylate-route.cdxml`, and exporting it
+     * offers `tosylate-route.png`. On the website there is no file, so the
+     * stand-in is all there is and nothing changes.
+     */
+    baseName?: () => string | null | Promise<string | null>;
   };
   /**
    * How to open a link to somewhere else. The desktop application sends them
@@ -580,9 +591,19 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   /** The kind of file, from its name, for a host that must offer it in a dialog. */
   const kindOf = (name: string) => (/\.(cdxml|mol|png|svg|pdf)$/i.exec(name)?.[1]?.toLowerCase() ?? 'cdxml') as 'cdxml' | 'mol' | 'png' | 'svg' | 'pdf';
 
+  /** The name to offer: the host's own for this drawing, keeping the extension. */
+  async function offered(name: string): Promise<string> {
+    const base = await opts.files?.baseName?.();
+    const dot = name.lastIndexOf('.');
+    return base && dot > 0 ? base + name.slice(dot) : name;
+  }
+
   function downloadBlob(name: string, blob: Blob) {
     // The desktop app asks where to put it instead, and writes it itself.
-    if (opts.files?.save) { void opts.files.save(name, kindOf(name), blob); return; }
+    if (opts.files?.save) {
+      void offered(name).then((as) => opts.files!.save!(as, kindOf(name), blob));
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement('a'), { href: url, download: name });
     a.click();

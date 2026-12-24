@@ -66,6 +66,16 @@ emptying it and filling it again. A crash, a full disk or a network share
 that goes away mid-save therefore leaves the drawing that was there, not half
 of each; and a file that was private to its owner stays that way.
 
+### What a dialog calls the file
+
+Save As, Save as MOL and every Export offer the drawing's own name: on
+`tosylate-route.mol` they suggest `tosylate-route.cdxml` and
+`tosylate-route.png`, not `structure.cdxml` and `drawing.png`. The editor
+suggests those stand-ins because on the website there is no file to name it
+after; the desktop app has one, so it says so through `files.baseName` and
+every dialog picks it up. Before a new drawing has been saved there is still
+no file, and the stand-in stands.
+
 ### What opening a file does
 
 Dropping a file on the window opens it, and asks about unsaved work first,

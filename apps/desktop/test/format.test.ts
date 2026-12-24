@@ -77,3 +77,39 @@ describe('listing what would be lost', () => {
     assert.equal(listed(['arrows', 'captions', 'shapes']), 'arrows, captions and shapes');
   });
 });
+
+/**
+ * What a dialog offers to call the file.
+ *
+ * Mirrors app.ts's `offered`: the host's own name for the drawing, keeping
+ * whatever extension HexSketch chose for the format being written.
+ */
+const offered = (name: string, base: string | null): string => {
+  const dot = name.lastIndexOf('.');
+  return base && dot > 0 ? base + name.slice(dot) : name;
+};
+
+describe('the name a dialog offers', () => {
+  it('is the one the drawing already has', () => {
+    // Save As on tosylate-route.cdxml offers that name back, not "structure".
+    assert.equal(offered('structure.cdxml', 'tosylate-route'), 'tosylate-route.cdxml');
+    assert.equal(offered('structure.mol', 'tosylate-route'), 'tosylate-route.mol');
+  });
+
+  it('carries the drawing\'s name into an export, with the picture\'s extension', () => {
+    assert.equal(offered('drawing.png', 'tosylate-route'), 'tosylate-route.png');
+    assert.equal(offered('drawing.svg', 'tosylate-route'), 'tosylate-route.svg');
+    assert.equal(offered('drawing.pdf', 'tosylate-route'), 'tosylate-route.pdf');
+  });
+
+  it('falls back to the stand-in when there is no file yet', () => {
+    // On the website, and before a new drawing has ever been saved.
+    assert.equal(offered('structure.cdxml', null), 'structure.cdxml');
+    assert.equal(offered('drawing.png', null), 'drawing.png');
+    assert.equal(offered('drawing.png', ''), 'drawing.png');
+  });
+
+  it('keeps every part of a name but the last', () => {
+    assert.equal(offered('structure.cdxml', 'step.2.purification'), 'step.2.purification.cdxml');
+  });
+});

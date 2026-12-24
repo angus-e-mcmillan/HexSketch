@@ -42,6 +42,13 @@ const api: AppApi = mountApp({
   // a second window of a structure editor.
   openExternal: (url) => openUrl(url).catch((err: unknown) => api.flash(`Could not open ${url}: ${native.reason(err)}`)),
   files: {
+    // What this drawing is called on disk, so Save As and every Export offer
+    // its own name rather than "structure" or "drawing". With no file yet
+    // there is nothing to offer and HexSketch's stand-in stands.
+    baseName: async () => {
+      const path = await native.openFilePath().catch(() => null);
+      return nameOf(path)?.replace(/\.[^.]*$/, '') ?? null;
+    },
     // Every Save and Export comes through here, so one dialog serves them all.
     async save(name, kind, blob) {
       try {
