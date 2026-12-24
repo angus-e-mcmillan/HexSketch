@@ -3,10 +3,11 @@ import { mountApp, type AppApi } from '@hexsketch/web';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { writeCdxml } from '@hexsketch/core';
+import { writeCdxml, writeMolfile } from '@hexsketch/core';
 import * as menu from './menu.ts';
 import * as native from './native.ts';
-import { askAboutUnsaved, Unsaved } from './unsaved.ts';
+import { askAboutMolfile, askAboutUnsaved, Unsaved } from './unsaved.ts';
+import { formatOf, listed, lostInMolfile, type Writable } from './format.ts';
 
 /**
  * HexSketch as a desktop application.
@@ -20,6 +21,9 @@ import { askAboutUnsaved, Unsaved } from './unsaved.ts';
  */
 
 const win = getCurrentWindow();
+
+/** The file's own name, without the folders above it. */
+const nameOf = (path: string | null | undefined): string | null => path?.split(/[\\/]/).pop() || null;
 
 /** Hand bytes the editor has written to the Rust side to put somewhere. */
 async function save(name: string, kind: string, blob: Blob): Promise<string | null> {
@@ -73,7 +77,7 @@ const unsaved = new Unsaved(() => api.editor.doc.undoDepth);
  */
 async function mayDiscard(): Promise<boolean> {
   if (!unsaved.changed) return true;
-  const name = (await native.openFilePath().catch(() => null))?.split(/[\\/]/).pop() ?? null;
+  const name = nameOf(await native.openFilePath().catch(() => null));
   const answer = await askAboutUnsaved(name);
   if (answer === 'cancel') return false;
   if (answer === 'discard') return true;
@@ -94,30 +98,60 @@ async function put(doc: native.NativeDocument): Promise<void> {
 
 /** The window's title: the file being edited, as every document application does. */
 async function title(): Promise<void> {
-  const path = await native.openFilePath().catch(() => null);
-  const name = path?.split(/[\\/]/).pop();
+  const name = nameOf(await native.openFilePath().catch(() => null));
   // A dot before the name, as editors mark a document with work in it that is
   // not yet on disk.
   const mark = unsaved.changed ? '• ' : '';
   await win.setTitle(name ? `${mark}${name} — HexSketch` : `${mark}HexSketch`).catch(() => {});
 }
 
-/** Save over the file being edited; with none yet, ask where to put it. */
-async function saveNow(): Promise<void> {
+/** The drawing written out as a given format's text. */
+function serialise(format: Writable): string {
   const doc = api.editor.doc;
-  const cdxml = writeCdxml(doc.mol, doc.style, doc.objects, { page: doc.page, groups: doc.groups });
+  return format === 'mol'
+    ? writeMolfile(doc.mol, doc.style.bondLength)
+    : writeCdxml(doc.mol, doc.style, doc.objects, { page: doc.page, groups: doc.groups });
+}
+
+/**
+ * Save over the file being edited; with none yet, ask where to put it.
+ *
+ * What is written is whatever the file already is, not always CDXML: a file
+ * called `.mol` with ChemDraw XML inside it is one that nothing can open,
+ * HexSketch included, because every reader trusts the name before it looks.
+ */
+async function saveNow(): Promise<void> {
   try {
-    const written = await native.saveOpenFile({ text: cdxml });
-    if (written) {
-      unsaved.saved();
-      api.flash(`Saved to ${written}`);
-      await title();
-      return;
+    const path = await native.openFilePath().catch(() => null);
+    let format = formatOf(path);
+    // A molfile is a structure and nothing else. If the drawing has more than
+    // that in it, say so now rather than let it go quietly.
+    if (format === 'mol') {
+      const lost = lostInMolfile(api.editor.doc.objects);
+      if (lost.length) {
+        const answer = await askAboutMolfile(nameOf(path) ?? 'this file', listed(lost));
+        if (answer === 'cancel') return;
+        // Keeping everything means it cannot go in this file: ask where instead.
+        if (answer === 'cdxml') format = null;
+      }
     }
-    const path = await native.saveDialog('structure.cdxml', 'cdxml', { text: cdxml });
-    if (path) {
+    if (format) {
+      const written = await native.saveOpenFile({ text: serialise(format) });
+      if (written) {
+        unsaved.saved();
+        api.flash(`Saved to ${written}`);
+        await title();
+        return;
+      }
+    }
+    // Nothing to write over, or nothing this drawing fits in whole. The name
+    // offered keeps the file's own, so Save As on benzene.mol suggests
+    // benzene.cdxml rather than starting again at "structure".
+    const suggested = nameOf(path)?.replace(/\.[^.]*$/, '') ?? 'structure';
+    const saved = await native.saveDialog(`${suggested}.cdxml`, 'cdxml', { text: serialise('cdxml') });
+    if (saved) {
       unsaved.saved();
-      api.flash(`Saved to ${path}`);
+      api.flash(`Saved to ${saved}`);
       await Promise.all([title(), installMenu()]);
     }
   } catch (err) {
@@ -232,9 +266,29 @@ ask.addEventListener('click', () => { void chat(); });
 // cannot be a menu item, stay on the right-click menu, as on the website.
 document.getElementById('menu')!.replaceChildren(ask);
 
-// A file the application was opened with: double-clicked in Finder or Explorer,
-// or chosen with "Open with". The Rust side has read it already.
-void listen<native.NativeDocument>('opened-with', (event) => { void put(event.payload); });
+/**
+ * A file the operating system handed over: double-clicked in Finder or
+ * Explorer, chosen with "Open with", or opened while HexSketch was already
+ * running.
+ *
+ * The Rust side holds it and only says that it is there; this comes and takes
+ * it. Nothing is pushed at the window and nothing is timed, so a file that
+ * arrives before this listener exists still waits, and being told twice is
+ * harmless because the second ask finds nothing.
+ */
+async function takeWaitingFile(): Promise<void> {
+  try {
+    const doc = await native.takePendingFile();
+    if (!doc) return;
+    // A file arriving while something unsaved is on the sheet must not
+    // overwrite it without asking, exactly as Open does not.
+    if (!(await mayDiscard())) return;
+    await put(doc);
+  } catch (err) {
+    api.flash(native.reason(err));
+  }
+}
+void listen('file-waiting', () => { void takeWaitingFile(); });
 
 // Closing the window is the last chance to keep the drawing.
 void win.onCloseRequested(async (event) => {
@@ -268,3 +322,5 @@ void win.onMoved(remember);
 
 void title();
 void installMenu();
+// A file HexSketch was started to open is already waiting by now.
+void takeWaitingFile();

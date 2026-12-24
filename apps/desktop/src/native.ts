@@ -34,6 +34,8 @@ export const saveOpenFile = (contents: { text?: string; bytes?: string }) =>
   invoke<string | null>('save_open_file', { contents });
 export const openFilePath = () => invoke<string | null>('open_file_path');
 export const closeFile = () => invoke<void>('close_file');
+/** A file the operating system handed over, if one is waiting. Taking it clears it. */
+export const takePendingFile = () => invoke<NativeDocument | null>('take_pending_file');
 
 /** The bytes of a document the Rust side read, whichever way it sent them. */
 export function contentsOf(doc: NativeDocument): ArrayBuffer {

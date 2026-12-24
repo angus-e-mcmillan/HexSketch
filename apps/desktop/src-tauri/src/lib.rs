@@ -19,7 +19,7 @@ mod signin;
 mod state;
 
 use hexsketch_store::{Recent, WindowState};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Wry};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Wry};
 
 use state::App;
 
@@ -81,7 +81,23 @@ fn settings_path(app: &tauri::AppHandle) -> std::path::PathBuf {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    // Must come before the other plugins, and only where it is needed: on
+    // Windows and Linux a file double-clicked while HexSketch is open starts a
+    // second copy of the application, which this hands back to the window that
+    // is already there. macOS reuses the running application itself.
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+        if let Some(path) = files::file_in_args(argv.into_iter().map(std::ffi::OsString::from)) {
+            files::accept(app, &path);
+        }
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.set_focus();
+        }
+    }));
+
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -108,14 +124,13 @@ pub fn run() {
                 }
             }
 
-            // A file the application was opened with: double-clicked, or chosen
-            // with "Open with". The window is told once it is listening.
-            if let Some(doc) = files::opened_with(&handle) {
-                let handle = handle.clone();
-                tauri::async_runtime::spawn(async move {
-                    tokio::time::sleep(std::time::Duration::from_millis(400)).await;
-                    let _ = handle.emit("opened-with", doc);
-                });
+            // A file named on the command line, which is how Windows and
+            // Linux say "open this": left for the window, which asks for it as
+            // soon as it is up. Nothing is timed and nothing is pushed, so a
+            // slow start cannot lose the file. macOS says it another way --
+            // see the event loop at the foot of this file.
+            if let Some(path) = files::file_in_args(std::env::args_os()) {
+                files::accept(&handle, &path);
             }
             Ok(())
         })
@@ -130,6 +145,7 @@ pub fn run() {
             files::save_open_file,
             files::open_file_path,
             files::close_file,
+            files::take_pending_file,
             chat::signed_in,
             chat::set_key,
             chat::models,
@@ -137,6 +153,16 @@ pub fn run() {
             chat::stop,
             signin::sign_in,
         ])
-        .run(tauri::generate_context!())
-        .expect("HexSketch could not start");
+        .build(tauri::generate_context!())
+        .expect("HexSketch could not start")
+        .run(|_app, _event| {
+            // How a file association works on macOS, and the only way it does:
+            // Finder does not start the application again with the file on the
+            // command line, it tells the running application to open it. A
+            // double-clicked .cdxml arrives here and nowhere else.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &_event {
+                files::accept_urls(_app, urls);
+            }
+        });
 }

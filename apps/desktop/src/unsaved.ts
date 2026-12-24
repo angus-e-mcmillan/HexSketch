@@ -48,6 +48,42 @@ export function askAboutUnsaved(name: string | null): Promise<Answer> {
   });
 }
 
+export type MolfileAnswer = 'mol' | 'cdxml' | 'cancel';
+
+/**
+ * Ask before Save narrows a drawing to fit the molfile it came from.
+ *
+ * Only asked when there is something to lose -- a structure on its own goes
+ * straight into its molfile without a word. Saving as CDXML is the answer
+ * offered first, because it is the one that keeps everything; going back is
+ * what Escape and clicking away mean, as everywhere else here.
+ */
+export function askAboutMolfile(name: string, lost: string): Promise<MolfileAnswer> {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'unsaved';
+  dialog.innerHTML = `
+    <form method="dialog">
+      <p class="question"><strong>Save “${name}” as a molfile?</strong></p>
+      <p class="note">A molfile holds the structure only. The ${lost} in this
+        drawing would not be saved. Saving as ChemDraw XML keeps all of it.</p>
+      <menu>
+        <button value="mol" class="discard" type="submit">Molfile Anyway</button>
+        <span class="spacer"></span>
+        <button value="cancel" type="submit">Cancel</button>
+        <button value="cdxml" class="primary" type="submit" autofocus>Save as CDXML…</button>
+      </menu>
+    </form>`;
+  document.body.append(dialog);
+  return new Promise<MolfileAnswer>((resolve) => {
+    dialog.addEventListener('close', () => {
+      const answer = dialog.returnValue;
+      dialog.remove();
+      resolve(answer === 'mol' || answer === 'cdxml' ? answer : 'cancel');
+    }, { once: true });
+    dialog.showModal();
+  });
+}
+
 /**
  * Whether the drawing has changed since it was last opened or saved.
  *

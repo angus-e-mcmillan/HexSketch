@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::state::App;
@@ -113,7 +113,7 @@ pub fn open_file(app: State<'_, App>, path: String) -> Result<Document, String> 
     Ok(doc)
 }
 
-fn remember(app: &State<'_, App>, path: &Path) {
+fn remember(app: &App, path: &Path) {
     app.update(|s| s.remember(path));
     *app.open_path.lock().expect("the open file") = Some(path.to_path_buf());
 }
@@ -212,14 +212,112 @@ pub fn close_file(app: State<'_, App>) {
     *app.open_path.lock().expect("the open file") = None;
 }
 
+/// The file the window should open next, if one is waiting.
+///
+/// Taken, not read: whoever asks first gets it and it is gone. The window asks
+/// once as it starts, and again whenever it is told one has arrived, so a file
+/// is opened exactly once however it turned up and whichever got there first.
+#[tauri::command]
+pub fn take_pending_file(app: State<'_, App>) -> Option<Document> {
+    app.pending.lock().expect("the waiting file").take()
+}
+
+/// Read a file the operating system has handed over and leave it for the
+/// window, then say so. True when there was something to hand over.
+///
+/// The window is only told, not given: a file that arrives before the window
+/// is listening still waits, and one that arrives after is picked up at once.
+/// That the window may be told twice does not matter, because the second ask
+/// finds nothing.
+pub fn accept(app: &AppHandle, path: &Path) -> bool {
+    let Ok(doc) = read(path) else { return false };
+    let Some(state) = app.try_state::<App>() else {
+        return false;
+    };
+    remember(&state, path);
+    *state.pending.lock().expect("the waiting file") = Some(doc);
+    let _ = app.emit("file-waiting", ());
+    true
+}
+
 /// A file named on the command line: the one the operating system opened
-/// HexSketch for, by double-click or by "Open with".
-pub fn opened_with(app: &AppHandle) -> Option<Document> {
-    let path = std::env::args_os().skip(1).map(PathBuf::from).find(|p| p.is_file())?;
-    let doc = read(&path).ok()?;
-    if let Some(state) = app.try_state::<App>() {
-        state.update(|s| s.remember(&path));
-        *state.open_path.lock().expect("the open file") = Some(path);
+/// HexSketch for on Windows and Linux, by double-click or by "Open with".
+///
+/// macOS does not do it this way. There a double-clicked file arrives as an
+/// event to the running application, handled where the event loop is, so this
+/// finds nothing there and is not what makes associations work on a Mac.
+pub fn file_in_args<I: IntoIterator<Item = std::ffi::OsString>>(args: I) -> Option<PathBuf> {
+    args.into_iter().skip(1).map(PathBuf::from).find(|p| p.is_file())
+}
+
+/// Hand over the files macOS says to open. Only the first is taken: HexSketch
+/// shows one drawing in one window, so the rest would only replace it.
+#[cfg(target_os = "macos")]
+pub fn accept_urls(app: &AppHandle, urls: &[tauri::Url]) {
+    for url in urls {
+        if let Ok(path) = url.to_file_path() {
+            if accept(app, &path) {
+                // Opened from Finder while hidden or behind something, the
+                // window has to be asked for.
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.set_focus();
+                }
+                return;
+            }
+        }
     }
-    Some(doc)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::file_in_args;
+    use std::ffi::OsString;
+
+    fn args(parts: &[&str]) -> Vec<OsString> {
+        parts.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn the_program_itself_is_not_the_file_to_open() {
+        // argv[0] is the application, and on a Mac that is a real path inside
+        // the bundle, so taking it would try to open the binary as a drawing.
+        let me = std::env::current_exe().expect("this test binary");
+        assert_eq!(file_in_args(args(&[me.to_str().expect("a path")])), None);
+    }
+
+    #[test]
+    fn nothing_to_open_when_started_on_its_own() {
+        assert_eq!(file_in_args(args(&[])), None);
+        assert_eq!(file_in_args(args(&["hexsketch-desktop"])), None);
+    }
+
+    #[test]
+    fn a_file_that_is_there_is_the_one_to_open() {
+        let dir = std::env::temp_dir().join("hexsketch-args-test");
+        std::fs::create_dir_all(&dir).expect("a directory to test in");
+        let file = dir.join("benzene.cdxml");
+        std::fs::write(&file, "<CDXML/>").expect("a file to find");
+        let found = file_in_args(args(&["hexsketch-desktop", file.to_str().expect("a path")]));
+        assert_eq!(found.as_deref(), Some(file.as_path()));
+        let _ = std::fs::remove_file(&file);
+    }
+
+    #[test]
+    fn a_switch_or_a_missing_file_is_not_opened() {
+        // The webview puts its own arguments on the command line, and a path
+        // that is not there must not be taken for a drawing.
+        let found = file_in_args(args(&[
+            "hexsketch-desktop",
+            "--no-sandbox",
+            "/this/does/not/exist.cdxml",
+        ]));
+        assert_eq!(found, None);
+    }
+
+    #[test]
+    fn a_directory_is_not_a_drawing() {
+        let dir = std::env::temp_dir();
+        let found = file_in_args(args(&["hexsketch-desktop", dir.to_str().expect("a path")]));
+        assert_eq!(found, None);
+    }
 }

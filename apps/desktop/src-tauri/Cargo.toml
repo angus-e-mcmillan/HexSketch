@@ -46,3 +46,10 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+# Windows and Linux start a second copy of the application when a file is
+# double-clicked while one is already open; this hands the file to the window
+# that is already there instead. macOS does not need it: it reuses the running
+# application itself and says so through RunEvent::Opened.
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = "2"

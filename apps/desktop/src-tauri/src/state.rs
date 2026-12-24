@@ -15,6 +15,10 @@ pub struct App {
     pub turn: Mutex<Option<Cancel>>,
     /// The document the window is showing, for Save (as against Save As).
     pub open_path: Mutex<Option<PathBuf>>,
+    /// A file the operating system has handed over, waiting for the window to
+    /// come and take it. Held rather than pushed, so a file that arrives
+    /// before the window is listening is not lost.
+    pub pending: Mutex<Option<crate::files::Document>>,
 }
 
 impl App {
@@ -30,6 +34,7 @@ impl App {
             settings: Mutex::new(settings),
             turn: Mutex::new(None),
             open_path: Mutex::new(None),
+            pending: Mutex::new(None),
         }
     }
 

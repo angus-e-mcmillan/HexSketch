@@ -27,7 +27,7 @@ the menus, the files, the settings, and the talking to OpenRouter.
 | | Website | Application |
 |---|---|---|
 | Opening a file | the browser's file picker | the system's dialog, files dropped on the window, `.cdxml` `.mol` `.sdf` opening HexSketch when double-clicked, Open Recent |
-| Saving | a download, every time | **Save** writes over the file you opened; **Save As…** asks where |
+| Saving | a download, every time | **Save** writes over the file you opened, in the format that file already is; **Save As…** asks where |
 | Menus | drawn in the page | the operating system's own menu bar, with the shortcuts it expects |
 | The OpenRouter key | the browser's local storage | the Keychain (macOS) or Credential Manager (Windows) |
 | Signing in to OpenRouter | a pop-up that comes back through hexsketch.com | your browser, coming back to a port on your own machine — the code reaches no website |
@@ -39,6 +39,27 @@ Word and PowerPoint, Ask AI — behaves as it does on the website.
 The one thing the website's menus have and these do not is the colour
 swatches, which are a panel and not a list, so they cannot be a menu item.
 They are on the right-click menu, as they are on the website.
+
+### What Save writes
+
+Save writes the file back as whatever it already is: a `.mol` stays a
+molfile, a `.cdxml` stays ChemDraw XML. This matters more than it sounds.
+Every reader trusts a file's name before it looks inside, HexSketch's
+included, so a `.mol` holding ChemDraw XML is a file nothing can open — not
+HexSketch, not ChemDraw. Saving in one format under another file's name does
+not convert a file, it breaks it.
+
+A molfile holds a structure and nothing else: no reaction arrows, no
+captions, no drawn shapes. If the drawing has any of those and the file you
+opened is a molfile, Save says so and offers ChemDraw XML, which keeps all of
+it. A drawing that is only a structure saves straight back to its molfile
+with nothing to say about it.
+
+Two formats cannot be written back over at all, so Save asks where to put the
+drawing instead of touching them: an SD file, because it holds a list of
+structures and HexSketch shows only the first, so writing one back would
+throw away the rest; and a PNG, because a picture is not the document, even
+though HexSketch can read the structure it put in one.
 
 ## Building it
 
