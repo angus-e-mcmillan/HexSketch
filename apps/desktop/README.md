@@ -77,6 +77,40 @@ structures and HexSketch shows only the first, so writing one back would
 throw away the rest; and a PNG, because a picture is not the document, even
 though HexSketch can read the structure it put in one.
 
+## Installing a build
+
+Nothing here is signed with a Developer ID or notarised, because that needs a
+paid Apple Developer account and a certificate this repository does not have.
+Both operating systems will therefore object the first time, and the wording
+makes it sound worse than it is. The application itself is fine; it is simply
+not vouched for by Apple or Microsoft.
+
+**macOS.** Open the `.dmg` and drag `HexSketch.app` to Applications as usual.
+Double-clicking it then gives "Apple could not verify HexSketch is free of
+malware", with only **Done** to click. To get past it once:
+
+- Open **System Settings ▸ Privacy & Security**, scroll to the bottom, and
+  click **Open Anyway** beside the message about HexSketch. Confirm with Touch
+  ID or your password.
+
+After that it opens normally, every time, like any other application. If
+instead it says HexSketch is **damaged and should be moved to the Bin**, the
+quarantine flag survived the download; clear it and open it again:
+
+```
+xattr -dr com.apple.quarantine /Applications/HexSketch.app
+```
+
+**Windows.** The installer is unsigned, so SmartScreen shows "Windows
+protected your PC". Click **More info**, then **Run anyway**. Both the `.msi`
+and the `.exe` install the same application; the `.exe` is the smaller
+download.
+
+Signing properly is a certificate away: an Apple Developer ID plus
+`notarytool` credentials on macOS, and an Authenticode certificate on Windows.
+Both go in as repository secrets that the packaging workflow reads; no code
+has to change.
+
 ## Building it
 
 Node and a Rust toolchain, then from the repository root:

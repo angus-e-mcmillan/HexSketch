@@ -180,3 +180,11 @@ jobs:
             [ "$archs" = arm64 ] \
               || { echo "::error::$(basename "$bin") in the installer is built for '$archs', not arm64"; exit 1; }
           done
+          # Not a pass or fail: a record of what the person opening this
+          # installer will meet. There is no Developer ID here and nothing is
+          # notarised, so Gatekeeper will refuse it the first time and they
+          # have to open it the long way round. README says how.
+          echo "how it is signed:"
+          codesign -dvv "$app" 2>&1 | sed 's/^/  /' || true
+          echo "what Gatekeeper makes of it:"
+          spctl -a -vvv -t exec "$app" 2>&1 | sed 's/^/  /' || true
