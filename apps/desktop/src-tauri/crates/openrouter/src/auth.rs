@@ -10,7 +10,7 @@
 //! The exchange is PKCE (RFC 7636): a random secret is kept here and only its
 //! SHA-256 is sent out, so the code is worthless to anyone who intercepts it.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::time::Duration;
 
@@ -155,13 +155,30 @@ impl Loopback {
 }
 
 /// Read one request and, if it carries a code meant for us, answer and return it.
-fn read_code(mut stream: TcpStream, state: &str) -> Option<String> {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
+/// How much of a request will be read before giving up on it.
+///
+/// Only the first line is wanted, and a real one is a couple of hundred bytes.
+/// Without a limit, read_line goes on until it meets a newline: anything else
+/// on this machine could connect and pour bytes in with none, and the
+/// application would grow until it was killed. The ten-second timeout does not
+/// help, because over loopback ten seconds is gigabytes.
+const MOST_REQUEST: u64 = 16 * 1024;
+
+/// The first line of an HTTP request, up to what is worth reading.
+///
+/// Separate from the socket so that it can be given a stream of nonsense in a
+/// test without one.
+fn request_line(from: impl Read) -> Option<String> {
     let mut line = String::new();
     // Only the request line is needed: "GET /callback?code=… HTTP/1.1".
-    if BufReader::new(stream.try_clone().ok()?).read_line(&mut line).is_err() {
-        return None;
-    }
+    // Invalid UTF-8 fails here too, which is right: a real request is ASCII.
+    BufReader::new(from.take(MOST_REQUEST)).read_line(&mut line).ok()?;
+    Some(line)
+}
+
+fn read_code(mut stream: TcpStream, state: &str) -> Option<String> {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
+    let line = request_line(stream.try_clone().ok()?)?;
     let target = line.split_whitespace().nth(1).unwrap_or("");
     let code = code_in(target).filter(|_| state_fits(target, state));
     let page = if code.is_some() { DONE_PAGE } else { FAILED_PAGE };
@@ -297,5 +314,57 @@ mod tests {
         assert_eq!(code("/callback?state=x&code=abc&scope=y").as_deref(), Some("abc"));
         // Everything after the first equals belongs to the value.
         assert_eq!(code("/callback?code=a=b").as_deref(), Some("a=b"));
+    }
+}
+
+#[cfg(test)]
+mod request_tests {
+    use super::*;
+
+    /// A reader that never stops and never sends a newline.
+    struct Endless;
+    impl Read for Endless {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            buf.fill(b'A');
+            Ok(buf.len())
+        }
+    }
+
+    #[test]
+    fn a_request_that_never_ends_is_not_read_for_ever() {
+        // Without a limit this never returns, and the application grows until
+        // it is killed. With one it comes back holding at most the limit.
+        let line = request_line(Endless).expect("a line, cut short");
+        assert!(line.len() as u64 <= MOST_REQUEST, "read {} bytes", line.len());
+    }
+
+    #[test]
+    fn a_request_cut_short_yields_no_code() {
+        // What comes back is not a request line, so nothing is taken from it.
+        let line = request_line(Endless).expect("a line");
+        let target = line.split_whitespace().nth(1).unwrap_or("");
+        assert_eq!(code_in(target), None);
+    }
+
+    #[test]
+    fn an_ordinary_request_line_is_read_whole() {
+        let request = b"GET /callback?code=abc123&state=xyz HTTP/1.1\r\nHost: localhost\r\n\r\n";
+        let line = request_line(&request[..]).expect("a line");
+        assert!(line.starts_with("GET /callback?code=abc123"), "{line}");
+        let target = line.split_whitespace().nth(1).unwrap_or("");
+        assert_eq!(code_in(target).as_deref(), Some("abc123"));
+        assert!(state_fits(target, "xyz"));
+    }
+
+    #[test]
+    fn a_long_but_valid_request_line_still_fits() {
+        // Real callbacks carry a scope and other parameters; none of that
+        // comes near the limit.
+        let mut target = String::from("GET /callback?code=abc123&state=xyz&scope=");
+        target.push_str(&"a".repeat(1000));
+        target.push_str(" HTTP/1.1\r\n");
+        let line = request_line(target.as_bytes()).expect("a line");
+        let t = line.split_whitespace().nth(1).unwrap_or("");
+        assert_eq!(code_in(t).as_deref(), Some("abc123"));
     }
 }
