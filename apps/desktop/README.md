@@ -123,6 +123,41 @@ Either way the drawing on screen stays as it was, the file is not adopted,
 and a dialog says why — so the next Save cannot write a blank, or a fragment,
 over the bytes a chemist might still recover their route from.
 
+### What a saved file can carry
+
+Captions and labels are whatever is typed or pasted into them, and XML — which
+is what both CDXML and SVG are — cannot carry most control characters. One in
+a caption used to produce a file no XML parser would read: an exported picture
+that would not open, and a saved drawing that HexSketch's own lenient reader
+took back quite happily while ChemDraw and everything else refused it. They
+are taken out when the file is written. Nothing visible is lost, because none
+of them show on screen.
+
+### What will not be opened at all
+
+A drawing lives in an ordinary file, and ordinary files end. Anything that is
+not one — a device, a pipe, a socket, a directory — is refused before a byte
+is read, because reading `/dev/zero` takes every byte of memory there is and
+brings the machine down before HexSketch is killed. So is a file over 512 MB,
+against the 262 MB SD file that opens today.
+
+### What is kept, and how much of it
+
+Three things grow as the application is used, and each has a limit:
+
+- **Undo**: 500 steps, whether they came from an edit, a drag, opening a file
+  or a redo. Each step is a copy of the whole drawing, so this is the
+  difference between a session that settles and one that climbs — two thousand
+  drags of a 120-atom structure cost 115 MB before the limit covered them, and
+  29 MB after.
+- **The chat conversation**: 200,000 characters, roughly 50,000 tokens. The
+  whole conversation goes to the model with every message, so without a limit
+  each message costs more than the last and a long session eventually passes
+  what the model can hold. Exchanges are dropped whole from the oldest end,
+  and the panel says when it happens.
+- **The sign-in callback**: 16 KB of request, against a real one of a couple
+  of hundred bytes.
+
 ### Where the window opens
 
 The window reopens where it was left, unless that place is on a screen that
