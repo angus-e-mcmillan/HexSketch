@@ -58,11 +58,30 @@ fn is_text(path: &Path) -> bool {
     )
 }
 
+/// The largest file worth trying to open, against a 262 MB SD file that opens
+/// fine today. A drawing is never anywhere near this.
+const MOST_FILE: u64 = 512 * 1024 * 1024;
+
 fn read(path: &Path) -> Result<Document, String> {
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
+    // A drawing lives in an ordinary file, and ordinary files end. A character
+    // device or a pipe does not: reading /dev/zero takes every byte of memory
+    // there is, and the machine is on its knees before HexSketch is killed.
+    // Measured: under a 2 GB limit it was out of memory in 285 ms.
+    let meta = std::fs::metadata(path).map_err(|e| format!("{name} could not be opened: {e}"))?;
+    if !meta.is_file() {
+        return Err(format!("{name} is not a file, so there is no drawing in it"));
+    }
+    if meta.len() > MOST_FILE {
+        return Err(format!(
+            "{name} is too big to open: {} MB, and HexSketch stops at {} MB",
+            meta.len() / (1024 * 1024),
+            MOST_FILE / (1024 * 1024)
+        ));
+    }
     let raw = std::fs::read(path).map_err(|e| format!("{name} could not be opened: {e}"))?;
     let doc = if is_text(path) {
         let text = String::from_utf8(raw)
@@ -449,5 +468,42 @@ mod tests {
         let dir = std::env::temp_dir();
         let found = file_in_args(args(&["hexsketch-desktop", dir.to_str().expect("a path")]));
         assert_eq!(found, None);
+    }
+}
+
+#[cfg(test)]
+mod reading_tests {
+    use super::*;
+
+    #[test]
+    fn something_that_is_not_a_file_is_refused_rather_than_read() {
+        // /dev/zero never ends. Reading it takes every byte of memory there
+        // is, and the machine is on its knees before HexSketch is killed.
+        let zero = Path::new("/dev/zero");
+        if !zero.exists() {
+            return; // not this platform
+        }
+        let started = std::time::Instant::now();
+        let err = read(zero).expect_err("/dev/zero is not a drawing");
+        assert!(err.contains("is not a file"), "{err}");
+        assert!(started.elapsed().as_secs() < 5, "it was read, not refused");
+    }
+
+    #[test]
+    fn a_directory_is_refused() {
+        let dir = std::env::temp_dir();
+        let err = read(&dir).expect_err("a directory holds no drawing");
+        assert!(!err.is_empty());
+    }
+
+    #[test]
+    fn an_ordinary_file_is_still_read() {
+        let dir = std::env::temp_dir().join("hexsketch-read-test");
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join("ordinary.mol");
+        std::fs::write(&file, b"a molfile").expect("a file to find");
+        let doc = read(&file).expect("an ordinary file opens");
+        assert_eq!(doc.text.as_deref(), Some("a molfile"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
