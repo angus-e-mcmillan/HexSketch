@@ -114,9 +114,27 @@ fn update_menu(app: AppHandle, states: Vec<menu::State>) -> Result<(), String> {
 }
 
 /// Remember where the window is and how big, for next time.
+///
+/// A maximised window measures the whole screen, and that is not a size to
+/// come back to: remembering it would mean the window stayed the size of the
+/// screen when it was restored down, with nothing smaller left to return to.
+/// So while it is maximised only the flag is kept, and the last size the user
+/// actually chose stands behind it.
 #[tauri::command]
 fn remember_window(app: tauri::State<'_, App>, state: WindowState) {
-    app.update(|s| s.window = state);
+    app.update(|s| s.window = keep_window(s.window, state));
+}
+
+/// What to store, given what is already stored and what the window reports.
+fn keep_window(stored: WindowState, reported: WindowState) -> WindowState {
+    if reported.maximised {
+        WindowState {
+            maximised: true,
+            ..stored
+        }
+    } else {
+        reported
+    }
 }
 
 /// The files the File menu offers to open again.
@@ -244,7 +262,30 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{reachable, Rect};
+    use super::{keep_window, reachable, Rect, WindowState};
+
+    fn window(width: f64, height: f64, maximised: bool) -> WindowState {
+        WindowState {
+            width,
+            height,
+            x: Some(100.0),
+            y: Some(80.0),
+            maximised,
+        }
+    }
+
+    #[test]
+    fn maximising_does_not_eat_the_size_to_come_back_to() {
+        let chosen = window(900.0, 600.0, false);
+        // Maximised, the window measures the whole screen.
+        let kept = keep_window(chosen, window(1920.0, 1080.0, true));
+        assert!(kept.maximised);
+        assert_eq!((kept.width, kept.height), (900.0, 600.0));
+        // Restored down and resized, the new size is the one to keep.
+        let kept = keep_window(kept, window(1100.0, 700.0, false));
+        assert!(!kept.maximised);
+        assert_eq!((kept.width, kept.height), (1100.0, 700.0));
+    }
 
     /// A laptop screen, with room taken off the top for a menu bar.
     const LAPTOP: Rect = Rect {
