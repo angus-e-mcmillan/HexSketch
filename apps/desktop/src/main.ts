@@ -216,7 +216,12 @@ void listen<string>('menu', (event) => {
   if (id.startsWith('recent/')) { void openRecent(id.slice('recent/'.length)); return; }
   // New throws the drawing away and there is then no file to save over.
   if (id === 'File/New') { void startNew(); return; }
-  menu.run(api, id);
+  // Everything else is the editor's own item, found again by name. If it is
+  // not found, the bar and the editor have drifted apart -- a menu that is
+  // built from one list and run against another. Say so: a click that lands
+  // on nothing is the hardest kind of fault to notice, and the user is left
+  // pressing an item that will never work without knowing why.
+  if (!menu.run(api, id)) api.flash(`That menu item did nothing: HexSketch could not find "${id}"`);
 });
 
 /** Report a window call that was refused, rather than leaving a dead menu item. */

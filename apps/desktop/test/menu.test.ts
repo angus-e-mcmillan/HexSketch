@@ -253,3 +253,33 @@ test("nothing in the menu quits behind the drawing's back", () => {
     }
   }
 });
+
+/**
+ * Items the bar invents, which the editor knows nothing about, and which
+ * therefore have to be handled by name in main.ts. One added without its
+ * handler is a menu item that does nothing at all when clicked: it falls past
+ * every branch to run(), which cannot find it among the editor's own menus.
+ */
+test('every item the bar invents is one the application answers', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const { dirname, join } = await import('node:path');
+  const main = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'main.ts'), 'utf8');
+  const handled = new Set([...main.matchAll(/id === '([^']+)'/g)].map((m) => m[1]!));
+  const prefixes = [...main.matchAll(/id\.startsWith\('([^']+)'\)/g)].map((m) => m[1]!);
+  assert.ok(handled.size > 0 && prefixes.length > 0, 'the handlers were not found: has main.ts changed shape?');
+
+  const items: MenuItem[] = [{ label: 'Save as MOL', run: () => {} }];
+  const mine = new Set(['File/Save as MOL']);
+  for (const platform of ['mac', 'other'] as const) {
+    const built = tree(editor(file(items)), [{ path: '/a/b.mol', name: 'b.mol' }], platform);
+    for (const n of walk(built)) {
+      if (n.separator || n.predefined || n.children) continue;
+      if (mine.has(n.id)) continue; // the editor's own: run() finds these
+      assert.ok(
+        handled.has(n.id) || prefixes.some((p) => n.id.startsWith(p)),
+        `${platform}: "${n.label}" (${n.id}) is invented by the bar but main.ts answers no such id`,
+      );
+    }
+  }
+});
