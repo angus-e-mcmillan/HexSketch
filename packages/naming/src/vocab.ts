@@ -2,6 +2,23 @@
 
 const UNITS = ['', 'hen', 'do', 'tri', 'tetra', 'penta', 'hexa', 'hepta', 'octa', 'nona'];
 const TENS = ['', 'deca', 'icosa', 'triaconta', 'tetraconta', 'pentaconta', 'hexaconta', 'heptaconta', 'octaconta', 'nonaconta'];
+const HUNDREDS = ['', 'hecta', 'dicta', 'tricta', 'tetracta', 'pentacta', 'hexacta', 'heptacta', 'octacta', 'nonacta'];
+const THOUSANDS = ['', 'kilia', 'dilia', 'trilia', 'tetralia', 'pentalia', 'hexalia', 'heptalia', 'octalia', 'nonalia'];
+
+/** The multiplying prefix for 1-99, as it is written inside a longer term: hen, do ... henicosa ... nonanonaconta. */
+function under100(n: number): string {
+  if (n === 0) return '';
+  if (n < 10) return UNITS[n]!;
+  if (n === 10) return 'deca';
+  // Eleven is irregular: undeca, not hendeca.
+  if (n === 11) return 'undeca';
+  if (n < 20) return `${UNITS[n - 10]!}deca`;
+  const u = n % 10, t = Math.floor(n / 10);
+  if (u === 0) return TENS[t]!;
+  const unit = u === 1 ? 'hen' : UNITS[u]!;
+  // After a unit, icosa loses its "i" -- tricosa, nonacosa -- but keeps it after hen: henicosa.
+  return unit + (t === 2 ? (u === 1 ? 'icosa' : 'cosa') : TENS[t]!);
+}
 
 /** Alkane stem for a chain of n carbons: meth, eth, prop, but, pent ... icos, henicos ... */
 export function alkaneStem(n: number): string {
@@ -12,10 +29,18 @@ export function alkaneStem(n: number): string {
   if (fixed[n]) return fixed[n]!;
   // The unit keeps its "a": tetradec, octadec (not tetrdec, octdec).
   if (n < 20) return `${UNITS[n - 10]!}dec`;
-  const u = n % 10, t = Math.floor(n / 10);
-  const unit = u === 1 ? 'hen' : UNITS[u]!;
-  // After a unit, icosa loses its "i": tricos, tetracos, nonacos.
-  return (unit + (t === 2 && u ? 'cosa' : TENS[t]!)).replace(/a$/, '');
+  if (n < 100) {
+    const u = n % 10, t = Math.floor(n / 10);
+    const unit = u === 1 ? 'hen' : UNITS[u]!;
+    // After a unit, icosa loses its "i": tricos, tetracos, nonacos.
+    return (unit + (t === 2 && u ? 'cosa' : TENS[t]!)).replace(/a$/, '');
+  }
+  // A hundred and up, the terms are built smallest first and the hundreds and
+  // thousands words come last: hectane, henhectane, decahectane, dictane,
+  // dotriacontahectane, kiliane. Without these the tens table ran off its end
+  // and the name came out as "undefinedane".
+  if (n > 9999) throw new Error(`no name for a chain of ${n}: IUPAC numbers stop at 9999`);
+  return (under100(n % 100) + HUNDREDS[Math.floor(n / 100) % 10]! + THOUSANDS[Math.floor(n / 1000)]!).replace(/a$/, '');
 }
 
 /** di, tri, tetra ... for simple prefixes and suffixes. */
