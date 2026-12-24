@@ -15,6 +15,8 @@
 pub mod auth;
 pub mod chat;
 pub mod error;
+#[cfg(test)]
+mod fuzz;
 pub mod models;
 pub mod stream;
 
