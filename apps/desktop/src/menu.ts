@@ -14,7 +14,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import type { AppApi } from '@hexsketch/web';
-import type { MenuItem } from '@hexsketch/web/menus';
+import { runMenuItem, type MenuItem } from '@hexsketch/web/menus';
 
 /** All this needs of the editor is its menus. */
 type Menus = Pick<AppApi, 'menus'>;
@@ -235,7 +235,9 @@ export function run(api: Menus, id: string): boolean {
   for (const [i, label] of rest.entries()) {
     const found = items.find((it) => it !== 'sep' && 'label' in it && it.label === label);
     if (!found || found === 'sep' || !('label' in found)) return false;
-    if (i === rest.length - 1) { found.run?.(); return !!found.run; }
+    // The native bar runs the editor's own items, so a failure here would be
+    // swallowed exactly as it was in the window's menus. Same reporting.
+    if (i === rest.length - 1) { void runMenuItem(found); return !!found.run; }
     if (!found.submenu) return false;
     items = found.submenu();
   }

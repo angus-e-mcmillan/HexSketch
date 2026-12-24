@@ -6,7 +6,7 @@ import { ICONS } from './icons.ts';
 import { createCaptionEditor } from './textedit.ts';
 import { arrowFlyout, HIGHLIGHT_COLORS, popover, RING_FILL_COLORS, shapeFlyout, swatchGrid, type FlyoutEntry } from './flyouts.ts';
 import { clipboardContent, copyStructure, smilesFromClipboard, structureFromClipboard, structureFromImages, structureImage, svgToPng, EXPORT_MAX_PIXELS } from './clipboard.ts';
-import { menuBar, openMenu, type MenuBarMenu, type MenuItem } from './menus.ts';
+import { menuBar, openMenu, reportMenuFailures, type MenuBarMenu, type MenuItem } from './menus.ts';
 import { recallCopy, rememberCopy } from './recent.ts';
 import { documentSettingsDialog, drawRuler, loadPrefs, PT_PER, savePrefs } from './docsettings.ts';
 import { drawingSettingsDialog, loadStyleLibrary, saveStyleLibrary } from './drawsettings.ts';
@@ -1170,6 +1170,10 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     clearTimeout(flashTimer);
     flashTimer = window.setTimeout(() => { flashTimer = 0; renderStatus(); }, 3500);
   }
+  // A menu item that throws is said out loud rather than doing nothing. Save
+  // as MOL on a drawing of more than 999 atoms is the one that gets there:
+  // the format cannot hold it, and before this the click was simply swallowed.
+  reportMenuFailures(flash);
 
   window.addEventListener('keydown', (e) => {
     // Typing in a caption, a label or any dialog is not a drawing hotkey.

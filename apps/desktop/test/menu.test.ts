@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { MenuBarMenu, MenuItem } from '@hexsketch/web/menus';
+import { reportMenuFailures, runMenuItem } from '@hexsketch/web/menus';
 import { accelerator, run, states, tree, type Node } from '../src/menu.ts';
 
 /**
@@ -282,4 +283,41 @@ test('every item the bar invents is one the application answers', async () => {
       );
     }
   }
+});
+
+// A menu item that fails used to do nothing at all: the click was swallowed
+// and the application sat there, so Save as MOL on a drawing of more than 999
+// atoms -- more than the format can hold -- looked exactly like a menu that
+// had stopped working.
+
+test('a failing menu item is reported, with the item named', async () => {
+  const said: string[] = [];
+  reportMenuFailures((m) => said.push(m));
+  await runMenuItem({ label: 'Save as MOL', run: () => { throw new Error('too large for a V2000 molfile (999 atoms)'); } });
+  assert.deepEqual(said, ['Save as MOL failed: too large for a V2000 molfile (999 atoms)']);
+});
+
+test('nothing is said when the item works', async () => {
+  const said: string[] = [];
+  reportMenuFailures((m) => said.push(m));
+  let ran = false;
+  await runMenuItem({ label: 'Save', run: () => { ran = true; } });
+  assert.ok(ran, 'the item still runs');
+  assert.deepEqual(said, []);
+});
+
+test('an item that fails after it returns is caught too', async () => {
+  // Items that do their work in the background would otherwise become a
+  // rejected promise nobody is holding, which is the same silence again.
+  const said: string[] = [];
+  reportMenuFailures((m) => said.push(m));
+  await runMenuItem({ label: 'Export', run: (() => Promise.reject(new Error('the disk is full'))) as () => void });
+  assert.deepEqual(said, ['Export failed: the disk is full']);
+});
+
+test('an item with nothing to run is not a failure', async () => {
+  const said: string[] = [];
+  reportMenuFailures((m) => said.push(m));
+  await runMenuItem({ label: 'Heading' });
+  assert.deepEqual(said, []);
 });

@@ -20,6 +20,28 @@ export type MenuItem =
       panel?: (panel: HTMLElement, close: () => void) => void;
     };
 
+/**
+ * Where a menu item's failure is reported.
+ *
+ * An item that threw used to do nothing at all: the click was swallowed and
+ * the application sat there, so "Save as MOL" on a drawing too big for the
+ * format looked exactly like a menu that had stopped working. Whatever goes
+ * wrong, the person who clicked gets told.
+ */
+let report: (message: string) => void = (m) => console.error(m);
+
+/** Say where a failing menu item should be reported; the status line, here. */
+export function reportMenuFailures(to: (message: string) => void): void { report = to; }
+
+/**
+ * Run a menu item and report it if it fails. Awaited, so an item that does its
+ * work in the background is caught too, rather than becoming a rejected
+ * promise nobody is holding.
+ */
+export async function runMenuItem(item: { label: string; run?: () => void }): Promise<void> {
+  try { await item.run?.(); } catch (err) { report(`${item.label} failed: ${(err as Error).message}`); }
+}
+
 let openRoot: { close: () => void } | null = null;
 /** How long a newly opened submenu ignores clicks, in ms: longer than a tap, shorter than a deliberate second one. */
 const TAP_GUARD = 350;
@@ -102,7 +124,7 @@ export function openMenu(items: MenuItem[], at: { x: number; y: number } | HTMLE
         if (disabled || performance.now() - born < TAP_GUARD) return;
         if (opensChild) { openChild(); return; }
         close();
-        item.run?.();
+        void runMenuItem(item);
       });
       panel.append(row);
     }
