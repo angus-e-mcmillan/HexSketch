@@ -38,8 +38,28 @@ impl Error {
 
 impl From<reqwest::Error> for Error {
     fn from(e: reqwest::Error) -> Self {
-        Error::Transport(e.to_string())
+        if e.is_timeout() {
+            return Error::Transport("it did not answer in time. Check your connection and try again".into());
+        }
+        if e.is_connect() {
+            return Error::Transport("could not connect to it. Check your connection and try again".into());
+        }
+        Error::Transport(why(&e))
     }
+}
+
+/// The innermost reason a request failed.
+///
+/// What reqwest itself says is usually "error sending request for url (...)",
+/// which tells a chemist nothing they did not already know; the reason -- a
+/// name that would not resolve, a certificate that would not verify -- is
+/// underneath it.
+fn why(e: &reqwest::Error) -> String {
+    let mut cause: &dyn std::error::Error = e;
+    while let Some(next) = cause.source() {
+        cause = next;
+    }
+    cause.to_string()
 }
 
 /// What an HTTP status from OpenRouter means, with the provider's own words

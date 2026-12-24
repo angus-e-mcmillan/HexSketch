@@ -31,6 +31,16 @@ pub use models::{suggested, Model};
 pub use stream::Event;
 
 const API: &str = "https://openrouter.ai/api/v1";
+/// How long to let a connection to OpenRouter be in the making. Reaching a
+/// host on the internet takes a moment, not a minute; without a limit a
+/// machine behind a captive portal or a firewall that swallows packets sits
+/// on the operating system's own timeout, which can be minutes of a window
+/// that looks as though nothing is happening.
+const CONNECT: std::time::Duration = std::time::Duration::from_secs(15);
+/// How long to wait on a request whose whole answer comes at once. Not used
+/// for a turn of the model, which is streamed and may take as long as the
+/// model takes to write.
+const REPLY: std::time::Duration = std::time::Duration::from_secs(30);
 /// Sent with every request so OpenRouter can attribute the traffic, as its
 /// guidance asks. It names the application, never the user.
 const REFERER: &str = "https://hexsketch.com";
@@ -121,6 +131,7 @@ impl Client {
     pub fn with_base(api: &str) -> Result<Self, Error> {
         let http = reqwest::Client::builder()
             .user_agent(concat!("HexSketch/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(CONNECT)
             .build()?;
         Ok(Self {
             http,
@@ -135,6 +146,7 @@ impl Client {
         let r = self
             .http
             .post(format!("{}/auth/keys", self.api))
+            .timeout(REPLY)
             .json(&serde_json::json!({
                 "code": code,
                 "code_verifier": pkce.verifier,
@@ -156,7 +168,12 @@ impl Client {
 
     /// The models that can use tools. Public, so this works signed out.
     pub async fn tool_models(&self) -> Result<Vec<Model>, Error> {
-        let r = self.http.get(format!("{}/models", self.api)).send().await?;
+        let r = self
+            .http
+            .get(format!("{}/models", self.api))
+            .timeout(REPLY)
+            .send()
+            .await?;
         let status = r.status().as_u16();
         let body = r.text().await.unwrap_or_default();
         if status != 200 {

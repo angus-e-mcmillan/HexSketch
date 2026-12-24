@@ -297,3 +297,17 @@ async fn a_character_cut_in_half_by_the_network_arrives_whole() {
     );
     assert_eq!(content, WRITTEN);
 }
+
+#[tokio::test]
+async fn openrouter_being_out_of_reach_says_so_in_words() {
+    // Port 1: nothing is listening, so the connection is refused at once.
+    let client = Client::with_base("http://127.0.0.1:1").unwrap();
+    let err = client.tool_models().await.expect_err("no connection");
+    let said = err.to_string();
+    assert!(said.starts_with("Could not reach OpenRouter"), "{said}");
+    assert!(said.contains("Check your connection"), "{said}");
+    // Not reqwest's own wording, which says only that a request was sent.
+    assert!(!said.contains("error sending request"), "{said}");
+    // Nothing a sign-out should be triggered by.
+    assert!(!err.signs_out(), "{said}");
+}
