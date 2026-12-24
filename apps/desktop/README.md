@@ -95,6 +95,14 @@ Both operating systems will therefore object the first time, and the wording
 makes it sound worse than it is. The application itself is fine; it is simply
 not vouched for by Apple or Microsoft.
 
+The macOS bundle is ad-hoc signed (`signingIdentity: "-"`), which seals its
+resources so the signature at least holds together. Without that, only the
+executable is signed -- by the linker, as every arm64 binary must be -- and
+`spctl` reports "code has no resources but signature indicates they must be
+present", which is the state macOS is most likely to describe as *damaged*.
+Hardened runtime is off, since it is needed only for notarising and is one
+more thing that could stop an unnotarised build from starting.
+
 **macOS.** Open the `.dmg` and drag `HexSketch.app` to Applications as usual.
 Double-clicking it then gives "Apple could not verify HexSketch is free of
 malware", with only **Done** to click. To get past it once:
