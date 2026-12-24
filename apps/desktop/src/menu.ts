@@ -165,7 +165,13 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
         os('app/HideOthers', 'Hide Others', 'hideOthers'),
         os('app/ShowAll', 'Show All', 'showAll'),
         sep('app/sep2'),
-        os('app/Quit', 'Quit HexSketch', 'quit'),
+        // Not the operating system's own Quit. That one is terminate:, which
+        // on macOS ends the process there and then: tao does not implement
+        // applicationShouldTerminate:, so nothing is asked and nothing can
+        // answer, and an unsaved drawing goes with it. This is an ordinary
+        // item, so Cmd+Q arrives at the handler and closes the window, which
+        // is what asks about the drawing first.
+        { id: 'quit', label: 'Quit HexSketch', accelerator: 'CmdOrCtrl+Q', enabled: true },
       ],
     });
   }

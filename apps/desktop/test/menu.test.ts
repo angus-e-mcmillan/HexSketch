@@ -219,3 +219,37 @@ test('cut, copy and paste are the system\'s, so a copy still carries the structu
   // And the editor's other Edit items are still there.
   assert.ok(at(built, 'Edit/Copy for AI'));
 });
+
+/** Every node in the built menu, however deep. */
+function* walk(nodes: Node[]): Generator<Node> {
+  for (const n of nodes) {
+    yield n;
+    if (n.children) yield* walk(n.children);
+  }
+}
+
+test('quitting goes through the window, so the drawing is asked about first', () => {
+  // The operating system's own Quit is terminate:, which ends the process
+  // where it stands -- tao implements no applicationShouldTerminate:, so
+  // nothing is asked and an unsaved drawing is gone with it. Quit has to be
+  // an ordinary item, reaching the handler that closes the window, because
+  // closing the window is what runs the unsaved guard.
+  for (const platform of ['mac', 'other'] as const) {
+    const built = tree(editor(file([{ label: 'Save', run: () => {} }])), [], platform);
+    const quits = [...walk(built)].filter((n) => n.id === 'quit');
+    assert.equal(quits.length, 1, `${platform}: exactly one way out`);
+    const quit = quits[0]!;
+    assert.equal(quit.predefined, undefined, "must not be the operating system's own");
+    assert.equal(quit.accelerator, 'CmdOrCtrl+Q');
+    assert.ok(quit.enabled);
+  }
+});
+
+test("nothing in the menu quits behind the drawing's back", () => {
+  for (const platform of ['mac', 'other'] as const) {
+    const built = tree(editor(file([{ label: 'Save', run: () => {} }])), [], platform);
+    for (const n of walk(built)) {
+      assert.notEqual(n.predefined, 'quit', `${n.label} would end the process unasked`);
+    }
+  }
+});

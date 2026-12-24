@@ -91,6 +91,18 @@ to drag back, and HexSketch would look as though it had not started. Enough
 of the title bar has to be on a screen attached now; if it is not, the
 system places the window.
 
+Quit is HexSketch's own menu item, not the operating system's. The system's
+one is `terminate:`, which on macOS ends the process where it stands — tao
+implements no `applicationShouldTerminate:`, so nothing is asked and nothing
+can answer. An ordinary item sends ⌘Q to the handler, which closes the
+window, and closing the window is what asks about an unsaved drawing.
+
+What that does not reach is the Dock's own Quit, and Force Quit: both go
+straight to `terminate:`, and nothing in tao, wry or Tauri implements the
+delegate method that would let the drawing be asked about first. Catching
+those would mean Objective-C of our own. The menu item and ⌘Q are the ways
+people leave an application, and those are covered.
+
 Links out of the window — Help ▸ Star on GitHub, Help ▸ Use with Claude —
 go to the browser through the opener permission, which is held to `https://`
 addresses in `capabilities/default.json`. The permission grants the command
