@@ -23,6 +23,63 @@ use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Wry};
 
 use state::App;
 
+/// A rectangle in logical pixels: a window, or the part of a screen that
+/// windows are allowed to sit in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Rect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+/// The usable part of every screen attached right now, in logical pixels.
+///
+/// The work area, not the whole screen, so the menu bar, the dock and the
+/// taskbar do not count as somewhere a window can live.
+fn screens_of(window: &tauri::WebviewWindow) -> Vec<Rect> {
+    let Ok(monitors) = window.available_monitors() else {
+        return Vec::new();
+    };
+    monitors
+        .iter()
+        .map(|m| {
+            let scale = m.scale_factor();
+            let area = m.work_area();
+            Rect {
+                x: f64::from(area.position.x) / scale,
+                y: f64::from(area.position.y) / scale,
+                width: f64::from(area.size.width) / scale,
+                height: f64::from(area.size.height) / scale,
+            }
+        })
+        .collect()
+}
+
+/// Whether a window put here would land somewhere the user can get at it.
+///
+/// A window remembers where it was, and a laptop does not stay on one screen:
+/// it is docked to a monitor on the bench and carried away again. A window
+/// last closed on a screen that has since been unplugged would reopen at
+/// coordinates that are now nowhere -- invisible, and impossible to drag back,
+/// because dragging a window means taking hold of a title bar you can see.
+/// HexSketch would look as though it had not started at all.
+///
+/// So: enough of the title bar has to be on a screen to take hold of. A strip
+/// of it, not merely a corner, and none of it above the top of the work area,
+/// where the bar itself would be out of reach behind the menu bar.
+fn reachable(window: Rect, screens: &[Rect]) -> bool {
+    /// How much of the title bar must be on a screen to be grabbed, in logical
+    /// pixels: a narrower window than this only has to be on a screen at all.
+    const GRIP: f64 = 80.0;
+    /// How much room the title bar itself needs above the foot of the screen.
+    const BAR: f64 = 24.0;
+    screens.iter().any(|s| {
+        let shared = (window.x + window.width).min(s.x + s.width) - window.x.max(s.x);
+        shared >= GRIP.min(window.width) && window.y >= s.y - 1.0 && window.y <= s.y + s.height - BAR
+    })
+}
+
 /// Put the editor's menus on the window as the operating system's own.
 ///
 /// Called once the editor is up, and again when what is in the menus changes
@@ -121,7 +178,16 @@ pub fn run() {
                 let saved = app.state::<App>().settings().window;
                 let _ = window.set_size(LogicalSize::new(saved.width, saved.height));
                 if let (Some(x), Some(y)) = (saved.x, saved.y) {
-                    if x > -saved.width && y > -32.0 {
+                    let place = Rect {
+                        x,
+                        y,
+                        width: saved.width,
+                        height: saved.height,
+                    };
+                    // No monitors reported at all: nothing to judge it by, so
+                    // the saved place is as good a guess as any.
+                    let screens = screens_of(&window);
+                    if screens.is_empty() || reachable(place, &screens) {
                         let _ = window.set_position(LogicalPosition::new(x, y));
                     }
                 }
@@ -173,4 +239,84 @@ pub fn run() {
                 files::accept_urls(_app, urls);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{reachable, Rect};
+
+    /// A laptop screen, with room taken off the top for a menu bar.
+    const LAPTOP: Rect = Rect {
+        x: 0.0,
+        y: 25.0,
+        width: 1512.0,
+        height: 920.0,
+    };
+    /// A monitor to the left of it, as a second screen often is.
+    const BENCH: Rect = Rect {
+        x: -2560.0,
+        y: 0.0,
+        width: 2560.0,
+        height: 1440.0,
+    };
+
+    fn at(x: f64, y: f64) -> Rect {
+        Rect {
+            x,
+            y,
+            width: 1280.0,
+            height: 860.0,
+        }
+    }
+
+    #[test]
+    fn a_window_on_the_only_screen_is_left_where_it_was() {
+        assert!(reachable(at(100.0, 100.0), &[LAPTOP]));
+        // Hard against the top left of the work area.
+        assert!(reachable(at(0.0, 25.0), &[LAPTOP]));
+    }
+
+    #[test]
+    fn the_screen_it_was_on_is_gone() {
+        // Saved while docked, reopened on the laptop alone: far off to the
+        // left, where nothing can reach it.
+        let docked = at(-2000.0, 300.0);
+        assert!(reachable(docked, &[BENCH, LAPTOP]), "still fine while docked");
+        assert!(!reachable(docked, &[LAPTOP]), "undocked, it is nowhere");
+    }
+
+    #[test]
+    fn a_sliver_on_screen_is_not_enough_to_grab() {
+        // Forty pixels of a 1280-wide window showing at the right edge.
+        assert!(!reachable(at(1472.0, 400.0), &[LAPTOP]));
+        // A hundred is enough to take hold of and drag back.
+        assert!(reachable(at(1412.0, 400.0), &[LAPTOP]));
+    }
+
+    #[test]
+    fn the_title_bar_must_not_be_off_the_top_or_the_bottom() {
+        // Above the work area: the bar is behind the menu bar, unreachable,
+        // even though most of the window is on screen.
+        assert!(!reachable(at(200.0, -40.0), &[LAPTOP]));
+        // Below the foot of the screen.
+        assert!(!reachable(at(200.0, 1000.0), &[LAPTOP]));
+        // Low, but with the bar still showing.
+        assert!(reachable(at(200.0, 900.0), &[LAPTOP]));
+    }
+
+    #[test]
+    fn a_window_narrower_than_the_grip_only_has_to_be_on_a_screen() {
+        let narrow = Rect {
+            x: 1482.0,
+            y: 400.0,
+            width: 30.0,
+            height: 400.0,
+        };
+        assert!(reachable(narrow, &[LAPTOP]));
+    }
+
+    #[test]
+    fn nothing_is_reachable_when_no_screen_is_attached() {
+        assert!(!reachable(at(100.0, 100.0), &[]));
+    }
 }

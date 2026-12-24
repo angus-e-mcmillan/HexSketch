@@ -55,6 +55,13 @@ opened is a molfile, Save says so and offers ChemDraw XML, which keeps all of
 it. A drawing that is only a structure saves straight back to its molfile
 with nothing to say about it.
 
+The window reopens where it was left, unless that place is on a screen that
+is no longer attached. A window remembered while docked to a monitor would
+otherwise reopen off to the left of a laptop screen, invisible and impossible
+to drag back, and HexSketch would look as though it had not started. Enough
+of the title bar has to be on a screen attached now; if it is not, the
+system places the window.
+
 A file HexSketch cannot read does not become the document. The drawing on
 screen is left alone, the window keeps its name, and Save still writes to
 whatever was open before — so opening a damaged file cannot destroy it by

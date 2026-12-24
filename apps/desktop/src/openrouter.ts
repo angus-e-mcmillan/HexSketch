@@ -77,7 +77,9 @@ export const desktopBackend: ChatBackend = {
       });
       return reply as Extract<typeof messages[number], { role: 'assistant' }>;
     } catch (err) {
-      if (native.isFailed(err) && err.signsOut) present = false;
+      // The key has just been thrown away by the Rust side as no good. Say so,
+      // or the chat goes on showing a signed-in state nothing stands behind.
+      if (native.isFailed(err) && err.signsOut) { present = false; tell(); }
       // The user pressing Stop is not a fault: thrown as the chat already knows it.
       if (native.isFailed(err) && err.cancelled) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
       throw new Error(native.reason(err));
