@@ -53,7 +53,18 @@ impl Default for Pkce {
 pub struct Loopback {
     listener: TcpListener,
     pub pkce: Pkce,
+    /// Sent to OpenRouter and handed back unchanged, so a callback can be
+    /// told from anything else that knocks on the port.
+    state: String,
 }
+
+/// What the key OpenRouter makes is called in the user's own account.
+///
+/// Without it the key is labelled after the loopback address, and the port in
+/// that address is a fresh random one each time: a user who signs in twice
+/// gets `localhost:49812` and `localhost:51423`, and no way to tell which key
+/// is HexSketch's when they come to revoke one.
+const KEY_LABEL: &str = "HexSketch";
 
 /// What the browser is shown once the code is in: the user never types
 /// anything here, so it only has to say the window can be closed.
@@ -72,9 +83,12 @@ impl Loopback {
     pub fn bind() -> Result<Self, Error> {
         let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0)))
             .map_err(|e| Error::SignIn(format!("Could not listen for the sign-in to come back: {e}")))?;
+        let mut bytes = [0u8; 16];
+        rand::fill(&mut bytes);
         Ok(Self {
             listener,
             pkce: Pkce::new(),
+            state: base64url(&bytes),
         })
     }
 
@@ -89,8 +103,10 @@ impl Loopback {
     /// Where to send the user's browser.
     pub fn sign_in_url(&self) -> String {
         let callback = urlencode(&self.callback_url());
+        let state = urlencode(&self.state);
+        let label = urlencode(KEY_LABEL);
         format!(
-            "https://openrouter.ai/auth?callback_url={callback}&code_challenge={}&code_challenge_method=S256",
+            "https://openrouter.ai/auth?callback_url={callback}&code_challenge={}&code_challenge_method=S256&state={state}&key_label={label}",
             self.pkce.challenge
         )
     }
@@ -117,7 +133,7 @@ impl Loopback {
                     // This one conversation is read the ordinary way; only the
                     // waiting had to be interruptible.
                     let _ = stream.set_nonblocking(false);
-                    if let Some(code) = read_code(stream) {
+                    if let Some(code) = read_code(stream, &self.state) {
                         return Ok(code);
                     }
                 }
@@ -126,15 +142,20 @@ impl Loopback {
                     // the browser coming back feels immediate.
                     std::thread::sleep(Duration::from_millis(20));
                 }
-                Err(_) => continue,
+                // Something else went wrong with this one connection. Carry
+                // on waiting -- but wait, rather than ask again at once: an
+                // error that does not clear (no file handles left, say) would
+                // otherwise spin a processor flat out for the whole five
+                // minutes while the user sits looking at a sign-in page.
+                Err(_) => std::thread::sleep(Duration::from_millis(20)),
             }
         }
         Err(Error::SignIn("The sign-in was not finished".into()))
     }
 }
 
-/// Read one request and, if it carries a code, answer and return it.
-fn read_code(mut stream: TcpStream) -> Option<String> {
+/// Read one request and, if it carries a code meant for us, answer and return it.
+fn read_code(mut stream: TcpStream, state: &str) -> Option<String> {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
     let mut line = String::new();
     // Only the request line is needed: "GET /callback?code=… HTTP/1.1".
@@ -142,7 +163,7 @@ fn read_code(mut stream: TcpStream) -> Option<String> {
         return None;
     }
     let target = line.split_whitespace().nth(1).unwrap_or("");
-    let code = code_in(target);
+    let code = code_in(target).filter(|_| state_fits(target, state));
     let page = if code.is_some() { DONE_PAGE } else { FAILED_PAGE };
     let response = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}",
@@ -155,10 +176,32 @@ fn read_code(mut stream: TcpStream) -> Option<String> {
 
 /// The `code` in a request target such as `/callback?code=abc&scope=x`.
 pub(crate) fn code_in(target: &str) -> Option<String> {
+    value_in(target, "code")
+}
+
+/// Whether this callback is the one this sign-in asked for.
+///
+/// OpenRouter hands `state` back unchanged, so a callback carrying somebody
+/// else's is not an answer to this request and its code is not taken.
+///
+/// A callback carrying none at all is allowed through, because what stands
+/// between a stray code and the user's account is PKCE, not this: the code is
+/// issued against a challenge, and OpenRouter will not exchange it without
+/// the verifier that made that challenge, which never leaves this machine.
+/// `state` is the second lock, and refusing a callback for want of it would
+/// mean no one could sign in at all if OpenRouter ever stopped sending it.
+pub(crate) fn state_fits(target: &str, expected: &str) -> bool {
+    match value_in(target, "state") {
+        Some(sent) => sent == expected,
+        None => true,
+    }
+}
+
+fn value_in(target: &str, name: &str) -> Option<String> {
     let query = target.split_once('?')?.1;
     query.split('&').find_map(|pair| {
         let (k, v) = pair.split_once('=')?;
-        (k == "code" && !v.is_empty()).then(|| urldecode(v))
+        (k == name && !v.is_empty()).then(|| urldecode(v))
     })
 }
 
@@ -173,18 +216,34 @@ fn urlencode(s: &str) -> String {
     out
 }
 
+/// One hex digit, or nothing if it is not one.
+fn nibble(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+/// Read the escapes in a query value, as a browser wrote them.
+///
+/// Byte by byte, never by slicing the string. Slicing it panics where the
+/// slice would cut a character in half, and `%` followed by anything that is
+/// not plain ASCII does exactly that -- in a request that anything on this
+/// machine can send to the port the sign-in listens on.
 fn urldecode(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
         match bytes[i] {
-            b'%' if i + 2 < bytes.len() => match u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                Ok(b) => {
-                    out.push(b);
+            b'%' if i + 2 < bytes.len() => match nibble(bytes[i + 1]).zip(nibble(bytes[i + 2])) {
+                Some((hi, lo)) => {
+                    out.push(hi << 4 | lo);
                     i += 3;
                 }
-                Err(_) => {
+                None => {
                     out.push(b'%');
                     i += 1;
                 }
@@ -200,4 +259,43 @@ fn urldecode(s: &str) -> String {
         }
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::code_in;
+
+    fn code(target: &str) -> Option<String> {
+        code_in(target)
+    }
+
+    #[test]
+    fn escapes_are_read_and_half_written_ones_are_left_as_they_are() {
+        assert_eq!(code("/callback?code=a%2Bb%2Fc%3D").as_deref(), Some("a+b/c="));
+        assert_eq!(code("/callback?code=one%20two").as_deref(), Some("one two"));
+        // A per cent with nothing usable after it stands for itself rather
+        // than swallowing what follows or ending the read.
+        assert_eq!(code("/callback?code=abc%").as_deref(), Some("abc%"));
+        assert_eq!(code("/callback?code=ab%zz").as_deref(), Some("ab%zz"));
+        assert_eq!(code("/callback?code=ab%f").as_deref(), Some("ab%f"));
+        // The case that used to panic: a per cent in front of a character
+        // that is more than one byte.
+        assert_eq!(code("/callback?code=%aé").as_deref(), Some("%aé"));
+    }
+
+    #[test]
+    fn a_request_with_no_code_in_it_has_no_code() {
+        assert_eq!(code("/favicon.ico"), None);
+        assert_eq!(code("/callback"), None);
+        assert_eq!(code("/callback?scope=openrouter"), None);
+        // An empty one is not a code either.
+        assert_eq!(code("/callback?code="), None);
+    }
+
+    #[test]
+    fn the_code_is_found_wherever_it_sits_among_the_rest() {
+        assert_eq!(code("/callback?state=x&code=abc&scope=y").as_deref(), Some("abc"));
+        // Everything after the first equals belongs to the value.
+        assert_eq!(code("/callback?code=a=b").as_deref(), Some("a=b"));
+    }
 }

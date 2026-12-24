@@ -257,6 +257,14 @@ machine for it to come back. A desktop application has no website to return
 to, and sending the code through one would be handing it to somebody else.
 The exchange is PKCE: a random secret stays on this machine and only its
 SHA-256 is sent out, so the code is worth nothing to anyone who intercepts
-it.
+it. A `state` goes out with it and must come back unchanged, so a knock on
+the port carrying somebody else's code is not mistaken for the answer to
+this sign-in.
+
+The key OpenRouter makes is labelled **HexSketch**. Left to itself it would
+be named after the loopback address, and the port in that address is a fresh
+random one each time — so signing in twice would leave two keys called
+things like `localhost:49812` and `localhost:51423`, with nothing to say
+which was which when you came to revoke one.
 
 You can also paste a key, which goes to the same place.

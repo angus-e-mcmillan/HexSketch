@@ -108,7 +108,9 @@ fn a_code_with_escaped_characters_comes_back_as_it_was_sent() {
     let back = Loopback::bind().expect("a port");
     let port = back.port();
     let waiting = std::thread::spawn(move || back.wait_for_code(Duration::from_secs(10)));
-    visit(port, "/callback?state=x&code=a%2Bb%2Fc%3D");
+    // No state: OpenRouter does not send one in every case, and PKCE is what
+    // stands between a stray code and the user's account.
+    visit(port, "/callback?scope=openrouter&code=a%2Bb%2Fc%3D");
     assert_eq!(waiting.join().unwrap().unwrap(), "a+b/c=");
 }
 
@@ -125,4 +127,61 @@ fn giving_up_is_not_an_endless_wait() {
     let took = started.elapsed();
     assert!(took >= Duration::from_millis(150), "gave up early: {took:?}");
     assert!(took < Duration::from_secs(5), "took {took:?}");
+}
+
+#[test]
+fn a_callback_that_is_not_plain_ascii_is_answered_rather_than_crashing() {
+    // Anything on this machine can knock on the port the sign-in listens on,
+    // and an earlier version read escapes by slicing the request line, which
+    // panics where the slice cuts a character in half. A per cent sign in
+    // front of one was enough to take the sign-in down with it.
+    let back = Loopback::bind().expect("a port");
+    let port = back.port();
+    let waiting = std::thread::spawn(move || back.wait_for_code(Duration::from_millis(400)));
+    let page = visit(port, "/callback?code=%aé");
+    assert!(page.starts_with("HTTP/1.1 200 OK"), "{page}");
+    // A half-written escape is left as it stands rather than thrown away.
+    assert_eq!(waiting.join().expect("no panic").unwrap(), "%aé");
+}
+
+#[test]
+fn the_sign_in_asks_for_a_key_the_user_can_recognise() {
+    let back = Loopback::bind().expect("a port");
+    let url = back.sign_in_url();
+    // Without this the key is named after the loopback port, which is a
+    // different random number every time the user signs in.
+    assert!(url.contains("key_label=HexSketch"), "{url}");
+    // Handed back unchanged on the callback, so a stray knock carrying
+    // somebody else's cannot be mistaken for this sign-in.
+    assert!(url.contains("&state="), "{url}");
+}
+
+#[test]
+fn a_callback_carrying_someone_elses_state_is_not_this_sign_in() {
+    let back = Loopback::bind().expect("a port");
+    let port = back.port();
+    let waiting = std::thread::spawn(move || back.wait_for_code(Duration::from_millis(500)));
+    let page = visit(port, "/callback?code=stolen&state=not-the-one-we-sent");
+    assert!(page.contains("Not signed in"), "{page}");
+    // And the wait went on rather than taking it.
+    assert!(
+        waiting.join().unwrap().is_err(),
+        "a foreign state must not sign anyone in"
+    );
+}
+
+#[test]
+fn the_state_we_sent_is_the_one_that_gets_through() {
+    let back = Loopback::bind().expect("a port");
+    let port = back.port();
+    let url = back.sign_in_url();
+    let state = url
+        .split("&state=")
+        .nth(1)
+        .and_then(|s| s.split('&').next())
+        .expect("a state in the url")
+        .to_string();
+    let waiting = std::thread::spawn(move || back.wait_for_code(Duration::from_secs(10)));
+    visit(port, &format!("/callback?code=mine&state={state}"));
+    assert_eq!(waiting.join().unwrap().unwrap(), "mine");
 }
