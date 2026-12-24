@@ -79,6 +79,34 @@ impl Cancel {
     }
 }
 
+/// Take the whole characters off the front of `bytes`, leaving any that are
+/// only part of one for the next chunk to finish.
+///
+/// Bytes that could never be a character, however much followed them, are not
+/// waited for: they stand in as the replacement character, which is what a
+/// lossy read would have done, and are dropped so the buffer cannot grow
+/// without end.
+fn whole_characters(bytes: &mut Vec<u8>) -> String {
+    let (text, eaten) = match std::str::from_utf8(bytes) {
+        Ok(all) => (all.to_owned(), bytes.len()),
+        Err(e) => {
+            let good = e.valid_up_to();
+            let mut text = String::from_utf8_lossy(&bytes[..good]).into_owned();
+            match e.error_len() {
+                // Not a character and never will be.
+                Some(bad) => {
+                    text.push('\u{FFFD}');
+                    (text, good + bad)
+                }
+                // Cut short: the rest is in the chunk still to come.
+                None => (text, good),
+            }
+        }
+    };
+    bytes.drain(..eaten);
+    text
+}
+
 pub struct Client {
     http: reqwest::Client,
     api: String,
@@ -196,16 +224,29 @@ impl Client {
         }
         let mut reader = stream::Reader::new();
         let mut body = r.bytes_stream();
+        // Bytes that do not yet make a whole character, kept back for the chunk
+        // that finishes them. The network decides where a chunk ends, and that
+        // can be in the middle of a character: chemistry is written with plenty
+        // that take more than one byte -- ΔH, 25 °C, −92, Å, α, β, →, ⇌ -- and
+        // reading each chunk on its own turns such a character into two
+        // question marks, in the reply the user reads and in the arguments of
+        // the tool calls that draw.
+        let mut half = Vec::new();
         loop {
             let next = tokio::select! {
                 chunk = body.next() => chunk,
                 () = cancel.cancelled() => return Err(Error::Cancelled),
             };
             let Some(chunk) = next else { break };
-            let bytes = chunk?;
-            // A multi-byte character can be split across chunks; the reader keeps
-            // the tail of a line, so only whole, valid text is handed to it.
-            for event in reader.feed(&String::from_utf8_lossy(&bytes))? {
+            half.extend_from_slice(&chunk?);
+            for event in reader.feed(&whole_characters(&mut half))? {
+                on_event(event);
+            }
+        }
+        // A reply that stopped in the middle of a character: say so with the
+        // replacement character rather than drop it without trace.
+        if !half.is_empty() {
+            for event in reader.feed(&String::from_utf8_lossy(&half))? {
                 on_event(event);
             }
         }
@@ -214,5 +255,61 @@ impl Client {
             content: if text.is_empty() { None } else { Some(text) },
             tool_calls,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::whole_characters;
+
+    /// Feed bytes a piece at a time, the way the network hands them over.
+    fn read_in_pieces(text: &str, size: usize) -> String {
+        let mut half = Vec::new();
+        let mut out = String::new();
+        for piece in text.as_bytes().chunks(size) {
+            half.extend_from_slice(piece);
+            out.push_str(&whole_characters(&mut half));
+        }
+        out.push_str(&String::from_utf8_lossy(&half));
+        out
+    }
+
+    #[test]
+    fn chemistry_survives_being_cut_up_at_every_size() {
+        let written = "ΔH = −92 kJ/mol at 25 °C; α→β ⇌ at 1 Å. 水";
+        for size in 1..=written.len() {
+            assert_eq!(read_in_pieces(written, size), written, "cut into {size}s");
+        }
+    }
+
+    #[test]
+    fn a_character_still_to_be_finished_is_kept_back() {
+        let mut half = Vec::new();
+        // The first two bytes of a three-byte arrow.
+        half.extend_from_slice(&"→".as_bytes()[..2]);
+        assert_eq!(whole_characters(&mut half), "");
+        assert_eq!(half.len(), 2, "kept for the chunk that finishes it");
+        half.extend_from_slice(&"→".as_bytes()[2..]);
+        assert_eq!(whole_characters(&mut half), "→");
+        assert!(half.is_empty());
+    }
+
+    #[test]
+    fn bytes_that_could_never_be_a_character_are_not_waited_for() {
+        // A lone continuation byte is not the start of anything. Waiting for
+        // more would hold it for ever and the buffer would only grow.
+        let mut half = vec![b'a', 0xFF, 0x9F, b'b'];
+        let text = whole_characters(&mut half);
+        assert!(text.starts_with('a'), "{text:?}");
+        assert!(text.contains('\u{FFFD}'), "{text:?}");
+        assert!(half.len() < 4, "the bad byte was dropped, not kept");
+        // Everything is read in the end, and nothing is left behind.
+        let mut all = text;
+        while !half.is_empty() {
+            let more = whole_characters(&mut half);
+            assert!(!more.is_empty(), "no progress: {half:?}");
+            all.push_str(&more);
+        }
+        assert!(all.ends_with('b'), "{all:?}");
     }
 }

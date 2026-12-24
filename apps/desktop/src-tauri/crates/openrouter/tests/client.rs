@@ -261,3 +261,39 @@ async fn a_refused_sign_in_says_so_rather_than_storing_an_empty_key() {
         .expect_err("refused");
     assert!(err.to_string().contains("did not sign you in"), "{err}");
 }
+
+/// Chemistry is full of characters that take more than one byte: ΔH, 25 °C,
+/// −92, Å, α, β, →, ⇌. The network hands a streamed reply over in pieces of
+/// whatever size it likes, and a piece can end in the middle of one of them.
+#[tokio::test]
+async fn a_character_cut_in_half_by_the_network_arrives_whole() {
+    const WRITTEN: &str = "ΔH = −92 kJ/mol at 25 °C; the α→β change is ⇌ at 1 Å.";
+    let body = format!(
+        "data: {}\n\ndata: [DONE]\n\n",
+        serde_json::json!({ "choices": [{ "delta": { "content": WRITTEN } }] })
+    );
+    let server = Server::start(vec![Reply::sse(&body)]);
+    let client = Client::with_base(&server.base).unwrap();
+    let mut seen: Vec<Event> = Vec::new();
+    let reply = client
+        .complete(
+            "sk-or-test",
+            "openai/gpt-5.2",
+            &[Message::user("What is the enthalpy?")],
+            &tools(),
+            &Cancel::new(),
+            |e| seen.push(e),
+        )
+        .await
+        .expect("a reply");
+
+    let Message::Assistant { content, .. } = &reply else {
+        panic!("an assistant message, got {reply:?}");
+    };
+    let content = content.as_deref().unwrap_or("");
+    assert!(
+        !content.contains('\u{FFFD}'),
+        "a character was lost at a chunk boundary: {content}"
+    );
+    assert_eq!(content, WRITTEN);
+}
