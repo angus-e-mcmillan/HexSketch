@@ -91,6 +91,13 @@ to drag back, and HexSketch would look as though it had not started. Enough
 of the title bar has to be on a screen attached now; if it is not, the
 system places the window.
 
+Links out of the window — Help ▸ Star on GitHub, Help ▸ Use with Claude —
+go to the browser through the opener permission, which is held to `https://`
+addresses in `capabilities/default.json`. The permission grants the command
+with no list of its own, so leaving the list out refuses every link rather
+than allowing them all; a test checks that every address the editor offers
+is one the list allows.
+
 ## Installing a build
 
 Nothing here is signed with a Developer ID or notarised, because that needs a
