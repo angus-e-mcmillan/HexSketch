@@ -131,3 +131,41 @@ fn nothing_is_emitted_until_a_line_is_whole() {
     );
     assert_eq!(r.feed("\"}}]}\n").unwrap(), vec![Event::Text("Hi".into())]);
 }
+
+#[test]
+fn a_wild_tool_call_index_is_ignored_rather_than_made_room_for() {
+    // The index says where a piece of a tool call belongs, and room is made
+    // up to it. One number out of a corrupted or buggy stream used to mean an
+    // allocation of that size -- for this index, hundreds of gigabytes, and
+    // the application killed for asking while the drawing was still open.
+    let mut r = Reader::new();
+    let wild = "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":4000000000,\
+        \"id\":\"x\",\"function\":{\"name\":\"draw\",\"arguments\":\"{}\"}}]}}]}\n";
+    assert_eq!(r.feed(wild).unwrap(), vec![]);
+    // A real call alongside it still arrives.
+    r.feed(
+        "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\
+        \"id\":\"call_1\",\"function\":{\"name\":\"show\",\"arguments\":\"{\\\"smiles\\\":\\\"CCO\\\"}\"}}]}}]}\n",
+    )
+    .unwrap();
+    let (text, calls) = r.finish().expect("a reply");
+    assert_eq!(text, "");
+    assert_eq!(calls.len(), 1, "only the call that could be real");
+    assert_eq!(calls[0].id, "call_1");
+    assert_eq!(calls[0].function.name, "show");
+}
+
+#[test]
+fn tool_calls_in_any_order_still_come_out_in_order() {
+    let mut r = Reader::new();
+    for (index, name) in [(2usize, "third"), (0, "first"), (1, "second")] {
+        r.feed(&format!(
+            "data: {{\"choices\":[{{\"delta\":{{\"tool_calls\":[{{\"index\":{index},\
+            \"id\":\"c{index}\",\"function\":{{\"name\":\"{name}\",\"arguments\":\"{{}}\"}}}}]}}}}]}}\n"
+        ))
+        .unwrap();
+    }
+    let (_, calls) = r.finish().expect("a reply");
+    let names: Vec<&str> = calls.iter().map(|c| c.function.name.as_str()).collect();
+    assert_eq!(names, ["first", "second", "third"]);
+}

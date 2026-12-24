@@ -14,6 +14,13 @@ use serde::Deserialize;
 use crate::chat::{FunctionCall, ToolCall};
 use crate::error::Error;
 
+/// How many tool calls one turn of the model may ask for.
+///
+/// Far above anything a model does -- a crowded scheme is a handful -- and
+/// low enough that the room made for them cannot be turned into a way of
+/// killing the application.
+const MOST_CALLS: usize = 256;
+
 /// What reading a chunk told us.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
@@ -143,6 +150,15 @@ impl Reader {
             // A tool call arrives in pieces: its id and name first, then its
             // arguments a few characters at a time.
             for d in delta.tool_calls {
+                // The index is the provider's word for where this piece goes,
+                // and it is used to make room. Taken at face value, one wrong
+                // or corrupted number asks for a list that size: an index in
+                // the billions is hundreds of gigabytes, and the application
+                // is killed for asking, with the drawing still in the window.
+                // No model makes this many calls in one turn.
+                if d.index >= MOST_CALLS {
+                    continue;
+                }
                 if self.calls.len() <= d.index {
                     self.calls.resize(d.index + 1, None);
                 }
