@@ -24,3 +24,4 @@ export * from './drawing-text.ts';
 export * from './hazards.ts';
 export * from './nucleotides.ts';
 export * from './sequences.ts';
+export { xmlText } from './xmltext.ts';

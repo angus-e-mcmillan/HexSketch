@@ -9,6 +9,7 @@ import { pageCdxmlAttrs, type PageSettings } from './page.ts';
 import { isSequence } from './sequences.ts';
 import { drawOutLabel, labelStructure, GENERIC_LABEL, type LabelStructure } from './abbreviations.ts';
 import { captionRuns, newObjectId, setCaptionRuns, type ArcGeometry, type Arrow, type ArrowEnd, type Caption, type DocObject, type ObjectGroup, type Shape, type TextRun } from './objects.ts';
+import { xmlText } from './xmltext.ts';
 
 /**
  * CDXML reading and writing, following the published ChemDraw CDXML schema
@@ -79,7 +80,7 @@ function readColorTable(xml: string): (i: number | undefined) => string | null {
     return table[i - 2] ?? null;
   };
 }
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const esc = (s: string) => xmlText(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 /** An atom's label as HexSketch shows it ("N+", "15NH", "O-"), for the <t> ChemDraw reads it from. */
 function atomLabelText(mol: Molecule, a: ReturnType<Molecule['atom']>): string {

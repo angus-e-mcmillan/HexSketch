@@ -1,5 +1,6 @@
 import type { Depiction, Primitive } from './layout.ts';
 import { fontFamily } from './fonts.ts';
+import { xmlText } from '@hexsketch/core';
 
 export interface SvgOptions {
   /** Extra space around the drawing, points. */
@@ -15,7 +16,7 @@ export interface SvgOptions {
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
 
 function escapeXml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return xmlText(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export function toSvg(dep: Depiction, opts: SvgOptions = {}): string {
