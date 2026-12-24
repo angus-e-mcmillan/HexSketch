@@ -7,6 +7,9 @@ import { cloneGroups, cloneObjects, type ObjectGroup, DEFAULT_PAGE, DEFAULT_STYL
  */
 interface Snapshot { mol: Molecule; objects: DocObject[]; groups: ObjectGroup[]; style: DrawingStyle }
 
+/** How many steps back the drawing can be taken. */
+const UNDO_STEPS = 500;
+
 export class EditorDocument {
   mol: Molecule;
   /** Arrows, drawing elements and captions. */
@@ -25,13 +28,30 @@ export class EditorDocument {
     this.style = style;
   }
 
+  /**
+   * Keep a step to undo back to, dropping the oldest once there are too many.
+   *
+   * Every step is a copy of the whole drawing, so a stack that is never
+   * trimmed is a drawing held in memory once per step. The limit used to be
+   * applied in edit() alone -- which left out dragging, the commonest action
+   * there is, and opening a file. Two thousand drags of a 120-atom structure
+   * cost 115 MB and would have gone on climbing; the same number of edits
+   * cost 29 MB and stopped there.
+   */
+  #remember(step: Snapshot): void {
+    this.#undo.push(step);
+    // Always upwards, so that a change still reads as a change once the stack
+    // is full and its length has stopped growing. Everything that watches this
+    // is asking whether the drawing moved on, not how far.
+    this.#edits++;
+    if (this.#undo.length > UNDO_STEPS) this.#undo.shift();
+  }
+
   /** Run a mutation as one undoable step. Returns whatever the mutation returns. */
   edit<T>(fn: (mol: Molecule, objects: DocObject[]) => T): T {
     const before = this.#snap();
     const result = fn(this.mol, this.objects);
-    this.#undo.push(before);
-    this.#edits++;
-    if (this.#undo.length > 500) this.#undo.shift();
+    this.#remember(before);
     this.#redo = [];
     this.#emit();
     return result;
@@ -46,7 +66,7 @@ export class EditorDocument {
   touch(): void { this.#emit(); }
   endLive(): void {
     if (!this.#live) return;
-    this.#undo.push(this.#live);
+    this.#remember(this.#live);
     this.#live = null;
     this.#redo = [];
     this.#emit();
@@ -73,14 +93,14 @@ export class EditorDocument {
   redo(): void {
     const next = this.#redo.pop();
     if (!next) return;
-    this.#undo.push(this.#snap());
+    this.#remember(this.#snap());
     this.#restore(next);
     this.#emit();
   }
 
   /** Replace the whole drawing (open file, edit from a document) as one undoable step. */
   replace(mol: Molecule, objects: DocObject[] = [], groups: ObjectGroup[] = [], style?: DrawingStyle): void {
-    this.#undo.push(this.#snap());
+    this.#remember(this.#snap());
     this.#redo = [];
     if (style) this.style = style;
     this.mol = mol;
