@@ -62,6 +62,11 @@ to drag back, and HexSketch would look as though it had not started. Enough
 of the title bar has to be on a screen attached now; if it is not, the
 system places the window.
 
+Dropping a file on the window opens it, and asks about unsaved work first,
+just as Open does. HexSketch shows one drawing at a time, so if several files
+are dropped at once the first opens and the status bar says the others did
+not.
+
 A file HexSketch cannot read does not become the document. The drawing on
 screen is left alone, the window keeps its name, and Save still writes to
 whatever was open before — so opening a damaged file cannot destroy it by

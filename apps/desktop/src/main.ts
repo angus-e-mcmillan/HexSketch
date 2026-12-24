@@ -177,10 +177,20 @@ async function saveNow(): Promise<void> {
 // paths; the Rust side reads them, so a file anywhere on the disk works.
 void win.onDragDropEvent(async (event) => {
   if (event.payload.type !== 'drop') return;
-  const [path] = event.payload.paths;
+  const [path, ...rest] = event.payload.paths;
   if (!path) return;
   try {
-    await put(await native.openPath(path));
+    // A drop replaces the drawing exactly as Open does, so it asks the same
+    // question first. Without this it is the one way into the window that
+    // throws away work nobody has saved without a word about it.
+    if (!(await mayDiscard())) return;
+    if (await put(await native.openPath(path))) return;
+    // One window, one drawing: the rest of a multiple selection has nowhere to
+    // go. Saying so beats appearing to lose them.
+    if (rest.length) {
+      const others = rest.length === 1 ? 'the other file' : `the other ${rest.length} files`;
+      api.flash(`Opened ${nameOf(path)}. HexSketch shows one drawing at a time, so ${others} stayed shut`);
+    }
   } catch (err) {
     api.flash(native.reason(err));
   }
