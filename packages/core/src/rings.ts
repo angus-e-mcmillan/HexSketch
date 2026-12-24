@@ -19,8 +19,13 @@ export interface Ring {
 export function perceiveRings(mol: Molecule): Ring[] {
   const rings: Ring[] = [];
   const seen = new Set<string>();
+  const noWayRound = bridges(mol);
 
   for (const bond of mol.bonds()) {
+    // A bridge has no way round it by definition, so the search below would
+    // walk the whole molecule only to come back empty. Skipping it drops
+    // nothing: those are exactly the bonds that returned null.
+    if (noWayRound.has(bond.id)) continue;
     const path = shortestPathAvoiding(mol, bond.begin, bond.end, bond.id);
     if (!path) continue;
     const key = [...path].sort((a, b) => a - b).join(',');
@@ -38,12 +43,55 @@ export function perceiveRings(mol: Molecule): Ring[] {
   return rings;
 }
 
+/**
+ * The bonds no ring can pass through. Removing a bridge splits the molecule in
+ * two, so no ring contains one. Finding them all costs a single walk, where
+ * searching for a way round each in turn costs a walk apiece: on a chain,
+ * where every bond is a bridge, that is the difference between a moment and a
+ * quarter of an hour.
+ */
+function bridges(mol: Molecule): Set<BondId> {
+  const found = new Set<BondId>();
+  const seen = new Map<AtomId, number>(), low = new Map<AtomId, number>();
+  let when = 0;
+  for (const root of mol.atoms()) {
+    if (seen.has(root.id)) continue;
+    // Held on a stack rather than in recursion: a chain of fifty thousand
+    // atoms would be fifty thousand calls deep and overflow.
+    const stack: { at: AtomId; came: BondId | null; bonds: BondId[]; next: number }[] = [];
+    seen.set(root.id, when); low.set(root.id, when); when++;
+    stack.push({ at: root.id, came: null, bonds: [...mol.incidentBonds(root.id)], next: 0 });
+    while (stack.length) {
+      const top = stack[stack.length - 1]!;
+      if (top.next < top.bonds.length) {
+        const bondId = top.bonds[top.next++]!;
+        if (bondId === top.came) continue;
+        const other = mol.otherAtom(mol.bond(bondId), top.at);
+        const already = seen.get(other);
+        if (already !== undefined) { low.set(top.at, Math.min(low.get(top.at)!, already)); continue; }
+        seen.set(other, when); low.set(other, when); when++;
+        stack.push({ at: other, came: bondId, bonds: [...mol.incidentBonds(other)], next: 0 });
+      } else {
+        stack.pop();
+        const under = stack[stack.length - 1];
+        if (under && top.came !== null) {
+          low.set(under.at, Math.min(low.get(under.at)!, low.get(top.at)!));
+          if (low.get(top.at)! > seen.get(under.at)!) found.add(top.came);
+        }
+      }
+    }
+  }
+  return found;
+}
+
 function shortestPathAvoiding(mol: Molecule, from: AtomId, to: AtomId, skip: BondId): AtomId[] | null {
   const prev = new Map<AtomId, AtomId>();
   prev.set(from, from);
   const queue: AtomId[] = [from];
-  while (queue.length) {
-    const current = queue.shift()!;
+  // Walked with a moving head rather than shift(), which copies the whole
+  // queue down by one every time it is called.
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head]!;
     if (current === to) break;
     for (const bondId of mol.incidentBonds(current)) {
       if (bondId === skip) continue;

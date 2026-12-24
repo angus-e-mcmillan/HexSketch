@@ -485,12 +485,39 @@ function resolveClashes(mol: Molecule, fragment: AtomId[], pos: Map<AtomId, P>, 
   const stuck = new Set<string>();
   const swung = new Set<string>();
   const ringAtoms = new Set(perceiveRings(mol).flatMap((r) => r.atoms));
+  const at = new Map<AtomId, number>(fragment.map((id, i) => [id, i]));
   for (let iter = 0; iter < 80; iter++) {
-    let worst: [AtomId, AtomId] | null = null, least = hard;
-    for (let i = 0; i < fragment.length; i++) for (let j = i + 1; j < fragment.length; j++) {
-      const a = fragment[i]!, b = fragment[j]!;
-      const d = dist(a, b);
-      if (d < least && !mol.bondBetween(a, b) && !stuck.has(`${a}-${b}`)) { least = d; worst = [a, b]; }
+    /**
+     * Only a pair closer together than `hard` can be the worst clash, so the atoms go into
+     * squares of that size and each is measured against its own square and the eight around
+     * it. Nothing else can be close enough to matter. The pair that comes out is the same one
+     * measuring every atom against every other would find -- including which of two equally
+     * bad clashes is taken first, so the drawing is unchanged -- but on a long molecule it is
+     * found in a fraction of the time: every atom against every other is a thousand million
+     * measurements on a chain of fifty thousand, and about a quarter of an hour.
+     */
+    const squares = new Map<string, AtomId[]>();
+    for (const id of fragment) {
+      const q = pos.get(id)!;
+      const key = `${Math.floor(q.x / hard)},${Math.floor(q.y / hard)}`;
+      const square = squares.get(key);
+      if (square) square.push(id); else squares.set(key, [id]);
+    }
+    let worst: [AtomId, AtomId] | null = null, least = hard, wi = 0, wj = 0;
+    for (let i = 0; i < fragment.length; i++) {
+      const a = fragment[i]!, p = pos.get(a)!;
+      const cx = Math.floor(p.x / hard), cy = Math.floor(p.y / hard);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        for (const b of squares.get(`${cx + dx},${cy + dy}`) ?? []) {
+          const j = at.get(b)!;
+          if (j <= i) continue;
+          const d = dist(a, b);
+          // Taken in the order every-atom-against-every-other would reach them, so that two
+          // clashes exactly as bad as each other are still settled the same way round.
+          if ((d < least || (d === least && worst && (i < wi || (i === wi && j < wj))))
+            && !mol.bondBetween(a, b) && !stuck.has(`${a}-${b}`)) { least = d; worst = [a, b]; wi = i; wj = j; }
+        }
+      }
     }
     if (!worst) return;
     const [a, b] = worst;
