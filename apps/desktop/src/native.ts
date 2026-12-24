@@ -74,6 +74,8 @@ export type Message =
 export type Progress = { kind: 'text'; text: string } | { kind: 'cost'; usd: number };
 
 export const signedIn = () => invoke<boolean>('signed_in');
+/** Whether a key saved now would still be there at the next start. */
+export const keysRemembered = () => invoke<boolean>('keys_remembered');
 export const setKey = (key: string | null) => invoke<boolean>('set_key', { key });
 export const signIn = () => invoke<boolean>('sign_in');
 export const toolModels = () => invoke<Model[]>('models');

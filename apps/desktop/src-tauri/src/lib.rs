@@ -221,6 +221,7 @@ pub fn run() {
             files::adopt_file,
             files::take_pending_file,
             chat::signed_in,
+            chat::keys_remembered,
             chat::set_key,
             chat::models,
             chat::complete,

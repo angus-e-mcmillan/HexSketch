@@ -44,6 +44,17 @@ pub enum Progress {
     Cost { usd: f64 },
 }
 
+/// Whether a key saved now would still be there at the next start.
+///
+/// False only where the password store could not be reached at all, which on
+/// macOS and Windows means something is wrong with it. The chat says so, so
+/// that being asked to sign in again tomorrow is explained rather than
+/// looking like a fault in HexSketch.
+#[tauri::command]
+pub fn keys_remembered(app: State<'_, App>) -> bool {
+    app.keys.remembers()
+}
+
 #[tauri::command]
 pub fn signed_in(app: State<'_, App>) -> bool {
     app.key().is_some()

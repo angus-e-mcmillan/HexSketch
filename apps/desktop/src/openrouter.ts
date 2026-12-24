@@ -21,9 +21,16 @@ let present = false;
 const watchers = new Set<() => void>();
 const tell = () => { for (const fn of watchers) fn(); };
 
+/**
+ * Whether the key will outlive this run. False only where the password store
+ * could not be reached, and worth saying: otherwise being asked to sign in
+ * again at every start looks like a fault in HexSketch.
+ */
+let remembered = true;
+
 /** Read the state the window starts in, before the chat is first opened. */
 export async function load(): Promise<void> {
-  present = await native.signedIn();
+  [present, remembered] = await Promise.all([native.signedIn(), native.keysRemembered()]);
   tell();
 }
 
@@ -90,5 +97,12 @@ export const desktopBackend: ChatBackend = {
 
   isSignedOut: (err) => native.isFailed(err) && err.signsOut,
   signInProblem: 'HexSketch could not open your browser to sign in: open openrouter.ai yourself and paste a key instead',
-  keyNote: 'Your messages and your drawing go from this computer to OpenRouter and the model you pick, not to HexSketch. The key is kept in your Keychain (macOS) or Credential Manager (Windows), not in a file.',
+  // Read when the chat panel is first drawn, which is after load(), so this
+  // tells the truth about where the key is going.
+  get keyNote() {
+    const where = remembered
+      ? 'The key is kept in your Keychain (macOS) or Credential Manager (Windows), not in a file.'
+      : 'HexSketch could not reach your Keychain, so the key is kept for this run only and you will have to sign in again next time.';
+    return `Your messages and your drawing go from this computer to OpenRouter and the model you pick, not to HexSketch. ${where}`;
+  },
 };

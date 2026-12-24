@@ -13,6 +13,13 @@ pub trait KeyStore: Send + Sync {
     fn get(&self) -> Result<Option<String>, Error>;
     /// `None` forgets the key, as signing out does.
     fn set(&self, key: Option<&str>) -> Result<(), Error>;
+    /// Whether a key put here will still be here next time the application
+    /// starts. False for the stand-in store, so the user can be told that
+    /// signing in will not stick rather than finding out by being asked
+    /// again at every launch with no reason given.
+    fn remembers(&self) -> bool {
+        true
+    }
 }
 
 /// The operating system's own store.
@@ -76,6 +83,10 @@ impl KeyStore for Memory {
         *self.0.lock().expect("key store") = key.map(str::trim).filter(|k| !k.is_empty()).map(str::to_owned);
         Ok(())
     }
+
+    fn remembers(&self) -> bool {
+        false
+    }
 }
 
 /// The operating system's store where it works, and memory where it does not.
@@ -88,5 +99,19 @@ pub fn best_available() -> Box<dyn KeyStore> {
     match keyring.get() {
         Ok(_) => Box::new(keyring),
         Err(_) => Box::new(Memory::default()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{KeyStore, Memory};
+
+    #[test]
+    fn the_stand_in_store_admits_it_forgets() {
+        let store = Memory::default();
+        store.set(Some("sk-or-v1-something")).unwrap();
+        assert_eq!(store.get().unwrap().as_deref(), Some("sk-or-v1-something"));
+        // What the chat tells the user: this key is gone at the next start.
+        assert!(!store.remembers());
     }
 }
