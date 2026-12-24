@@ -55,17 +55,18 @@ opened is a molfile, Save says so and offers ChemDraw XML, which keeps all of
 it. A drawing that is only a structure saves straight back to its molfile
 with nothing to say about it.
 
-The window reopens where it was left, unless that place is on a screen that
-is no longer attached. A window remembered while docked to a monitor would
-otherwise reopen off to the left of a laptop screen, invisible and impossible
-to drag back, and HexSketch would look as though it had not started. Enough
-of the title bar has to be on a screen attached now; if it is not, the
-system places the window.
+Two formats cannot be written back over at all, so Save asks where to put the
+drawing instead of touching them: an SD file, because it holds a list of
+structures and HexSketch shows only the first, so writing one back would
+throw away the rest; and a PNG, because a picture is not the document, even
+though HexSketch can read the structure it put in one.
 
 Saving writes the file beside itself and moves it into place, rather than
 emptying it and filling it again. A crash, a full disk or a network share
 that goes away mid-save therefore leaves the drawing that was there, not half
 of each; and a file that was private to its owner stays that way.
+
+### What opening a file does
 
 Dropping a file on the window opens it, and asks about unsaved work first,
 just as Open does. HexSketch shows one drawing at a time, so if several files
@@ -81,11 +82,14 @@ in the status bar: nobody is watching the window when the operating system
 starts HexSketch, and an empty sheet with no explanation is the worst
 possible answer.
 
-Two formats cannot be written back over at all, so Save asks where to put the
-drawing instead of touching them: an SD file, because it holds a list of
-structures and HexSketch shows only the first, so writing one back would
-throw away the rest; and a PNG, because a picture is not the document, even
-though HexSketch can read the structure it put in one.
+### Where the window opens
+
+The window reopens where it was left, unless that place is on a screen that
+is no longer attached. A window remembered while docked to a monitor would
+otherwise reopen off to the left of a laptop screen, invisible and impossible
+to drag back, and HexSketch would look as though it had not started. Enough
+of the title bar has to be on a screen attached now; if it is not, the
+system places the window.
 
 ## Installing a build
 
@@ -97,7 +101,7 @@ not vouched for by Apple or Microsoft.
 
 The macOS bundle is ad-hoc signed (`signingIdentity: "-"`), which seals its
 resources so the signature at least holds together. Without that, only the
-executable is signed -- by the linker, as every arm64 binary must be -- and
+executable is signed — by the linker, as every arm64 binary must be — and
 `spctl` reports "code has no resources but signature indicates they must be
 present", which is the state macOS is most likely to describe as *damaged*.
 Hardened runtime is off, since it is needed only for notarising and is one
