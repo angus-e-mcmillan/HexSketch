@@ -601,7 +601,11 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   function downloadBlob(name: string, blob: Blob) {
     // The desktop app asks where to put it instead, and writes it itself.
     if (opts.files?.save) {
-      void offered(name).then((as) => opts.files!.save!(as, kindOf(name), blob));
+      // The host reports what it can; this catches what it cannot, so a save
+      // that fails is never silent.
+      void offered(name)
+        .then((as) => opts.files!.save!(as, kindOf(name), blob))
+        .catch((err: unknown) => flash(`Could not save ${name}: ${(err as Error).message}`));
       return;
     }
     const url = URL.createObjectURL(blob);
