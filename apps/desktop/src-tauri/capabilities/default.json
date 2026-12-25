@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the HexSketch window may ask the Rust side to do: open and save files through the operating system's own dialogs, open a link in the user's browser for the OpenRouter sign-in and the help pages, and the few things it does to itself -- its title, full screen, closing, and printing, dressing its title bar light or dark, and reading its own size and position so it opens where it was left. Each is listed because core:default does not grant them, and a call that is not granted is rejected rather than failing loudly. Opening a link is held to https, which is every address HexSketch has: a file:// or a custom scheme would be a way out of the window and into the rest of the machine.",
+  "description": "What the HexSketch window may ask the Rust side to do: open and save files through the operating system's own dialogs, open a link in the user's browser for the OpenRouter sign-in and the help pages, and the few things it does to itself -- its title, full screen, closing, and printing, dressing its title bar light or dark, and reading its own size and position so it opens where it was left, and putting them back, and the keyboard with them, after full screen. Each is listed because core:default does not grant them, and a call that is not granted is rejected rather than failing loudly. Opening a link is held to https, which is every address HexSketch has: a file:// or a custom scheme would be a way out of the window and into the rest of the machine.",
   "windows": [
     "main"
   ],
@@ -17,6 +17,9 @@
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-maximized",
     "core:window:allow-inner-size",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "core:webview:allow-set-webview-focus",
     "core:window:allow-outer-position",
     "core:window:allow-scale-factor",
     "dialog:allow-open",

@@ -80,6 +80,21 @@ fn reachable(window: Rect, screens: &[Rect]) -> bool {
     })
 }
 
+/// Room for a title bar: the tallest is Windows', at 32.
+const TITLE: f64 = 32.0;
+
+/// The middle of a screen, for a window with nowhere to go back to.
+///
+/// Worked out rather than asked for: the system centres a window by the size it
+/// has at that moment, which is not yet the size it has just been given.
+fn centred(window: Rect, screen: Rect) -> Rect {
+    Rect {
+        x: screen.x + ((screen.width - window.width) / 2.0).max(0.0),
+        y: screen.y + ((screen.height - TITLE - window.height) / 2.0).max(0.0),
+        ..window
+    }
+}
+
 /// The same window, no bigger than the screen it is on.
 ///
 /// The size asked for on the first day is a comfortable one for most screens
@@ -89,8 +104,6 @@ fn reachable(window: Rect, screens: &[Rect]) -> bool {
 /// whatever sits at the right of it out of sight. `place` is the inside of the
 /// window; the title bar needs room of its own above it.
 fn fitted(place: Rect, screens: &[Rect]) -> Rect {
-    /// Room for a title bar: the tallest is Windows', at 32.
-    const TITLE: f64 = 32.0;
     let shared = |s: &Rect| {
         let w = (place.x + place.width).min(s.x + s.width) - place.x.max(s.x);
         let h = (place.y + place.height).min(s.y + s.height) - place.y.max(s.y);
@@ -250,7 +263,7 @@ pub fn run() {
             app.on_menu_event(|app, event| menu::clicked(app, event.id().as_ref()));
 
             // Open where it was left. A window placed off-screen -- a monitor
-            // that is no longer there -- is left to the system to place.
+            // that is no longer there -- goes in the middle of one that is.
             if let Some(window) = app.get_webview_window("main") {
                 let saved = app.state::<App>().settings().window;
                 let screens = screens_of(&window);
@@ -268,10 +281,13 @@ pub fn run() {
                 // No monitors reported at all: nothing to judge it by, so the
                 // saved place is as good a guess as any.
                 let known = saved.x.is_some() && saved.y.is_some();
-                if known && (screens.is_empty() || reachable(place, &screens)) {
+                let place = if known && (screens.is_empty() || reachable(place, &screens)) {
+                    Some(place)
+                } else {
+                    screens.first().map(|s| centred(place, *s))
+                };
+                if let Some(place) = place {
                     let _ = window.set_position(LogicalPosition::new(place.x, place.y));
-                } else if !known {
-                    let _ = window.center();
                 }
                 if saved.maximised {
                     let _ = window.maximize();
@@ -327,7 +343,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{fitted, keep_window, reachable, Rect, WindowState};
+    use super::{centred, fitted, keep_window, reachable, Rect, WindowState};
 
     fn window(width: f64, height: f64, maximised: bool) -> WindowState {
         WindowState {
@@ -425,6 +441,22 @@ mod tests {
     #[test]
     fn nothing_is_reachable_when_no_screen_is_attached() {
         assert!(!reachable(at(100.0, 100.0), &[]));
+    }
+
+    #[test]
+    fn a_window_with_nowhere_to_be_goes_in_the_middle() {
+        let window = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 1280.0,
+            height: 860.0,
+        };
+        let got = centred(window, LAPTOP);
+        assert_eq!((got.x, got.y), (116.0, 39.0));
+        assert_eq!((got.width, got.height), (1280.0, 860.0));
+        // As big as the screen: at its corner, never off the top of it.
+        let full = fitted(window, &[BENCH]);
+        assert!(centred(Rect { height: 1500.0, ..full }, BENCH).y >= BENCH.y);
     }
 
     #[test]

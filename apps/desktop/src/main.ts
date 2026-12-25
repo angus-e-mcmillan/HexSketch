@@ -1,6 +1,8 @@
 import './style.css';
 import { mountApp, type AppApi } from '@hexsketch/web';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { LogicalPosition, LogicalSize } from '@tauri-apps/api/dpi';
 import { listen } from '@tauri-apps/api/event';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { message } from '@tauri-apps/plugin-dialog';
@@ -381,22 +383,45 @@ void win.onCloseRequested(async (event) => {
 
 // Where the window was and how big, so it opens where it was left.
 let saving = 0;
+let kept: Parameters<typeof native.rememberWindow>[0] | null = null;
+/** In full screen, or only just out of it. */
+let full = false;
 const remember = () => {
   clearTimeout(saving);
   saving = window.setTimeout(async () => {
     try {
+      // Full screen is not a size to come back to.
+      if (await win.isFullscreen()) return;
+      if (full) {
+        full = false;
+        // A Mac can bring the window back at the size it was made, not the size it had.
+        if (kept && !kept.maximised) {
+          await win.setSize(new LogicalSize(kept.width, kept.height));
+          if (kept.x !== null && kept.y !== null) await win.setPosition(new LogicalPosition(kept.x, kept.y));
+        }
+      }
       const size = await win.innerSize();
       const at = await win.outerPosition();
       const scale = await win.scaleFactor();
-      await native.rememberWindow({
+      kept = {
         width: size.width / scale, height: size.height / scale,
         x: at.x / scale, y: at.y / scale, maximised: await win.isMaximized(),
-      });
+      };
+      await native.rememberWindow(kept);
     } catch { /* a window that is closing cannot be measured */ }
   }, 400);
 };
-void win.onResized(remember);
+void win.onResized(async () => {
+  const now = await win.isFullscreen().catch(() => false);
+  if (now) full = true;
+  // Leaving full screen, a Mac gives the keys to the window rather than the
+  // page in it, and nothing typed arrives until the drawing is clicked.
+  else if (full) void getCurrentWebview().setFocus().catch(() => {});
+  remember();
+});
 void win.onMoved(remember);
+// How it stands before anything has moved it.
+remember();
 
 void title();
 void installMenu();

@@ -52,7 +52,7 @@ echo "zoom $(zoom)"; "$D" pinch 590 400 2; sleep 1; z=$(zoom); echo "after a pin
 "$D" menu View "Actual Size"; sleep 0.7; echo "actual size: $(zoom)"
 
 say print
-"$D" key cmd+p; sleep 4; shot print; "$D" text | grep -vi "statictext \[.*\] [0-9]*$" | head -70; "$D" press PDF; sleep 3; shot print-pdf; "$D" text | grep -i "button\|field" | tail -12
+"$D" key cmd+p; sleep 4; shot print; "$D" refuse; sleep 1; "$D" text | grep -vi "statictext \[.*\] [0-9]*$" | head -70; "$D" press PDF; sleep 3; shot print-pdf; "$D" text | grep -i "button\|field" | tail -12
 "$D" key cmd+a; "$D" type macprint; sleep 0.5; "$D" key return; sleep 4; shot after-print
 p=$(find ~ -name 'macprint*.pdf' -not -path '*/Library/*' 2>/dev/null | head -1); ls -l "$p"; cp "$p" "$out/print.pdf" && sips -g pixelWidth -g pixelHeight "$p" && sips -s format png -Z 900 "$p" --out "$out/00-printed.png" >/dev/null && sips -s format jpeg "$out/00-printed.png" --out "$out/p.jpg" >/dev/null && base64 -b 4000 -i "$out/p.jpg" | sed "s/^/IMG 00-printed /" >> "$out/pictures.txt"
 ok "printed on the drawing's own A4" bash -c 'sips -g pixelWidth "$0" | grep -q "59[56]"' "$p"
@@ -95,11 +95,16 @@ sips -s format jpeg -Z 900 "$p" --out "$out/p4.jpg" >/dev/null && base64 -b 4000
 say a crash
 "$D" key cmd+k; sleep 0.7; "$D" type aspirin; sleep 0.7; "$D" key return; sleep 5; shot before-crash
 drafts() { for f in $(find ~/Library/WebKit -name 'localstorage.sqlite3' 2>/dev/null); do echo "$f"; sqlite3 -readonly "$f" "select key, length(value) from ItemTable"; done; }
-drafts; pkill -9 hexsketch; sleep 2; open --stderr "$out/stderr2.log" "$APP"; sleep 6; shot reopened
+drafts; pkill -9 hexsketch; sleep 2; open --stderr "$out/stderr2.log" "$APP"; sleep 6; shot reopened; "$D" text >/dev/null; sleep 1
 ok "the drawing is offered back" sees "You left a drawing here"; "$D" win; drafts; "$D" text | tail -8; "$D" press Restore; sleep 1.5; shot restored
 
 say "full screen, resizing, a caption"
-"$D" key ctrl+cmd+f; sleep 3; shot fullscreen; "$D" win; "$D" key ctrl+cmd+f; sleep 3; "$D" win
+frame() { "$D" win | grep -o '(.*' | head -1; }
+"$D" key escape; "$D" place 60 60 820 580; sleep 1; was=$(frame); echo "before: $was"
+"$D" key ctrl+cmd+f; sleep 3; shot fullscreen; "$D" win; "$D" key ctrl+cmd+f; sleep 4; echo "after: $(frame)"; shot out-again
+ok "the size it had comes back" test "$(frame)" = "$was"
+"$D" move 500 300; sleep 0.3; "$D" key t; sleep 0.5; shot typed-after; ok "and the keyboard still works" sees "Text: click the sheet"
+"$D" key cmd+k; sleep 0.7; ok "quick add too" sees "Natural product"; "$D" key escape; sleep 0.5
 "$D" place 40 40 760 500; sleep 1; shot narrow; "$D" place 20 40 980 640; sleep 1
 "$D" key escape; "$D" move 900 200; sleep 0.3; "$D" key t; sleep 0.5; shot text-tool; "$D" click 700 250; sleep 0.7; shot caption-open; "$D" type "Yield 85%"; sleep 0.5; shot caption; "$D" key escape; sleep 0.5; shot caption-done
 ps -Ao %cpu,rss,comm | grep -i "hexsk\|WebKit" | head

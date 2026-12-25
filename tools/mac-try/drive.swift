@@ -107,6 +107,15 @@ case "press":
   for w in windows() { walk(w, 0) { e, _ in if done { return }; let r = str(e, "AXRole")
     if r == "AXButton" || r == "AXPopUpButton" || r == "AXMenuButton", str(e, "AXTitle") == args[1] || str(e, "AXDescription") == args[1] { done = AXUIElementPerformAction(e, "AXPress" as CFString) == .success } } }
   if !done { fail("no button \(args[1])") }
+case "refuse":
+  // The system's own question about the app, which belongs to no window of the app's.
+  var pids = Set<pid_t>(), done = false
+  for w in (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? [] { if let p = w[kCGWindowOwnerPID as String] as? pid_t { pids.insert(p) } }
+  for p in pids where !done { let a = AXUIElementCreateApplication(p)
+    for w in (attr(a, "AXWindows") as? [AXUIElement]) ?? [] { walk(w, 0) { e, _ in if done { return }
+      let t = str(e, "AXTitle"); if t.contains("devices") || str(e, "AXValue").contains("printers") { print("asked: \(t)\(str(e, "AXValue"))") }
+      if str(e, "AXRole") == "AXButton", t == "Don’t Allow" || t == "Don't Allow" { done = AXUIElementPerformAction(e, "AXPress" as CFString) == .success } } } }
+  print(done ? "refused" : "nothing was asked")
 case "menu": let r = AXUIElementPerformAction(menuItem(Array(args.dropFirst())), "AXPress" as CFString); if r != .success { fail("menu: \(r.rawValue)") }
 case "menus":
   func show(_ e: AXUIElement, _ d: Int) { for m in kids(e) { if str(m, "AXRole") == "AXMenu" { show(m, d); continue }
