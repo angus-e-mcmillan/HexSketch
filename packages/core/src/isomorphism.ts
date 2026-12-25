@@ -134,6 +134,41 @@ export function sameStereoisomer(a: Molecule, b: Molecule, opts: { recorded?: [b
     return c;
   };
   const pa = prepare(a, opts.recorded?.[0]), pb = prepare(b, opts.recorded?.[1]);
+  if (sameConfiguration(pa, pb)) return true;
+  // An @ or a wedge on an atom that is no stereocentre (C[C@H](C)O) says nothing: without those, again.
+  const dropped = [pa, pb].map(dropFalseCentres);
+  return dropped.some((n) => n > 0) && sameConfiguration(pa, pb);
+}
+
+/** Forget the configuration of atoms where the other one would be the same molecule. Returns how many there were. */
+function dropFalseCentres(mol: Molecule): number {
+  let dropped = 0, before = -1;
+  // One false mark can hide another (two isopropyls, one of them marked): until no more are found.
+  while (dropped !== before) {
+    before = dropped;
+    for (const a of mol.atoms()) if (a.chirality && !isStereocentre(mol, a.id)) { a.chirality = null; dropped++; }
+  }
+  return dropped;
+}
+
+/** The atoms whose recorded configuration means something. */
+export function trueStereocentres(mol: Molecule): Set<AtomId> {
+  const c = mol.clone();
+  dropFalseCentres(c);
+  return new Set([...c.atoms()].filter((a) => a.chirality).map((a) => a.id));
+}
+
+/** Would the other configuration at this atom make another molecule? */
+function isStereocentre(mol: Molecule, id: AtomId): boolean {
+  const c = mol.atom(id).chirality;
+  if (!c) return false;
+  const other = mol.clone();
+  other.atom(id).chirality = { ...c, anticlockwise: !c.anticlockwise };
+  return !sameConfiguration(mol, other);
+}
+
+/** Do these agree at every centre and double bond that has a configuration recorded, under some mapping of one onto the other? */
+function sameConfiguration(pa: Molecule, pb: Molecule): boolean {
   const count = (m: Molecule) => `${[...m.atoms()].filter((x) => x.chirality).length}|${[...m.bonds()].filter((x) => x.ez).length}`;
   if (count(pa) !== count(pb)) return false;
   const parity = (from: AtomId[], to: AtomId[]) => {

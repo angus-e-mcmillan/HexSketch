@@ -540,3 +540,14 @@ test('a molecule is the same however its hydrogens are drawn', async () => {
   assert.equal(await same('[2H]OC', 'OC'), 'false false');
   assert.equal(await same('[H][H]', '[H][H]'), 'true true');
 });
+
+test('a stereo mark on an atom that is no stereocentre makes no difference', async () => {
+  const same = async (a: string, b: string) => (await compare(a, b)).same;
+  assert.equal(await same('C[C@H](C)O', 'CC(C)O'), true);
+  assert.equal(await same('C[C@@](C)(Cl)[C@H](N)O', 'CC(C)(Cl)[C@H](N)O'), true);
+  assert.equal(await same('C[C@@](C)(Cl)[C@H](N)O', 'CC(C)(Cl)[C@@H](N)O'), false);
+  // These have no R or S, or lie between two centres alike, and still count or not as they should.
+  assert.equal(await same('C[C@H]1CC[C@@H](C)CC1', 'CC1CCC(C)CC1'), false);
+  assert.equal(await same('C[C@H](O)[C@H](F)[C@@H](C)O', 'C[C@H](O)[C@@H](F)[C@@H](C)O'), false);
+  assert.equal(await same('C[C@H](O)[C@H](F)[C@H](C)O', 'C[C@H](O)[C@@H](F)[C@H](C)O'), true);
+});

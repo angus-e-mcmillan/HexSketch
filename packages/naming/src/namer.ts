@@ -1,4 +1,4 @@
-import { RESIDUES, isomorphisms, peptideMolecule, pseudoLabel, cipLimits, ezLabel, labelStructure, Molecule, perceiveRings, oligoSmiles, oligoText, parseOligo, parsePeptide, parseSmiles, peptideName, peptideText, perceiveStereoFromGeometry, recogniseOligo, recognisePeptide, rsLabel, sameStereoisomer, type AtomId, type Oligo, type Peptide } from '@hexsketch/core';
+import { RESIDUES, isomorphisms, peptideMolecule, pseudoLabel, trueStereocentres, cipLimits, ezLabel, labelStructure, Molecule, perceiveRings, oligoSmiles, oligoText, parseOligo, parsePeptide, parseSmiles, peptideName, peptideText, perceiveStereoFromGeometry, recogniseOligo, recognisePeptide, rsLabel, sameStereoisomer, type AtomId, type Oligo, type Peptide } from '@hexsketch/core';
 import { analyze, SENIORITY, isAcylCarbon, isIminium, isRingAnion, isRingCation, type Analysis, type Group, type GroupKind } from './analyze.ts';
 import type { RingRow } from './rings.ts';
 import { TEMPLATES, type RingTemplate } from './templates.ts';
@@ -247,10 +247,10 @@ const TRADITIONAL = /^(tert|sec)-[a-z]+$/;
 /**
  * A lone substituent inside a compound prefix (…oxy, …imino, …amino, …thio) is bracketed unless it is
  * a traditional or unsubstituted ring name that cannot be misread: tert-butylamino, pyridin-2-yloxy,
- * p-tolylimino, but (1,2,3-thiadiazol-4-yl)amino.
+ * p-tolylimino, but (1,2,3-thiadiazol-4-yl)amino and (tetrahydro-2H-pyran-2-yl)oxy.
  */
 function wrapInner(R: SubName): string {
-  return R.complex && !/^(tert|sec)-(butyl|pentyl)$/.test(R.text) && !(R.di && !/^\d/.test(R.text)) ? `(${R.text})` : R.text;
+  return R.complex && !/^(tert|sec)-(butyl|pentyl)$/.test(R.text) && !(R.di && !/^(\d|(di|tetra|hexa|octa|deca)hydro)/.test(R.text)) ? `(${R.text})` : R.text;
 }
 
 /**
@@ -1480,7 +1480,11 @@ function oximeName(input: Molecule): string | null {
   if ((top !== 'ketone' && top !== 'aldehyde') || an.groups.filter((g) => g.kind === top).length !== 1 || an.groups.find((g) => g.kind === top)!.anchor !== c) return null;
   let base: string;
   noWholeRetained = true;
-  try { base = nameOneSystematic(carbonyl); } catch (e) { if (e instanceof OutOfScope) return null; throw e; } finally { noWholeRetained = false; }
+  oximeItself = { mol: mol.clone(), c };
+  oximeItself.mol.bond(bond).ez = null;
+  try { base = nameOneSystematic(carbonyl); } catch (e) { if (e instanceof OutOfScope) return null; throw e; } finally { noWholeRetained = false; oximeItself = null; }
+  // Named on something else after all: (1-oxopropan-2-yl)boronic acid is no ketone.
+  if (!/(one|al|aldehyde|quinone)$/.test(base)) return null;
   // Configurations of its own would have to be merged with the oxime's.
   if (ez && /\((?:\d+[a-z]?'*)?[RSEZrs](?:,[^)]*)?\)/.test(base)) return null;
   let tail = ' oxime';
@@ -1659,6 +1663,8 @@ const RETAINED_MOLECULES: [string, string][] = [
 let retainedMols: { mol: Molecule; name: string; formula: string }[] | null = null;
 /** Set while naming the carbonyl of an oxime: its name is the systematic one. */
 let noWholeRetained = false;
+/** And the oxime itself, which its configurations are read from: C=N-OH ranks below CH2-OH where C=O ranks above. */
+let oximeItself: { mol: Molecule; c: AtomId } | null = null;
 function retainedMolecule(mol: Molecule): string | null {
   const formula = (m: Molecule) => [...m.atoms()].map((a) => a.element).sort().join('') + [...m.atoms()].reduce((n, a) => n + m.implicitHydrogens(a.id), 0);
   retainedMols ??= RETAINED_MOLECULES.map(([smi, name]) => { const m = parseSmiles(smi); return { mol: m, name, formula: formula(m) }; });
@@ -1677,6 +1683,8 @@ export function frontLoneDescriptor(name: string, open: { centre: boolean; bond:
   if (all.length !== 1) return name;
   // Beside an open element of its own kind, a descriptor in front would not say which one it is.
   if (/^\([RS]\)/.test(all[0]![0]) ? open.centre : open.bond) return name;
+  // A guanidine or an oxime has a double bond of its own, which an E or Z in front would be read as.
+  if (/^\([EZ]\)/.test(all[0]![0]) && (oximeItself || /(guanidine|oxime)\b/.test(name))) return name;
   // An amino acid's L or D is a configuration too.
   if (/(^|[-( ])[DL]-[a-z]/.test(name)) return name;
   const m = all[0]!;
@@ -1943,10 +1951,17 @@ class Namer {
     this.an = an;
     this.mol = an.mol;
     this.oxides = oxides;
+    if (oximeItself) {
+      const ox = oximeItself.mol, theirs = new Map([...ox.atoms()].map((a) => [a.id, a.element]));
+      const other = [...full.atoms()].filter((a) => theirs.get(a.id) !== a.element);
+      if (other.length === 1 && other[0]!.element === 'O' && theirs.get(other[0]!.id) === 'N') full = ox;
+    }
     // The first ranking given up ends the naming: each one costs as much again.
     const gaveUp = cipLimits.gaveUp;
     const costly = () => { if (cipLimits.gaveUp !== gaveUp) throw new OutOfScope('stereodescriptors too costly to work out'); };
-    for (const a of an.mol.atoms()) { const l = rsLabel(full, a.id) ?? pseudoLabel(full, a.id); costly(); if (l) this.rs.set(a.id, l); }
+    const unlabelled: AtomId[] = [];
+    for (const a of an.mol.atoms()) { const l = rsLabel(full, a.id) ?? pseudoLabel(full, a.id); costly(); if (l) this.rs.set(a.id, l); else if (full.atom(a.id).chirality) unlabelled.push(a.id); }
+    if (unlabelled.length) { const real = trueStereocentres(full); if (unlabelled.some((a) => real.has(a))) throw new OutOfScope('a stereocentre whose descriptor is not worked out'); }
     // A C=NH has no configuration to cite: (Z) of [H]/N=C/... is dropped.
     const bareNH = (x: AtomId) => an.mol.atom(x).element === 'N' && an.mol.neighbours(x).length === 1;
     for (const b of an.mol.bonds()) {
@@ -2728,6 +2743,8 @@ class Namer {
     if (kind !== 'acid' && kind !== 'ester' && kind !== 'carboxylate') return null;
     const mol = this.mol;
     const groups = this.principalGroups;
+    // Aspartate is both acids without their hydrogens, aspartic acid neither: with one of each, named on its chain.
+    if (kind !== 'ester' && ['acid', 'carboxylate'].every((k) => this.an.groups.some((g) => g.kind === k))) return null;
     // A glycinate is the oxygen ester: a thioester is named on its chain.
     if (groups.some((g) => g.thio || g.thiono || g.imid)) return null;
     for (const g of groups) {
@@ -2885,7 +2902,8 @@ class Namer {
   openStereoKinds(atoms: AtomId[]): { centre: boolean; bond: boolean } {
     const inSet = new Set(atoms);
     const centre = atoms.some((a) => this.openCentre(a));
-    let bond = false;
+    // The C=N of an oxime, whose name says nothing of it.
+    let bond = oximeItself !== null && inSet.has(oximeItself.c);
     for (const b of this.mol.bonds()) if ((inSet.has(b.begin) || inSet.has(b.end)) && this.openBond(b.id)) { bond = true; break; }
     return { centre, bond };
   }

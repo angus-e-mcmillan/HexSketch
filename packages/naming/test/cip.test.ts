@@ -47,3 +47,22 @@ test('CIP descriptors agree with OPSIN', { skip: !opsinAvailable() && 'OPSIN/Jav
   });
   assert.deepEqual(failures, []);
 });
+
+test('configurations are named from the structure itself, or the name is refused', async () => {
+  const { nameMolecule } = await import('../src/index.ts');
+  const { parseSmiles: read } = await import('@hexsketch/core');
+  const named = (s: string) => nameMolecule(read(s)).name;
+  assert.equal(named('C[C@@H]1CC[C@H](CC1)O'), '(1r,4r)-4-methylcyclohexan-1-ol');
+  assert.equal(named('C[C@H]1CC[C@H](CC1)O'), '(1s,4s)-4-methylcyclohexan-1-ol');
+  // An oxime is not the aldehyde it is named on: CH2OH outranks CH=NOH, but not CH=O.
+  assert.equal(named('[C@@H](CC)(C=NO)CO'), '(R)-2-(hydroxymethyl)butanal oxime');
+  // A lone descriptor in front of an oxime or a guanidine would be read as of its C=N.
+  assert.match(named('CC(/F)=C(\\CCC)C=NO')!, /^\(2Z\)-2-/);
+  assert.match(named('C(C)/C=C/NC(N)=N')!, /^1-\(\(E\)-but-1-en-1-yl\)guanidine$/);
+  assert.equal(named('CC(C=NO)B(O)O'), '(1-(hydroxyimino)propan-2-yl)boronic acid');
+  // Half ionised is not ionised.
+  assert.equal(named('N[C@@H](CC(=O)[O-])C(=O)[O-]'), '(S)-2-aminosuccinate');
+  assert.equal(named('N[C@@H](CC(=O)O)C(=O)[O-]'), '(S)-2-amino-4-hydroxy-4-oxobutanoate');
+  // A mark on an atom that is no centre is nothing to refuse.
+  assert.ok(named('C[C@@H](C)[C@H](S)C(C)C'));
+});

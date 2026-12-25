@@ -1,5 +1,6 @@
 import { elementBySymbol } from './elements.ts';
 import type { AtomId, BondId, Molecule } from './model.ts';
+import { perceiveRings } from './rings.ts';
 
 /**
  * CIP priorities and stereodescriptors.
@@ -7,8 +8,9 @@ import type { AtomId, BondId, Molecule } from './model.ts';
  * Ranking follows the hierarchical digraph of the CIP rules (rule 1a, atomic
  * number), exploring sphere by sphere with duplicate atoms for multiple bonds
  * and ring closures. That covers the descriptors chemists meet day to day;
- * rules 3-5 (like/unlike, pseudo-asymmetry) are not implemented, so a centre
- * that needs them is left without a descriptor rather than mislabelled.
+ * rule 3 is not implemented, and rules 4 (like/unlike) and 5 (pseudoasymmetry)
+ * only as `pseudoLabel` says, so a centre that needs more is left without a
+ * descriptor rather than mislabelled.
  */
 
 const H = -1;
@@ -35,6 +37,54 @@ class TooLarge extends Error {}
 /** Counts the rankings given up, so a caller that must not drop a descriptor silently can tell. */
 export const cipLimits = { gaveUp: 0, most: 0 };
 
+/** Atomic numbers of duplicates in mancude rings, for the ranking under way (forgotten with `spent`). */
+let shared = new Map<AtomId, number | null>();
+/** Start counting a ranking. */
+function start() { spent = 0; shared = new Map(); }
+
+/**
+ * The atomic number of the duplicate a ring atom carries for its ring double bond, where the ring can be
+ * drawn both ways (C2 of a pyridine: C=N or C=C): the mean over the atoms the double bond can go to
+ * (IUPAC 2013, P-92.1.4.4), so that the ranking does not depend on which way it was drawn. Null for one
+ * that stays where it is.
+ */
+function sharedDuplicate(mol: Molecule, x: AtomId): number | null {
+  const known = shared.get(x);
+  if (known !== undefined) return known;
+  shared.set(x, null);
+  const doubleOf = (a: AtomId): AtomId | null => {
+    for (const b of mol.incidentBonds(a)) { const bd = mol.bond(b); if (Math.round(bd.order) === 2) return mol.otherAtom(bd, a); }
+    return null;
+  };
+  const own = doubleOf(x);
+  if (own === null) return null;
+  const zs = new Set([z(mol, own)]), others = mol.neighbours(x).filter((y) => y !== own && doubleOf(y) !== null);
+  if (others.every((y) => zs.has(z(mol, y)))) return null;
+  const to = [own];
+  for (const y of others) {
+    // A cycle of double and single bonds in turn, x=own-...=y-x: move them all along, and the bond is x=y.
+    const partner = doubleOf(y)!, seen = new Set<AtomId>([x, own, y, partner]);
+    let tries = 0;
+    const walk = (at: AtomId): boolean => {
+      if (++tries > 2000) return false;
+      for (const n of mol.neighbours(at)) {
+        if (n === partner) return true;
+        if (seen.has(n)) continue;
+        const d = doubleOf(n);
+        if (d === null || seen.has(d)) continue;
+        seen.add(n); seen.add(d);
+        if (walk(d)) return true;
+        seen.delete(n); seen.delete(d);
+      }
+      return false;
+    };
+    if (own !== partner && walk(own)) to.push(y);
+  }
+  const mean = to.length > 1 ? to.reduce((t, y) => t + z(mol, y), 0) / to.length : null;
+  shared.set(x, mean);
+  return mean;
+}
+
 function children(mol: Molecule, n: Node): Node[] {
   if (++spent > BUDGET) throw new TooLarge();
   // A duplicate atom carries phantom substituents (atomic number 0), which carry nothing:
@@ -49,13 +99,13 @@ function children(mol: Molecule, n: Node): Node[] {
     const extra = expanded(mol, n.atom) || expanded(mol, y) ? 0 : Math.max(0, Math.round(bd.order) - 1);
     if (y === n.from) {
       // Multiple bond back to the parent: its duplicates hang here.
-      for (let i = 0; i < extra; i++) out.push({ atom: y, z: z(mol, y), dup: true, from: n.atom, path: n.path });
+      for (let i = 0; i < extra; i++) out.push({ atom: y, z: sharedDuplicate(mol, n.atom) ?? z(mol, y), dup: true, from: n.atom, path: n.path });
       continue;
     }
     if (n.path.has(y)) { out.push({ atom: y, z: z(mol, y), dup: true, from: n.atom, path: n.path }); continue; }
     const path = new Set(n.path); path.add(y);
     out.push({ atom: y, z: z(mol, y), dup: false, from: n.atom, path });
-    for (let i = 0; i < extra; i++) out.push({ atom: y, z: z(mol, y), dup: true, from: n.atom, path: n.path });
+    for (let i = 0; i < extra; i++) out.push({ atom: y, z: sharedDuplicate(mol, n.atom) ?? z(mol, y), dup: true, from: n.atom, path: n.path });
   }
   const hs = mol.implicitHydrogens(n.atom);
   for (let i = 0; i < hs; i++) out.push({ atom: H, z: 1, dup: false, from: n.atom, path: n.path });
@@ -83,7 +133,8 @@ function compareNodes(mol: Molecule, a: Node, b: Node, depth: number): number {
     for (let i = 0; i < Math.max(ea.length, eb.length); i++) {
       const sa = (ea[i] ?? []).map((n) => n.z), sb = (eb[i] ?? []).map((n) => n.z);
       for (let k = 0; k < Math.max(sa.length, sb.length); k++) {
-        const diff = (sa[k] ?? -1) - (sb[k] ?? -1);
+        // An atom short of four ligands (an alkoxide's oxygen) is made up with phantoms, of atomic number 0.
+        const diff = (sa[k] ?? 0) - (sb[k] ?? 0);
         if (diff !== 0) return diff;
       }
     }
@@ -105,7 +156,7 @@ function compareBranches(mol: Molecule, centre: AtomId, a: AtomId, b: AtomId): n
 export function cipOrder(mol: Molecule, centre: AtomId, exclude: AtomId[] = []): AtomId[] | null {
   const nbrs: AtomId[] = mol.neighbours(centre).filter((n) => !exclude.includes(n));
   for (let i = 0; i < mol.implicitHydrogens(centre); i++) nbrs.push(H);
-  spent = 0;
+  start();
   try {
     const sorted = [...nbrs].sort((p, q) => -compareBranches(mol, centre, p, q));
     for (let i = 0; i + 1 < sorted.length; i++) if (compareBranches(mol, centre, sorted[i]!, sorted[i + 1]!) === 0) return null;
@@ -146,14 +197,17 @@ export function rsLabel(mol: Molecule, centre: AtomId): 'R' | 'S' | null {
  * r or s for a pseudoasymmetric centre (CIP rule 5): two of its branches are the same but for the
  * configurations in them, the nearest centre on one R and on the other S, and the R branch ranks
  * higher. Null for anything else. The 3r of a tropan-3-ol, the 2r and 5s of myo-inositol.
+ * Also the two centres across a ring that is alike both ways round: trans-4-methylcyclohexan-1-ol is
+ * (1r,4r), the cis one (1s,4s). R or S where like and unlike pairs decide it (rule 4): the 4S of an
+ * N-((1r,4S)-4-methylcyclohexyl) amide of a chiral acid.
  */
-export function pseudoLabel(mol: Molecule, centre: AtomId): 'r' | 's' | null {
+export function pseudoLabel(mol: Molecule, centre: AtomId): 'r' | 's' | 'R' | 'S' | null {
   const ch = mol.atom(centre).chirality;
   if (!ch || ch.order.length !== 4 || new Set(ch.order).size !== 4) return null;
   const nbrs: AtomId[] = [...mol.neighbours(centre)];
   for (let i = 0; i < mol.implicitHydrogens(centre); i++) nbrs.push(H);
   if (nbrs.length !== 4) return null;
-  spent = 0;
+  start();
   let ties: [AtomId, AtomId][] = [];
   let sorted: AtomId[];
   try {
@@ -161,29 +215,92 @@ export function pseudoLabel(mol: Molecule, centre: AtomId): 'r' | 's' | null {
     for (let i = 0; i + 1 < sorted.length; i++) if (compareBranches(mol, centre, sorted[i]!, sorted[i + 1]!) === 0) ties.push([sorted[i]!, sorted[i + 1]!]);
   } catch (e) { if (e instanceof TooLarge) { cipLimits.gaveUp++; return null; } throw e; }
   if (ties.length !== 1 || ties[0]!.includes(H)) return null;
-  // The nearest labelled centre along each tied branch, at the same distance, one R and one S.
-  const nearest = (start: AtomId): [number, 'R' | 'S'] | null => {
-    const seen = new Set<AtomId>([centre, start]);
-    let front = [start];
-    for (let d = 0; front.length && d < 12; d++) {
-      const labels = front.map((x) => rsLabel(mol, x)).filter((l): l is 'R' | 'S' => l !== null);
-      if (labels.length) return new Set(labels).size === 1 ? [d, labels[0]!] : null;
-      const next: AtomId[] = [];
-      for (const x of front) for (const y of mol.neighbours(x)) if (!seen.has(y)) { seen.add(y); next.push(y); }
-      front = next;
-    }
-    return null;
-  };
   const [a, b] = ties[0]!;
-  const na = nearest(a), nb = nearest(b);
-  if (!na || !nb || na[0] !== nb[0] || na[1] === nb[1]) return null;
-  const [hi, lo] = na[1] === 'R' ? [a, b] : [b, a];
+  const found = rankedByConfiguration(mol, centre, a, b);
+  if (!found) return null;
+  const [hi, lo] = found.high === a ? [a, b] : [b, a];
   const i = sorted.indexOf(a), j = sorted.indexOf(b);
   sorted[Math.min(i, j)] = hi; sorted[Math.max(i, j)] = lo;
   const ref = [sorted[3]!, sorted[0]!, sorted[1]!, sorted[2]!];
   if (!ch.order.every((x) => ref.includes(x))) return null;
   const odd = permutationParity(ch.order, ref) === 1;
-  return ch.anticlockwise !== odd ? 'r' : 's';
+  const label = ch.anticlockwise !== odd ? 'R' : 'S';
+  return found.rule === 4 ? label : label === 'R' ? 'r' : 's';
+}
+
+/**
+ * Which of two branches alike but for configuration ranks higher, and by which rule: the fourth (like
+ * before unlike: more centres configured as the branch's nearest one) or the fifth (R before S). Null
+ * where nothing tells them apart, or it would take ranking several centres at one distance.
+ */
+function rankedByConfiguration(mol: Molecule, centre: AtomId, a: AtomId, b: AtomId): { high: AtomId; rule: 4 | 5 } | null {
+  const rings = perceiveRings(mol).filter((r) => [centre, a, b].every((x) => r.atoms.includes(x)));
+  let round: AtomId[] = [];
+  if (rings.length === 1) {
+    round = rings[0]!.atoms;
+    const at = round.indexOf(centre);
+    round = [...round.slice(at), ...round.slice(0, at)];
+    if (round[1] === b) round = [centre, ...round.slice(1).reverse()];
+    if (round[1] !== a || round[round.length - 1] !== b) return null;
+  }
+  // The configurations along each branch, by distance: round the ring, and in what hangs from it.
+  const along = (first: AtomId): ('R' | 'S')[][] | null => {
+    const way = round.length ? (first === a ? round : [centre, ...round.slice(1).reverse()]) : [centre];
+    const out: ('R' | 'S')[][] = [];
+    const seen = new Set<AtomId>(way);
+    let front: AtomId[] = round.length ? [] : [first];
+    for (let d = 1; d < way.length || front.length; d++) {
+      const here: ('R' | 'S')[] = [];
+      const next: AtomId[] = [];
+      const reach = (x: AtomId) => { for (const y of mol.neighbours(x)) if (!seen.has(y)) { seen.add(y); next.push(y); } };
+      if (d < way.length) {
+        if (mol.atom(way[d]!).chirality) {
+          const l = labelOnTheWay(mol, way.slice(0, d + 1));
+          if (!l) return null;
+          here.push(l);
+        }
+        reach(way[d]!);
+      }
+      for (const x of front) { const l = rsLabel(mol, x); if (l) here.push(l); seen.add(x); reach(x); }
+      out.push(here);
+      front = next;
+    }
+    return out;
+  };
+  const la = along(a), lb = along(b);
+  if (!la || !lb) return null;
+  let refs: ['R' | 'S', 'R' | 'S'] | null = null;
+  for (let d = 0; d < Math.max(la.length, lb.length); d++) {
+    const pa = la[d] ?? [], pb = lb[d] ?? [];
+    if (!pa.length && !pb.length) continue;
+    if (new Set(pa).size !== 1 || new Set(pb).size !== 1 || pa.length !== pb.length) return null;
+    if (!refs) { refs = [pa[0]!, pb[0]!]; continue; }
+    const like = [pa[0] === refs[0], pb[0] === refs[1]];
+    if (like[0] !== like[1]) return { high: like[0] ? a : b, rule: 4 };
+  }
+  return refs && refs[0] !== refs[1] ? { high: refs[0] === 'R' ? a : b, rule: 5 } : null;
+}
+
+/**
+ * R or S of the last atom of `way`, a path through a ring, in the digraph of its first: the ways on from
+ * it differ, since back the way one came is that first atom itself, and onward a duplicate of it, which
+ * carries nothing.
+ */
+function labelOnTheWay(mol: Molecule, way: AtomId[]): 'R' | 'S' | null {
+  const far = way[way.length - 1]!, back = way[way.length - 2]!, ch = mol.atom(far).chirality;
+  if (!ch || ch.order.length !== 4) return null;
+  const node = (x: AtomId): Node => ({ atom: x, z: z(mol, x), dup: false, from: far, path: new Set(x === back ? [x] : [...way, x]) });
+  const nbrs = mol.neighbours(far).map(node);
+  for (let i = 0; i < mol.implicitHydrogens(far); i++) nbrs.push(node(H));
+  if (nbrs.length !== 4) return null;
+  start();
+  try {
+    nbrs.sort((p, q) => -compareNodes(mol, p, q, 40));
+    for (let i = 0; i < 3; i++) if (compareNodes(mol, nbrs[i]!, nbrs[i + 1]!, 40) === 0) return null;
+  } catch (e) { if (e instanceof TooLarge) { cipLimits.gaveUp++; return null; } throw e; }
+  const ref = [nbrs[3]!, nbrs[0]!, nbrs[1]!, nbrs[2]!].map((n) => n.atom);
+  if (!ch.order.every((x) => ref.includes(x))) return null;
+  return ch.anticlockwise !== (permutationParity(ch.order, ref) === 1) ? 'R' : 'S';
 }
 
 /** E or Z for a double bond with a recorded configuration, or null if not stereogenic. */
