@@ -180,6 +180,10 @@ export function isElementSymbol(symbol: string): boolean {
 export function hillOrder(hasCarbon: boolean): (a: string, b: string) => number {
   return (a, b) => {
     if (a === b) return 0;
+    // An isotope counted on its own follows its element: C2H3D3, C5[13C]H6.
+    const [ea, eb] = [nuclide(a)?.element ?? a, nuclide(b)?.element ?? b];
+    if (ea === eb) return a === ea ? -1 : b === eb ? 1 : (nuclide(a)?.mass ?? 0) - (nuclide(b)?.mass ?? 0);
+    [a, b] = [ea, eb];
     if (hasCarbon) {
       if (a === 'C') return -1;
       if (b === 'C') return 1;
@@ -188,4 +192,49 @@ export function hillOrder(hasCarbon: boolean): (a: string, b: string) => number 
     }
     return a < b ? -1 : 1;
   };
+}
+
+/** Masses (u) of the isotopes chemists label with, from the Atomic Mass Evaluation. */
+const NUCLIDES: Record<string, Record<number, number>> = {
+  H: { 2: 2.0141018, 3: 3.0160493 },
+  Li: { 6: 6.0151228, 7: 7.0160045 },
+  B: { 10: 10.012937, 11: 11.0093054 },
+  C: { 11: 11.0114336, 12: 12.0, 13: 13.0033548, 14: 14.003242 },
+  N: { 13: 13.0057386, 14: 14.003074, 15: 15.0001089 },
+  O: { 15: 15.0030656, 16: 15.9949146, 17: 16.9991317, 18: 17.999161 },
+  F: { 18: 18.000938, 19: 18.9984032 },
+  Si: { 28: 27.9769265, 29: 28.9764947, 30: 29.9737702 },
+  P: { 31: 30.9737616, 32: 31.9739073, 33: 32.9717255 },
+  S: { 32: 31.972071, 33: 32.9714588, 34: 33.9678669, 35: 34.9690322 },
+  Cl: { 35: 34.9688527, 36: 35.968307, 37: 36.9659026 },
+  Cu: { 63: 62.9295975, 64: 63.9297642, 65: 64.9277895 },
+  Ga: { 68: 67.9279801 },
+  Se: { 75: 74.9225234, 77: 76.919914, 78: 77.9173091, 80: 79.9165213 },
+  Br: { 75: 74.925776, 76: 75.924541, 77: 76.921379, 79: 78.9183371, 81: 80.9162906 },
+  Zr: { 89: 88.90889 },
+  Tc: { 99: 98.9062547 },
+  In: { 111: 110.905103 },
+  I: { 123: 122.905589, 124: 123.9062099, 125: 124.9046302, 127: 126.904473, 131: 130.9061246 },
+  Lu: { 177: 176.9437581 },
+};
+
+/** How a labelled atom is counted in a formula: D, T, [13C], [18F]. */
+export const nuclideSymbol = (element: string, isotope: number): string =>
+  element === 'H' && isotope === 1 ? 'H' : element === 'H' && isotope === 2 ? 'D' : element === 'H' && isotope === 3 ? 'T' : `[${isotope}${element}]`;
+
+/** The isotope a formula symbol made by nuclideSymbol stands for. `mass` is null for one whose mass is not in the table. */
+export function nuclide(symbol: string): { element: string; isotope: number; mass: number | null } | null {
+  const m = symbol === 'D' ? [, '2', 'H'] : symbol === 'T' ? [, '3', 'H'] : /^\[(\d+)([A-Z][a-z]?)\]$/.exec(symbol);
+  if (!m) return null;
+  const element = m[2]!, isotope = Number(m[1]);
+  return { element, isotope, mass: NUCLIDES[element]?.[isotope] ?? null };
+}
+
+/** Average weight and exact mass of a formula symbol, an element's or an isotope's; null for neither. */
+export function massesOf(symbol: string): { weight: number | null; exact: number } | null {
+  const n = nuclide(symbol);
+  // Of an isotope not in the table only the mass number is known: good to a few hundredths.
+  if (n) return elementBySymbol(n.element) ? { weight: n.mass, exact: n.mass ?? n.isotope } : null;
+  const el = elementBySymbol(symbol);
+  return el ? { weight: el.weight, exact: el.monoisotopic } : null;
 }

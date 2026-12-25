@@ -1,4 +1,4 @@
-import { elementBySymbol, hillOrder } from './elements.ts';
+import { hillOrder, massesOf } from './elements.ts';
 import { computeMass, elementCounts, type MassResult } from './formula.ts';
 import type { Molecule } from './model.ts';
 import type { TextRun } from './objects.ts';
@@ -79,9 +79,9 @@ export function isotopePattern(counts: ReadonlyMap<string, number>, charge = 0, 
   };
   let dist: Peak[] = [{ m: 0, p: 1 }];
   for (const [sym, n] of counts) {
-    const el = elementBySymbol(sym);
+    const el = massesOf(sym);
     if (!el) continue;
-    const iso = ISOTOPES[sym] ?? [[el.monoisotopic, 1]];
+    const iso = ISOTOPES[sym] ?? [[el.exact, 1]];
     for (let i = 0; i < n; i++) {
       const next: Peak[] = [];
       for (const d of dist) for (const [m, p] of iso) next.push({ m: d.m + m, p: d.p * p });
@@ -98,9 +98,22 @@ export function isotopePattern(counts: ReadonlyMap<string, number>, charge = 0, 
 
 /** "C, 60.00; H, 4.48; O, 35.52": percent by mass, in Hill order. */
 export function elementalAnalysis(m: MassResult): string {
-  const syms = [...m.counts.keys()].filter((s) => elementBySymbol(s)?.weight);
+  const syms = [...m.counts.keys()].filter((s) => massesOf(s)?.weight);
   syms.sort(hillOrder(syms.includes('C')));
-  return syms.map((s) => `${s}, ${((100 * elementBySymbol(s)!.weight! * m.counts.get(s)!) / m.molecularWeight).toFixed(2)}`).join('; ');
+  return syms.map((s) => `${s}, ${((100 * massesOf(s)!.weight! * m.counts.get(s)!) / m.molecularWeight).toFixed(2)}`).join('; ');
+}
+
+/** C4H4O4 with its counts lowered, a label's mass number and the charge raised. */
+function formulaRuns(m: MassResult): TextRun[] {
+  const out: TextRun[] = [];
+  for (const part of m.formula.split(/(\[\d+[A-Z][a-z]?\])/)) {
+    const label = /^\[(\d+)([A-Z][a-z]?)\]$/.exec(part);
+    if (label) out.push({ text: label[1]!, script: 'sup' }, { text: label[2]!, script: 'formula' });
+    else if (/^\d/.test(part)) out.push({ text: /^\d+/.exec(part)![0], script: 'sub' }, { text: part.replace(/^\d+/, ''), script: 'formula' });
+    else if (part) out.push({ text: part, script: 'formula' });
+  }
+  if (m.charge) out.push({ text: `${Math.abs(m.charge) === 1 ? '' : Math.abs(m.charge)}${m.charge > 0 ? '+' : '−'}`, script: 'sup' });
+  return out.filter((r) => r.text);
 }
 
 /**
@@ -118,7 +131,7 @@ export function analysisRuns(mol: Molecule, items: readonly AnalysisItem[], opts
   for (const item of sortAnalysisItems(items)) {
     switch (item) {
       case 'name': if (opts.name) lines.push([{ text: opts.name }]); break;
-      case 'formula': lines.push([{ text: 'Chemical Formula: ' }, { text: m.formulaWithCharge, script: 'formula' }]); break;
+      case 'formula': lines.push([{ text: 'Chemical Formula: ' }, ...formulaRuns(m)]); break;
       case 'exactMass': lines.push([{ text: `Exact Mass: ${m.monoisotopicMass.toFixed(d)}` }]); break;
       case 'mw': if (!m.unweighable.length) lines.push([{ text: `Molecular Weight: ${m.molecularWeight.toFixed(d)}` }]); break;
       case 'mz': {

@@ -1,4 +1,4 @@
-import { elementBySymbol, hillOrder } from './elements.ts';
+import { elementBySymbol, hillOrder, massesOf, nuclide, nuclideSymbol } from './elements.ts';
 import { Molecule } from './model.ts';
 import { sequenceCounts } from './sequences.ts';
 import { labelCounts } from './abbreviations.ts';
@@ -6,7 +6,7 @@ import { labelCounts } from './abbreviations.ts';
 export interface MassResult {
   /** Hill-notation formula, e.g. "C9H8O4". */
   formula: string;
-  /** Formula with charge suffix, e.g. "C9H7O4-". */
+  /** Formula with charge suffix: "C9H7O4-", "O4S 2-" (more than one set apart, so it is not read into the last count). */
   formulaWithCharge: string;
   /** Average molecular weight from standard atomic weights, u. */
   molecularWeight: number;
@@ -14,13 +14,13 @@ export interface MassResult {
   monoisotopicMass: number;
   /** Net formal charge over the whole structure. */
   charge: number;
-  /** Element symbol to count. */
+  /** Element symbol to count; labelled atoms apart, as D, T or [13C]. */
   counts: ReadonlyMap<string, number>;
   /** Elements present that have no published standard atomic weight. */
   unweighable: readonly string[];
 }
 
-/** Count every atom including implicit hydrogen. */
+/** Count every atom including implicit hydrogen. Atoms with an isotope given count apart (nuclideSymbol). */
 export function elementCounts(mol: Molecule): Map<string, number> {
   const counts = new Map<string, number>();
   const add = (symbol: string, n: number) => {
@@ -44,10 +44,17 @@ export function elementCounts(mol: Molecule): Map<string, number> {
       else add(atom.label, 1);
       continue;
     }
-    add(atom.element, 1);
+    add(atom.isotope === null ? atom.element : nuclideSymbol(atom.element, atom.isotope), 1);
     add('H', mol.implicitHydrogens(atom.id));
   }
   return counts;
+}
+
+/** Counts by element, labelled atoms among the rest: what balances across a reaction, or burns. */
+export function withoutLabels(counts: ReadonlyMap<string, number>): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [s, n] of counts) { const el = nuclide(s)?.element ?? s; out.set(el, (out.get(el) ?? 0) + n); }
+  return out;
 }
 
 const peptideCache = new Map<string, Map<string, number> | null>();
@@ -78,7 +85,7 @@ export function formatHill(counts: ReadonlyMap<string, number>): string {
 
 function formatCharge(q: number): string {
   if (q === 0) return '';
-  const magnitude = Math.abs(q) === 1 ? '' : String(Math.abs(q));
+  const magnitude = Math.abs(q) === 1 ? '' : ` ${Math.abs(q)}`;
   return q > 0 ? `${magnitude}+` : `${magnitude}-`;
 }
 
@@ -91,14 +98,14 @@ export function computeMass(mol: Molecule): MassResult {
   const unweighable: string[] = [];
 
   for (const [symbol, n] of counts) {
-    const el = elementBySymbol(symbol);
+    const el = massesOf(symbol);
     if (!el) {
       unweighable.push(symbol);
       continue;
     }
     if (el.weight === null) unweighable.push(symbol);
     else molecularWeight += el.weight * n;
-    monoisotopicMass += el.monoisotopic * n;
+    monoisotopicMass += el.exact * n;
   }
 
   // An ion has lost or gained electrons; at 5 decimal places that matters for

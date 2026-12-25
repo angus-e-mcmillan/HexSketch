@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Molecule } from '../src/model.ts';
 import { computeMass, parseFormula, formatHill } from '../src/formula.ts';
+import { analysisRuns, isotopePattern } from '../src/analysis.ts';
+import { parseSmiles } from '../src/smiles.ts';
 
 /** Build a molecule from a tiny edge-list notation, for test readability. */
 function build(elements: string[], edges: [number, number, number?][]): Molecule {
@@ -138,4 +140,36 @@ test('generic labels stay in the formula and are reported as unweighable', () =>
   const m = computeMass(mol);
   assert.equal(m.formula, 'C2H5X');
   assert.deepEqual(m.unweighable, ['X']);
+});
+
+test('labelled atoms have their own masses, in the formula, the exact mass and the caption', () => {
+  const near = (smiles: string, formula: string, exact: number, weight: number) => {
+    const m = computeMass(parseSmiles(smiles));
+    assert.equal(m.formulaWithCharge, formula);
+    assert.ok(Math.abs(m.monoisotopicMass - exact) < 5e-4, `${smiles}: ${m.monoisotopicMass}`);
+    assert.ok(Math.abs(m.molecularWeight - weight) < 0.01, `${smiles}: ${m.molecularWeight}`);
+  };
+  near('[2H]C([2H])([2H])S(=O)C([2H])([2H])[2H]', 'C2D6OS', 84.0516, 84.17);
+  near('CC([2H])([2H])[2H]', 'C2H3D3', 33.0658, 33.088);
+  near('C[13CH3]', 'C[13C]H6', 31.0503, 31.0623);
+  near('[18F]c1ccccc1', 'C6H5[18F]', 95.0400, 95.106);
+  // As a label, or D typed on an atom.
+  const m = new Molecule();
+  const a = m.addAtom({ element: 'O', x: 0, y: 0 }), b = m.addAtom({ element: 'C', x: 18, y: 0 });
+  m.addBond({ begin: a.id, end: b.id });
+  b.label = 'CD3';
+  assert.equal(computeMass(m).formula, 'CHD3O');
+  // Hill order without carbon, and an isotope whose mass is not in the table.
+  assert.equal(computeMass(parseSmiles('[2H]O[2H]')).formula, 'D2O');
+  assert.deepEqual(computeMass(parseSmiles('[238U]')).unweighable, ['[238U]']);
+  const [peak] = isotopePattern(computeMass(parseSmiles('[2H]C(Cl)(Cl)Cl')).counts);
+  assert.ok(Math.abs(peak!.mz - 118.9207) < 1e-3, String(peak!.mz));
+});
+
+test('a charge of more than one is not read into the last count', () => {
+  assert.equal(computeMass(parseSmiles('[O-]S(=O)(=O)[O-]')).formulaWithCharge, 'O4S 2-');
+  const runs = analysisRuns(parseSmiles('[O-]C(=O)C(=O)[O-]'), ['formula'])!;
+  assert.deepEqual(runs.slice(1).map((r) => [r.text, r.script]), [['C2O4', 'formula'], ['2−', 'sup']]);
+  const bromide = analysisRuns(parseSmiles('BrC(Br)[O-]'), ['formula'])!;
+  assert.deepEqual(bromide.slice(1).map((r) => [r.text, r.script]), [['CHBr2O', 'formula'], ['−', 'sup']]);
 });

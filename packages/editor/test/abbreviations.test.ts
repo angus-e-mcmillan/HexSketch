@@ -41,7 +41,7 @@ test('one atom typed with its hydrogens, isotope or charge is that atom, not a l
   // Each was kept as a label before: an "OH" that was not an oxygen, and NH3+ with no charge.
   for (const [text, element, charge, isotope, formula] of [
     ['OH', 'O', 0, null, 'CH4O'], ['HO', 'O', 0, null, 'CH4O'], ['NH2', 'N', 0, null, 'CH5N'], ['H2N', 'N', 0, null, 'CH5N'], ['H3C', 'C', 0, null, 'C2H6'],
-    ['NH3+', 'N', 1, null, 'CH6N+'], ['O-', 'O', -1, null, 'CH3O-'], ['13CH3', 'C', 0, 13, 'C2H6'], ['15NH2', 'N', 0, 15, 'CH5N'], ['18F', 'F', 0, 18, 'CH3F'], ['D', 'H', 0, 2, 'CH4'],
+    ['NH3+', 'N', 1, null, 'CH6N+'], ['O-', 'O', -1, null, 'CH3O-'], ['13CH3', 'C', 0, 13, 'C[13C]H6'], ['15NH2', 'N', 0, 15, 'CH5[15N]'], ['18F', 'F', 0, 18, 'CH3[18F]'], ['D', 'H', 0, 2, 'CH3D'],
   ] as const) {
     const { atom, formula: got } = typed(text);
     assert.equal(atom.label, null, `${text} is an atom`);

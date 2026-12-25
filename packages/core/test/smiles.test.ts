@@ -18,7 +18,7 @@ const CASES: [string, string, string][] = [
   ['ammonium', '[NH4+]', 'H4N+'],
   ['acetate', 'CC(=O)[O-]', 'C2H3O2-'],
   ['dimethyl sulfone', 'CS(=O)(=O)C', 'C2H6O2S'],
-  ['13C methanol', '[13CH3]O', 'CH4O'],
+  ['13C methanol', '[13CH3]O', '[13C]H4O'],
   ['chloroform', 'ClC(Cl)Cl', 'CHCl3'],
   ['benzonitrile', 'N#Cc1ccccc1', 'C7H5N'],
   ['L-alanine (stereo ignored)', 'C[C@@H](C(=O)O)N', 'C3H7NO2'],

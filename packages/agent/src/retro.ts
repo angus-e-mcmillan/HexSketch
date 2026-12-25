@@ -1,4 +1,4 @@
-import { computeMass, formatHill, makeShape, smilesAtomMapScopes, type DocObject, type DrawingStyle, type Molecule } from '@hexsketch/core';
+import { computeMass, withoutLabels, formatHill, makeShape, smilesAtomMapScopes, type DocObject, type DrawingStyle, type Molecule } from '@hexsketch/core';
 
 /**
  * Retrosynthesis and bookkeeping: the wavy marks that show where a target
@@ -59,10 +59,10 @@ export function disconnectionMarks(mol: Molecule, style: DrawingStyle, bonds: re
 export interface Imbalance { lost: string; gained: string; added: string; charge: number }
 
 export function imbalance(before: Molecule, after: Molecule): Imbalance | null {
-  const l = computeMass(before), r = computeMass(after);
+  const l = computeMass(before), r = computeMass(after), lc = withoutLabels(l.counts), rc = withoutLabels(r.counts);
   const lost = new Map<string, number>(), gained = new Map<string, number>();
-  for (const el of new Set([...l.counts.keys(), ...r.counts.keys()])) {
-    const d = (l.counts.get(el) ?? 0) - (r.counts.get(el) ?? 0);
+  for (const el of new Set([...lc.keys(), ...rc.keys()])) {
+    const d = (lc.get(el) ?? 0) - (rc.get(el) ?? 0);
     if (d > 0) lost.set(el, d);
     else if (d < 0) gained.set(el, -d);
   }

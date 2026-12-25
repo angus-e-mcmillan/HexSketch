@@ -1,4 +1,4 @@
-import { elementBySymbol } from './elements.ts';
+import { elementBySymbol, nuclideSymbol } from './elements.ts';
 import { Molecule, type AtomId, type BondOrder } from './model.ts';
 import { parseSmiles } from './smiles.ts';
 import { layout2D } from './layout.ts';
@@ -489,7 +489,7 @@ export function labelCounts(label: string, bonds = 1): Map<string, number> | nul
   const counts = new Map<string, number>();
   const add = (sym: string, n: number) => { if (n > 0) counts.set(sym, (counts.get(sym) ?? 0) + n); };
   for (const a of s.mol.atoms()) {
-    add(a.element, 1);
+    add(a.isotope === null ? a.element : nuclideSymbol(a.element, a.isotope), 1);
     // The bonds the label makes read as hydrogens on the unattached fragment.
     const open = (a.id === s.head ? (s.tail === s.head ? bonds : Math.min(bonds, 1)) : 0) + (a.id === s.tail && s.tail !== s.head ? 1 : 0);
     add('H', s.mol.implicitHydrogens(a.id) - open);

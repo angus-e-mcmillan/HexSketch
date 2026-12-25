@@ -1,5 +1,5 @@
 import type { AtomId, Molecule } from './model.ts';
-import { computeMass } from './formula.ts';
+import { computeMass, withoutLabels } from './formula.ts';
 import { isomorphisms, parsePattern, substructureMappings } from './isomorphism.ts';
 import { parseSmiles } from './smiles.ts';
 
@@ -133,10 +133,10 @@ function energetic(mol: Molecule): Hazard[] {
     }
     if (!found.length) continue;
 
-    const mass = computeMass(m);
-    const count = (el: string) => mass.counts.get(el) ?? 0;
+    const mass = computeMass(m), counts = withoutLabels(mass.counts);
+    const count = (el: string) => counts.get(el) ?? 0;
     const C = count('C'), H = count('H'), N = count('N'), O = count('O');
-    const elements = [...mass.counts.keys()];
+    const elements = [...counts.keys()];
     const names = [...new Set(found.map((f) => f.group.name))];
     const atoms = found.flatMap((f) => f.atoms);
     const what = names.join(', ');
