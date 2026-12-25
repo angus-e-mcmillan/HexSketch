@@ -125,15 +125,23 @@ over the bytes a chemist might still recover their route from.
 
 ### Large drawings
 
-Everything that reads a structure lays it out, and laying out used to cost
-time squared in the size of the molecule, because ring perception looked for
-a way round every bond in turn. On a chain, where no bond has a way round, it
-walked the whole molecule once per bond. A structure of 20,000 atoms took two
-and a half minutes to lay out; the same work is now 143 ms, and it is linear.
+Laying a structure out, and finding its rings, used to cost time squared in the
+size of the molecule or worse. How much it costs now depends on the shape:
 
-The same perception runs on every repaint, so this is felt while drawing: a
-1,200-atom structure repainted in 154 ms before, which is about six frames a
-second and visibly juddering under a drag, and in 11 ms now.
+| | before | now |
+| --- | --- | --- |
+| 20,000 atoms in a chain, laid out | 145 s | 0.14 s |
+| 1,600 atoms of polystyrene, laid out | 15 s | 0.7 s |
+| 800 atoms of peptide, laid out | 18 s | 2 s |
+| 1,200 atoms, one repaint | 154 ms | 11 ms |
+
+A plain chain is linear. A molecule whose branches run into each other is not,
+because each clash is untangled in turn: 3,200 atoms of peptide take about 18 s
+to read.
+
+Naming stops at 300 atoms, and everything up to there is meant to take under a
+second. It did not: 290 carbons took 39 s, and polyethylene glycol doubled with
+every unit, so that a 36-unit linker would have frozen the window for hours.
 
 ### What a saved file can carry
 

@@ -472,10 +472,36 @@ function longestPathEnd(mol: Molecule, fragment: AtomId[]): AtomId {
 function resolveClashes(mol: Molecule, fragment: AtomId[], pos: Map<AtomId, P>, L: number): void {
   const hard = 0.55 * L, near = 0.9 * L;
   const dist = (a: AtomId, b: AtomId) => { const p = pos.get(a)!, q = pos.get(b)!; return Math.hypot(p.x - q.x, p.y - q.y); };
-  /** How crowded `side` is against everything else: the squared shortfall of each pair closer than `near`. */
-  const crowding = (side: ReadonlySet<AtomId>) => {
+  /**
+   * The atoms sorted into squares, so that the ones near a point are looked up instead of every atom
+   * being measured. `around` gives what is in a point's own square and the eight about it, which is
+   * everything closer than `size`, as places in `fragment`.
+   */
+  const squaresOf = (size: number) => {
+    const squares = new Map<string, number[]>();
+    fragment.forEach((id, i) => {
+      const q = pos.get(id)!, key = `${Math.floor(q.x / size)},${Math.floor(q.y / size)}`;
+      const square = squares.get(key);
+      if (square) square.push(i); else squares.set(key, [i]);
+    });
+    return (p: P): number[] => {
+      const cx = Math.floor(p.x / size), cy = Math.floor(p.y / size), out: number[] = [];
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const square = squares.get(`${cx + dx},${cy + dy}`);
+        if (square) out.push(...square);
+      }
+      return out;
+    };
+  };
+  /**
+   * How crowded `side` is against everything else: the squared shortfall of each pair closer than `near`.
+   * Only `side` moves while moves are being tried, so `around` holds for everything it is measured against.
+   * Added up in the order of `fragment`, because the order decides the last digit and that can decide a tie.
+   */
+  const crowding = (side: ReadonlySet<AtomId>, around: (p: P) => number[]) => {
     let sum = 0;
-    for (const a of side) for (const b of fragment) {
+    for (const a of side) for (const i of around(pos.get(a)!).sort((x, y) => x - y)) {
+      const b = fragment[i]!;
       if (side.has(b)) continue;
       const d = dist(a, b);
       if (d < near && !mol.bondBetween(a, b)) sum += ((near - d) / L) ** 2;
@@ -484,44 +510,32 @@ function resolveClashes(mol: Molecule, fragment: AtomId[], pos: Map<AtomId, P>, 
   };
   const stuck = new Set<string>();
   const swung = new Set<string>();
-  const ringAtoms = new Set(perceiveRings(mol).flatMap((r) => r.atoms));
-  const at = new Map<AtomId, number>(fragment.map((id, i) => [id, i]));
+  const rings = perceiveRings(mol);
+  const ringAtoms = new Set(rings.flatMap((r) => r.atoms)), ringBonds = new Set(rings.flatMap((r) => r.bonds));
   for (let iter = 0; iter < 80; iter++) {
     /**
-     * Only a pair closer together than `hard` can be the worst clash, so the atoms go into
-     * squares of that size and each is measured against its own square and the eight around
-     * it. Nothing else can be close enough to matter. The pair that comes out is the same one
-     * measuring every atom against every other would find -- including which of two equally
-     * bad clashes is taken first, so the drawing is unchanged -- but on a long molecule it is
-     * found in a fraction of the time: every atom against every other is a thousand million
-     * measurements on a chain of fifty thousand, and about a quarter of an hour.
+     * Only a pair closer together than `hard` can be the worst clash, so each atom is measured
+     * against those in the squares about it. The pair that comes out is the same one measuring
+     * every atom against every other would find, including which of two equally bad clashes is
+     * taken first, so the drawing is unchanged.
      */
-    const squares = new Map<string, AtomId[]>();
-    for (const id of fragment) {
-      const q = pos.get(id)!;
-      const key = `${Math.floor(q.x / hard)},${Math.floor(q.y / hard)}`;
-      const square = squares.get(key);
-      if (square) square.push(id); else squares.set(key, [id]);
-    }
+    const close = squaresOf(hard);
     let worst: [AtomId, AtomId] | null = null, least = hard, wi = 0, wj = 0;
     for (let i = 0; i < fragment.length; i++) {
-      const a = fragment[i]!, p = pos.get(a)!;
-      const cx = Math.floor(p.x / hard), cy = Math.floor(p.y / hard);
-      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-        for (const b of squares.get(`${cx + dx},${cy + dy}`) ?? []) {
-          const j = at.get(b)!;
-          if (j <= i) continue;
-          const d = dist(a, b);
-          // Taken in the order every-atom-against-every-other would reach them, so that two
-          // clashes exactly as bad as each other are still settled the same way round.
-          if ((d < least || (d === least && worst && (i < wi || (i === wi && j < wj))))
-            && !mol.bondBetween(a, b) && !stuck.has(`${a}-${b}`)) { least = d; worst = [a, b]; wi = i; wj = j; }
-        }
+      const a = fragment[i]!;
+      for (const j of close(pos.get(a)!)) {
+        if (j <= i) continue;
+        const b = fragment[j]!, d = dist(a, b);
+        // Taken in the order every-atom-against-every-other would reach them, so that two
+        // clashes exactly as bad as each other are still settled the same way round.
+        if ((d < least || (d === least && worst && (i < wi || (i === wi && j < wj))))
+          && !mol.bondBetween(a, b) && !stuck.has(`${a}-${b}`)) { least = d; worst = [a, b]; wi = i; wj = j; }
       }
     }
     if (!worst) return;
     const [a, b] = worst;
     const path = shortestPath(mol, a, b);
+    const around = squaresOf(near);
     /**
      * The moves to try, the ones nearest a chemist's hand first: a mirror about a rotatable bond,
      * or a 30 degree swing of a single atom or of a ring. Only where none of those helps does
@@ -532,16 +546,17 @@ function resolveClashes(mol: Molecule, fragment: AtomId[], pos: Map<AtomId, P>, 
       let best: { gain: number; apply: () => void } | null = null;
       for (let i = 0; i + 1 < path.length; i++) {
         const u = path[i]!, v = path[i + 1]!;
-        if (mol.bondBetween(u, v)!.order !== 1 || inRing(mol, u, v)) continue;
+        const bond = mol.bondBetween(u, v)!;
+        if (bond.order !== 1 || ringBonds.has(bond.id)) continue;
         // The smaller side moves; the pivot is the atom it hangs from.
         const sideV = sideOf(mol, v, u), sideU = sideOf(mol, u, v);
         const [side, pivot, first] = sideV.size <= sideU.size ? [sideV, u, v] : [sideU, v, u];
-        const before = crowding(side);
+        const before = crowding(side, around);
         const saved = new Map([...side].map((id) => [id, pos.get(id)!]));
         const restore = () => { for (const [id, q] of saved) pos.set(id, q); };
         const consider = (move: () => void, cost: number) => {
           move();
-          const gain = before - crowding(side) - cost;
+          const gain = before - crowding(side, around) - cost;
           restore();
           if (gain > 1e-6 && (!best || gain > best.gain)) best = { gain, apply: move };
         };
@@ -554,7 +569,7 @@ function resolveClashes(mol: Molecule, fragment: AtomId[], pos: Map<AtomId, P>, 
         // so no mirror image shifts it, and a substituent that childDirections aimed across a
         // fused cage stayed exactly on top of the atom it landed on.
         const key = `${pivot}-${first}`;
-        const offRing = wide && ringAtoms.has(pivot) && !ringAtoms.has(first) && !inRing(mol, pivot, first);
+        const offRing = wide && ringAtoms.has(pivot) && !ringAtoms.has(first);
         if ((side.size === 1 || ringAtoms.has(first) || offRing) && !swung.has(key)) {
           for (const away of wide ? [30, 60, 90, 120] : [30]) for (const sign of [1, -1]) {
             consider(() => { rotate(side, pos.get(pivot)!, sign * away * DEG, pos); swung.add(key); }, 0.04 * (away / 30));

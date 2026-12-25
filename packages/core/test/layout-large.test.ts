@@ -50,3 +50,15 @@ test('a molecule in separate pieces is handled piece by piece', () => {
   assert.deepEqual(perceiveRings(parseSmiles('c1ccccc1.CCO')).map((r) => r.atoms.length), [6]);
   assert.deepEqual(perceiveRings(parseSmiles('c1ccccc1.C1CC1')).map((r) => r.atoms.length).sort((a, b) => a - b), [3, 6]);
 });
+
+/**
+ * A chain has nothing to untangle. These do: each move tried on a branch was measured against every
+ * atom there is, so 800 atoms of peptide took 18 s and 1,600 of polystyrene 15 s.
+ */
+test('a long molecule with clashes to resolve is laid out in reasonable time', () => {
+  for (const smiles of ['N[C@@H](CC(C)C)C(=O)'.repeat(50) + 'O', 'CC(c1ccccc1)'.repeat(100)]) {
+    const started = Date.now();
+    layout2D(parseSmiles(smiles), L);
+    assert.ok(Date.now() - started < 15_000, `${smiles.slice(0, 20)}... took ${Date.now() - started} ms`);
+  }
+});
