@@ -9,7 +9,7 @@
 //! server: feed it the bytes a provider sent, in whatever pieces they arrived
 //! in, and see what comes out.
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use crate::chat::{FunctionCall, ToolCall};
 use crate::error::Error;
@@ -39,13 +39,21 @@ pub struct Reader {
     text: String,
     /// Tool calls by the index the provider gives them, which is not always in order.
     calls: Vec<Option<ToolCall>>,
+    /// The call the last piece went to, for providers that number none.
+    latest: usize,
     finish: String,
     done: bool,
 }
 
+/// A list that may also be sent as `null`, which means the same as leaving it
+/// out. Refusing it would lose the rest of its chunk, the text included.
+fn list<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Vec<T>, D::Error> {
+    Ok(Option::<Vec<T>>::deserialize(d)?.unwrap_or_default())
+}
+
 #[derive(Deserialize)]
 struct Chunk {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "list")]
     choices: Vec<Choice>,
     #[serde(default)]
     error: Option<ApiError>,
@@ -65,14 +73,14 @@ struct Choice {
 struct Delta {
     #[serde(default)]
     content: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "list")]
     tool_calls: Vec<ToolCallDelta>,
 }
 
 #[derive(Deserialize)]
 struct ToolCallDelta {
     #[serde(default)]
-    index: usize,
+    index: Option<usize>,
     #[serde(default)]
     id: Option<String>,
     #[serde(default)]
@@ -117,7 +125,7 @@ impl Reader {
         let lines: Vec<String> = self.pending[..end].lines().map(str::to_owned).collect();
         self.pending.drain(..=end);
         for line in lines {
-            let Some(data) = line.strip_prefix("data: ") else {
+            let Some(data) = line.strip_prefix("data:") else {
                 continue;
             };
             let data = data.trim();
@@ -156,13 +164,24 @@ impl Reader {
                 // the billions is hundreds of gigabytes, and the application
                 // is killed for asking, with the drawing still in the window.
                 // No model makes this many calls in one turn.
-                if d.index >= MOST_CALLS {
+                let another =
+                    d.id.as_ref()
+                        .is_some_and(|id| matches!(self.calls.get(self.latest), Some(Some(c)) if c.id != *id));
+                // Not numbered: a new id is a new call, and anything else goes
+                // on with the last one.
+                let index = match d.index {
+                    Some(i) => i,
+                    None if another => self.calls.len(),
+                    None => self.latest,
+                };
+                if index >= MOST_CALLS {
                     continue;
                 }
-                if self.calls.len() <= d.index {
-                    self.calls.resize(d.index + 1, None);
+                self.latest = index;
+                if self.calls.len() <= index {
+                    self.calls.resize(index + 1, None);
                 }
-                let call = self.calls[d.index].get_or_insert_with(ToolCall::empty);
+                let call = self.calls[index].get_or_insert_with(ToolCall::empty);
                 if let Some(id) = d.id {
                     call.id = id;
                 }

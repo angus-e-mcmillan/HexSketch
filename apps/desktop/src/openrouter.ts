@@ -75,6 +75,7 @@ export const desktopBackend: ChatBackend = {
   async complete(model, messages, tools, opts = {}) {
     // Stop is the window's to press and Rust's to act on: the turn ends where
     // it has got to, mid-reply if need be.
+    opts.signal?.throwIfAborted();
     const stop = () => { void native.stopTurn(); };
     opts.signal?.addEventListener('abort', stop, { once: true });
     try {

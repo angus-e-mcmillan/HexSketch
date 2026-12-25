@@ -6,7 +6,7 @@ import { createAiLayer, formatted, type AiLayer } from './ai.ts';
 import type { AppApi } from './app.ts';
 import * as browser from './openrouter.ts';
 import { reasonOf } from './reason.ts';
-import { fitHistory } from './history.ts';
+import { fitHistory, fitToSend } from './history.ts';
 
 /**
  * Where the chat gets its model from. The website talks to OpenRouter from the
@@ -207,7 +207,9 @@ class Chat {
     // it has been told to forget, and the chemist should know that too.
     if (fitHistory(this.messages)) this.say('cost', 'The start of this conversation was dropped to stay inside the model\u2019s limit \u00b7 New starts a fresh one');
 
-    this.busy = new AbortController();
+    // Held here: New starts another conversation, and what this one is still doing must not end up in it.
+    const messages = this.messages;
+    const { signal } = this.busy = new AbortController();
     this.el.classList.add('busy');
     this.sendButton.textContent = 'Stop';
     // One status line at the bottom, with the time so far, so a slow model never looks stuck.
@@ -222,12 +224,14 @@ class Chat {
     this.stopStatus = () => { clearInterval(timer); status.remove(); };
     try {
       for (let round = 0; round < MAX_ROUNDS; round++) {
+        // Stopped while a tool ran: the model is not asked again.
+        signal.throwIfAborted();
         doing = 'Thinking';
         tick();
         // The reply appears as the model writes it, then is set out properly (bold, lists, colours) when it ends.
         const view: { bubble?: HTMLLIElement } = {};
-        const reply = await this.or.complete(this.model.value, this.messages, tools, {
-          signal: this.busy.signal,
+        const reply = await this.or.complete(this.model.value, messages, tools, {
+          signal,
           onCost: (usd) => { cost += usd; },
           onText: (soFar) => {
             view.bubble ??= Object.assign(document.createElement('li'), { className: 'ai' });
@@ -236,7 +240,8 @@ class Chat {
             toBottom();
           },
         });
-        this.messages.push(reply);
+        const asked = (reply.tool_calls ?? []).map((c) => c.function.arguments);
+        messages.push(fitToSend(reply));
         const final = reply.content?.trim();
         if (final) {
           view.bubble ??= Object.assign(document.createElement('li'), { className: 'ai' });
@@ -245,15 +250,18 @@ class Chat {
         } else view.bubble?.remove();
         if (!reply.tool_calls?.length) break;
         let again = false;
-        for (const call of reply.tool_calls) {
+        for (const [i, call] of reply.tool_calls.entries()) {
+          // Every call needs an answer, or the API refuses the conversation from then on.
+          if (signal.aborted) { messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify({ error: 'Not done: the user pressed Stop' }) }); continue; }
           doing = DOING[call.function.name] ?? call.function.name;
           this.say('doing', `${doing}…`);
           toBottom();
           tick();
-          const result = await this.run(call.function.name, call.function.arguments);
-          this.messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
+          const result = await this.run(call.function.name, asked[i]!);
+          messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
           if (needsAnotherTurn(result)) again = true;
         }
+        signal.throwIfAborted();
         toBottom();
         // The model has already said its piece beside the drawing, so ask it again only when a
         // result needs it to act. The results stay in the conversation for the next message; what
@@ -264,7 +272,8 @@ class Chat {
       const took = Math.round((Date.now() - started) / 1000);
       this.say('cost', `${this.model.selectedOptions[0]?.textContent ?? this.model.value} · ${took} s${cost ? ` · $${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}` : ''}`);
       // What the AI drew it knows already: only the user's own changes go with the next message.
-      this.lastSeen = (await this.describe()) ?? '';
+      const drawn = (await this.describe()) ?? '';
+      if (this.messages === messages) this.lastSeen = drawn;
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         this.say('error', reasonOf(err));

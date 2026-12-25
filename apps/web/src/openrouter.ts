@@ -167,17 +167,19 @@ export async function complete(
   const calls: ToolCall[] = [];
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let pending = '';
-  for (;;) {
+  let latest = 0;
+  for (let ended = false; !ended;) {
     const { value, done } = await reader.read();
-    if (done) break;
-    pending += value;
+    // The last line may come without its newline: it is a line all the same.
+    ended = done;
+    pending += done ? '\n' : value;
     const lines = pending.split('\n');
     pending = lines.pop()!;
     for (const line of lines) {
-      if (!line.startsWith('data: ')) continue;
-      const data = line.slice(6).trim();
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
       if (data === '[DONE]') continue;
-      let chunk: { choices?: { finish_reason?: string | null; delta?: { content?: string | null; tool_calls?: { index: number; id?: string; function?: { name?: string; arguments?: string } }[] } }[]; error?: { message?: string }; usage?: { cost?: number; prompt_tokens?: number; completion_tokens?: number } };
+      let chunk: { choices?: { finish_reason?: string | null; delta?: { content?: string | null; tool_calls?: { index?: number | null; id?: string; function?: { name?: string; arguments?: string } }[] } }[]; error?: { message?: string }; usage?: { cost?: number; prompt_tokens?: number; completion_tokens?: number } };
       try { chunk = JSON.parse(data); } catch { continue; }
       if (chunk.error) throw new OpenRouterError(`OpenRouter: ${chunk.error.message ?? 'the model stopped'}`);
       if (typeof chunk.usage?.cost === 'number') opts.onCost?.(chunk.usage.cost);
@@ -186,7 +188,9 @@ export async function complete(
       if (delta?.content) { text += delta.content; opts.onText?.(text); }
       // A tool call arrives in pieces: its id and name first, then its arguments a few characters at a time.
       for (const d of delta?.tool_calls ?? []) {
-        const call = calls[d.index] ??= { id: '', type: 'function', function: { name: '', arguments: '' } };
+        // Some providers number nothing: a new id is then a new call, and anything else goes on with the last.
+        latest = d.index ?? (d.id && calls[latest] && calls[latest]!.id !== d.id ? calls.length : latest);
+        const call = calls[latest] ??= { id: '', type: 'function', function: { name: '', arguments: '' } };
         if (d.id) call.id = d.id;
         if (d.function?.name) call.function.name += d.function.name;
         if (d.function?.arguments) call.function.arguments += d.function.arguments;

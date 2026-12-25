@@ -271,11 +271,11 @@ impl Client {
             }
         }
         // A reply that stopped in the middle of a character: say so with the
-        // replacement character rather than drop it without trace.
-        if !half.is_empty() {
-            for event in reader.feed(&String::from_utf8_lossy(&half))? {
-                on_event(event);
-            }
+        // replacement character rather than drop it without trace. The newline
+        // ends a last line that came without one.
+        let rest = String::from_utf8_lossy(&half).into_owned() + "\n";
+        for event in reader.feed(&rest)? {
+            on_event(event);
         }
         let (text, tool_calls) = reader.finish()?;
         Ok(Message::Assistant {

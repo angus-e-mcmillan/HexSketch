@@ -169,3 +169,29 @@ fn tool_calls_in_any_order_still_come_out_in_order() {
     let names: Vec<&str> = calls.iter().map(|c| c.function.name.as_str()).collect();
     assert_eq!(names, ["first", "second", "third"]);
 }
+
+#[test]
+fn a_null_list_does_not_lose_the_text_beside_it() {
+    let r = read(
+        "data: {\"choices\":[{\"delta\":{\"content\":\"Hi\",\"tool_calls\":null}}]}\ndata: {\"choices\":null,\"usage\":{\"cost\":0.1}}\n",
+    );
+    assert_eq!(r.finish().unwrap().0, "Hi");
+}
+
+#[test]
+fn calls_that_are_not_numbered_are_told_apart_by_their_ids() {
+    let piece = |id: &str, name: &str, args: &str| serde_json::json!({"choices":[{"delta":{"tool_calls":[{"id": if id.is_empty() { None } else { Some(id) }, "function":{"name": if name.is_empty() { None } else { Some(name) },"arguments":args}}]}}]});
+    // No space after "data:" either, which the format allows.
+    let r = read(&format!(
+        "data:{}\ndata:{}\ndata:{}\n",
+        piece("a", "one", "{"),
+        piece("", "", "}"),
+        piece("b", "two", "{}")
+    ));
+    let calls = r.finish().unwrap().1;
+    let seen: Vec<_> = calls
+        .iter()
+        .map(|c| (c.id.as_str(), c.function.name.as_str(), c.function.arguments.as_str()))
+        .collect();
+    assert_eq!(seen, vec![("a", "one", "{}"), ("b", "two", "{}")]);
+}
