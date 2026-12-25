@@ -6,7 +6,7 @@ import { toSvg, type Depiction } from '@hexsketch/render';
  * printed page for each page of the document. style.css hides everything but
  * this while printing.
  */
-export function printSheets(dep: Depiction, page: PageSettings): void {
+export async function printSheets(dep: Depiction, page: PageSettings, setPaper?: (width: number, height: number) => Promise<void>): Promise<void> {
   document.querySelector('.print-sheets')?.remove();
   const all = documentSize(page), w = all.w / page.across, h = all.h / page.down;
   const svg = toSvg(dep, { padding: 0 });
@@ -29,5 +29,7 @@ export function printSheets(dep: Depiction, page: PageSettings): void {
   document.body.append(host);
   // Left in place: some systems print after this returns. The next print, or this event, takes it away.
   window.addEventListener('afterprint', () => host.remove(), { once: true });
+  // Told or not, print: at worst on the paper the printer has.
+  await setPaper?.(w, h).catch(() => {});
   window.print();
 }

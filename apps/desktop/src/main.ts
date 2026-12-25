@@ -41,15 +41,18 @@ const api: AppApi = mountApp({
   topTools: true,
   // A window asks before it closes; this is for when it had no chance to.
   drafts: true,
-  // The application has no server of its own: the website's takes feedback from it too.
   // The title bar and the menus belong to the system, which has to be told; null is whatever it is wearing itself.
   onAppearance: (a) => { void getCurrentWindow().setTheme(a === 'system' ? null : a).catch(() => {}); },
+  // The application has no server of its own: the website's takes feedback from it too.
   feedbackUrl: 'https://hexsketch.com/api/feedback',
   lookUp: async (name) => (await import('../../../packages/hexsketch/src/pubchem.ts')).findStructure(name),
   // A page belongs in the user's own browser, where their sign-ins are, not in
   // a second window of a structure editor.
   openExternal: (url) => openUrl(url).catch((err: unknown) => api.flash(`Could not open ${url}: ${native.reason(err)}`)),
+  // WebKit on a Mac pays no attention to a page's own idea of its paper.
+  setPaper: (width, height) => native.setPaper(width, height),
   files: {
+    saveNow: () => saveNow(),
     // What this drawing is called on disk, so Save As and every Export offer
     // its own name rather than "structure" or "drawing". With no file yet
     // there is nothing to offer and HexSketch's stand-in stands.
@@ -98,6 +101,7 @@ function safe(): void {
  * `false` means the user went back, so whatever was about to happen must not.
  */
 async function mayDiscard(): Promise<boolean> {
+  api.commit();
   if (!unsaved.changed) return true;
   const name = nameOf(await native.openFilePath().catch(() => null));
   const answer = await askAboutUnsaved(name);
@@ -131,12 +135,16 @@ async function put(doc: native.NativeDocument): Promise<string | null> {
   return null;
 }
 
+/** Whether the title was last given its dot. */
+let wasChanged = false;
+
 /** The window's title: the file being edited, as every document application does. */
 async function title(): Promise<void> {
   const name = nameOf(await native.openFilePath().catch(() => null));
   // A dot before the name, as editors mark a document with work in it that is
   // not yet on disk.
-  const mark = unsaved.changed ? '• ' : '';
+  wasChanged = unsaved.changed;
+  const mark = wasChanged ? '• ' : '';
   await win.setTitle(name ? `${mark}${name} — HexSketch` : `${mark}HexSketch`).catch(() => {});
 }
 
@@ -148,6 +156,9 @@ function serialise(format: Writable): string {
     : writeCdxml(doc.mol, doc.style, doc.objects, { page: doc.page, groups: doc.groups });
 }
 
+/** A save is under way, its dialog perhaps still open. */
+let writing = false;
+
 /**
  * Save over the file being edited; with none yet, ask where to put it.
  *
@@ -156,7 +167,11 @@ function serialise(format: Writable): string {
  * HexSketch included, because every reader trusts the name before it looks.
  */
 async function saveNow(): Promise<void> {
+  // The page and the menu bar both know ⌘S, and one press is one save.
+  if (writing) return;
+  writing = true;
   try {
+    api.commit();
     const path = await native.openFilePath().catch(() => null);
     let format = formatOf(path);
     // A molfile is a structure and nothing else. If the drawing has more than
@@ -191,6 +206,8 @@ async function saveNow(): Promise<void> {
     }
   } catch (err) {
     api.flash(native.reason(err));
+  } finally {
+    writing = false;
   }
 }
 
@@ -285,14 +302,13 @@ async function installMenu(): Promise<void> {
 // editor changes many times during a drag, and the menu need only be right by
 // the time it is opened or its shortcut is pressed.
 let pending = 0;
-let wasChanged = false;
 api.editor.onChange(() => {
   if (pending) return;
   pending = window.setTimeout(() => {
     pending = 0;
     void menu.refresh(api).catch(() => {});
     // The title's dot, only when it has actually turned over.
-    if (unsaved.changed !== wasChanged) { wasChanged = unsaved.changed; void title(); }
+    if (unsaved.changed !== wasChanged) void title();
   }, 60);
 });
 

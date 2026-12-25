@@ -149,6 +149,29 @@ fn update_menu(app: AppHandle, states: Vec<menu::State>) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+/// The paper the print dialog opens with, in points.
+///
+/// A page says its own size in a style sheet, and WebKit on a Mac does not
+/// listen: a drawing on A4 came out on US Letter with its foot cut off, and one
+/// on its side came out upright. The dialog starts from the print settings all
+/// of the application shares, so the size is put there. Nothing to do anywhere
+/// else, where the page is taken at its word.
+#[tauri::command]
+fn set_paper(app: AppHandle, width: f64, height: f64) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    return app
+        .run_on_main_thread(move || {
+            let info = objc2_app_kit::NSPrintInfo::sharedPrintInfo();
+            info.setPaperSize(objc2_foundation::NSSize::new(width, height));
+        })
+        .map_err(|e| e.to_string());
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, width, height);
+        Ok(())
+    }
+}
+
 /// Remember where the window is and how big, for next time.
 ///
 /// A maximised window measures the whole screen, and that is not a size to
@@ -269,6 +292,7 @@ pub fn run() {
             set_menu,
             update_menu,
             remember_window,
+            set_paper,
             recent_files,
             clear_recent,
             files::open_dialog,

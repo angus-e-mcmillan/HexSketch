@@ -24,7 +24,7 @@ codesign --verify --deep --strict --verbose=2 /Applications/HexSketch.app
 defaults read com.apple.dock orientation 2>/dev/null
 say open; open --stderr "$out/stderr.log" --stdout "$out/stdout.log" /Applications/HexSketch.app; sleep 8
 "$D" win; shot first; "$D" text | head -60
-"$D" place 40 40 1180 720; sleep 1
+"$D" place 20 40 980 640; sleep 1
 APP=/Applications/HexSketch.app; cd ~/Desktop
 
 say guide and quick add
@@ -55,6 +55,7 @@ say print
 "$D" key cmd+p; sleep 4; shot print; "$D" text | grep -vi "statictext \[.*\] [0-9]*$" | head -70; "$D" press PDF; sleep 3; shot print-pdf; "$D" text | grep -i "button\|field" | tail -12
 "$D" key cmd+a; "$D" type macprint; sleep 0.5; "$D" key return; sleep 4; shot after-print
 p=$(find ~ -name 'macprint*.pdf' -not -path '*/Library/*' 2>/dev/null | head -1); ls -l "$p"; cp "$p" "$out/print.pdf" && sips -g pixelWidth -g pixelHeight "$p" && sips -s format png -Z 900 "$p" --out "$out/00-printed.png" >/dev/null && sips -s format jpeg "$out/00-printed.png" --out "$out/p.jpg" >/dev/null && base64 -b 4000 -i "$out/p.jpg" | sed "s/^/IMG 00-printed /" >> "$out/pictures.txt"
+ok "printed on the drawing's own A4" bash -c 'sips -g pixelWidth "$0" | grep -q "59[56]"' "$p"
 "$D" text | grep -q "Printer" && "$D" key escape; sleep 1
 
 say dark
@@ -77,8 +78,19 @@ f=$(find ~ -name 'mactry*.cdxml' -not -path '*/Library/*' 2>/dev/null | head -1)
 "$D" key cmd+w; sleep 1.5; shot close-asks; "$D" text | grep -i "save\|cancel"; "$D" press Cancel; sleep 1
 "$D" key cmd+q; sleep 1.5; shot quit-asks; ok "quitting asks" sees "Save your changes"; pgrep -l hexsketch
 "$D" press Cancel; sleep 1; ok "still running" pgrep hexsketch
-"$D" key cmd+s; sleep 1.5; ok "Save writes the same file" grep -q CDXML "$f"
+before=$(wc -c < "$f"); "$D" key cmd+s; sleep 2; shot saved-again
+ok "Save does not ask where again" unseen "Tags:"; ok "Save writes the same file" test "$(wc -c < "$f")" -gt "$before"
+"$D" win; ok "and there is nothing left to save" bash -c '! "$0" win | grep -q •' "$D"
 open -a "$APP" "$f"; sleep 2; "$D" win; shot opened
+
+say "paper that is not the printer's"
+# A4 on its side, which neither this Mac nor WebKit would come to by itself.
+open -a "$APP" "$here/a4-landscape.cdxml"; sleep 3; "$D" win; shot a4
+"$D" key cmd+p; sleep 4; shot a4-print; "$D" press PDF; sleep 3; "$D" key cmd+a; "$D" type maca4; sleep 0.5; "$D" key return; sleep 4
+p=$(find ~ -name 'maca4*.pdf' -not -path '*/Library/*' 2>/dev/null | head -1); cp "$p" "$out/a4.pdf"; sips -g pixelWidth -g pixelHeight "$p"
+ok "printed on A4, on its side" bash -c 'sips -g pixelWidth "$0" | grep -q "84[12]" && sips -g pixelHeight "$0" | grep -q "59[56]"' "$p"
+sips -s format jpeg -Z 900 "$p" --out "$out/p4.jpg" >/dev/null && base64 -b 4000 -i "$out/p4.jpg" | sed "s/^/IMG 00-a4 /" >> "$out/pictures.txt"
+"$D" text | grep -q "Printer" && "$D" key escape; sleep 1
 
 say a crash
 "$D" key cmd+k; sleep 0.7; "$D" type aspirin; sleep 0.7; "$D" key return; sleep 5; shot before-crash
@@ -88,8 +100,8 @@ ok "the drawing is offered back" sees "You left a drawing here"; "$D" win; draft
 
 say "full screen, resizing, a caption"
 "$D" key ctrl+cmd+f; sleep 3; shot fullscreen; "$D" win; "$D" key ctrl+cmd+f; sleep 3; "$D" win
-"$D" place 40 40 760 500; sleep 1; shot narrow; "$D" place 40 40 1180 720; sleep 1
-"$D" key escape; "$D" move 900 200; "$D" key t; "$D" click 700 250; sleep 0.5; "$D" type "Yield 85%"; sleep 0.5; shot caption; "$D" key escape; sleep 0.5; shot caption-done
+"$D" place 40 40 760 500; sleep 1; shot narrow; "$D" place 20 40 980 640; sleep 1
+"$D" key escape; "$D" move 900 200; sleep 0.3; "$D" key t; sleep 0.5; shot text-tool; "$D" click 700 250; sleep 0.7; shot caption-open; "$D" type "Yield 85%"; sleep 0.5; shot caption; "$D" key escape; sleep 0.5; shot caption-done
 ps -Ao %cpu,rss,comm | grep -i "hexsk\|WebKit" | head
 say help, chat, sound
 "$D" key shift+/; sleep 1; shot shortcuts; "$D" key escape; sleep 0.5

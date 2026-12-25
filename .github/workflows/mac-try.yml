@@ -17,7 +17,7 @@ concurrency:
 jobs:
   try:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -28,7 +28,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=hexsketch-macos&per_page=20" --jq '.artifacts|max_by(.created_at)|.id')
+          # This commit's own, if it is being packaged; the newest there is when it is not.
+          of() { gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=20" --jq '[.workflow_runs[]|select(.name=="Desktop")][0]|.status // "none"'; }
+          for i in $(seq 1 50); do case "$(of)" in none|completed) break;; esac; sleep 20; done
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=hexsketch-macos&per_page=20" --jq '.artifacts|max_by(.created_at)|"\(.id) \(.workflow_run.head_sha)"' > newest
+          read -r id sha < newest; echo "installer of $sha, for $GITHUB_SHA"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > mac.zip
           unzip -o mac.zip -d dmg; ls -l dmg
       - run: bash tools/mac-try/try.sh dmg/*.dmg out

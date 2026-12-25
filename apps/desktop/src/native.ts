@@ -36,6 +36,8 @@ export const saveOpenFile = (contents: { text?: string; bytes?: string }) =>
 export const openFilePath = () => invoke<string | null>('open_file_path');
 /** This file is the document now: Save writes over it and Open Recent offers it. */
 export const adoptFile = (path: string) => invoke<void>('adopt_file', { path });
+/** The paper the next print starts out on, in points. */
+export const setPaper = (width: number, height: number) => invoke<void>('set_paper', { width, height });
 export const closeFile = () => invoke<void>('close_file');
 /** A file the operating system handed over, if one is waiting. Taking it clears it. */
 export const takePendingFile = () => invoke<NativeDocument | null>('take_pending_file');

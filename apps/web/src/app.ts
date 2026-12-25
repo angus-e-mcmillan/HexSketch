@@ -58,6 +58,12 @@ export interface AppOptions {
     save?: (name: string, kind: 'cdxml' | 'mol' | 'png' | 'svg' | 'pdf', blob: Blob) => void | Promise<void>;
     open?: () => void | Promise<void>;
     /**
+     * Cmd+S, for a host whose Save writes over a file. On a Mac the page is
+     * given the key before the menu bar is, so without this the page's own
+     * Save, which always asks where, would answer in place of the menu's.
+     */
+    saveNow?: () => void | Promise<void>;
+    /**
      * What the drawing is called where the host keeps it, without its
      * extension, or null when it is not in a file yet.
      *
@@ -75,6 +81,8 @@ export interface AppOptions {
    * belongs; in a browser they open in a new tab, as they always have.
    */
   openExternal?: (url: string) => void | Promise<void>;
+  /** Told the size of the printed page, in points, before printing, where the page's own word for it is not heeded. */
+  setPaper?: (width: number, height: number) => Promise<void>;
   /** Undo, redo and the quick-add box in the top bar (the standalone apps; in a chat the bar is full). */
   topTools?: boolean;
   /** Keep the drawing on this computer as it is made, and offer it again after a crash or a closed tab. */
@@ -120,6 +128,8 @@ export interface AppApi {
   menus: MenuBarMenu[];
   /** The drawing is saved, or thrown away on purpose: there is nothing to offer back until it changes again. */
   settled: () => void;
+  /** Put a caption or label still being typed into the drawing, as before it is saved. */
+  commit: () => void;
   /** Open the quick-add box. */
   quickAdd: () => void;
 }
@@ -350,7 +360,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   onSystemAppearance(() => { dress(); drawRulers(); });
   const print = () => {
     if (!hasDrawing()) { flash('Nothing to print'); return; }
-    printSheets(editor.depiction, editor.doc.page);
+    void printSheets(editor.depiction, editor.doc.page, opts.setPaper);
   };
 
   const menus: MenuBarMenu[] = [
@@ -1507,7 +1517,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       flash(`Fixed lengths ${editor.fixedLengths ? 'on' : 'off'}, fixed angles ${editor.fixedAngles ? 'on' : 'off'}`);
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveCdxml(); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (opts.files?.saveNow) void opts.files.saveNow(); else saveCdxml(); return; }
     if ((e.metaKey || e.ctrlKey) && e.key === 'o') { e.preventDefault(); void openPicker(); return; }
     if (editor.key(e.key, { meta: e.metaKey, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey })) e.preventDefault();
   });
@@ -1638,6 +1648,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     menus,
     settled() { settledAt = editor.doc.revision; clearTimeout(draftTimer); drafts?.clear(); },
     quickAdd,
+    commit: () => commitEditor(),
   };
 
   setZoom(zoom);

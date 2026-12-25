@@ -53,3 +53,9 @@ strip = true
 # application itself and says so through RunEvent::Opened.
 [target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2"
+
+# The paper a print starts on, which a page cannot say on a Mac. The versions
+# are the ones the window library already brings.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPrintInfo"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry"] }
