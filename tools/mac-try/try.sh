@@ -122,6 +122,21 @@ say help, chat, sound
 "$D" menu View "Sound Effects"; sleep 1; "$D" menus View | grep Sound
 "$D" press "Ask AI"; sleep 2; shot chat; "$D" text | tail -25
 "$D" menu File "Drawing Settings…"; sleep 1; shot settings; "$D" key escape; sleep 0.5
+"$D" key cmd+q; sleep 1.5; "$D" press "Don’t Save"; sleep 2
+
+say online
+# A made-up key: enough to see it kept, sent, turned down and forgotten. Nothing is ever bought with it.
+open "$APP"; sleep 5; "$D" text >/dev/null; "$D" place 20 40 980 640; sleep 1
+"$D" key cmd+k; sleep 0.7; "$D" type harmaline; sleep 0.7; "$D" key return; sleep 6; shot looked-up; ok "a name looked up online" sees "C₁₃H₁₄N₂O"
+"$D" press "Ask AI"; sleep 1.5; "$D" tap "Or paste an OpenRouter API key"; sleep 1; "$D" tap "OpenRouter API key"; sleep 0.5
+"$D" type not-a-real-key; "$D" key return; sleep 4; shot key-kept; ok "a key is taken" sees "Sign out"
+"$D" key cmd+q; sleep 1.5; "$D" press "Don’t Save"; sleep 2; open "$APP"; sleep 5; "$D" text >/dev/null; sleep 1; "$D" press "Ask AI"; sleep 5; shot key-remembered
+ok "and kept in the Keychain" sees "Sign out"
+"$D" tap Message; sleep 0.4; "$D" type "Draw aspirin"; "$D" key return; sleep 8; shot key-refused; ok "OpenRouter turns it down, and HexSketch says so" sees "Sign in with OpenRouter"; "$D" text | tail -14
+"$D" tap "Sign in with OpenRouter"; sleep 8; shot sign-in; lsof -nP -iTCP -sTCP:LISTEN | grep -i hexsk
+ok "signing in waits for the browser" bash -c 'lsof -nP -iTCP -sTCP:LISTEN | grep -qi hexsk'
+osascript -e 'tell application "System Events" to get name of first process whose frontmost is true'
+open -a "$APP"; sleep 1.5; shot sign-in-back
 "$D" key cmd+q; sleep 1.5; shot quit; "$D" press "Don’t Save"; sleep 2; ok "quit" bash -c '! pgrep hexsketch'
 say "what the app itself complained of"; cat "$out"/std*.log; ls ~/Library/Logs/DiagnosticReports | grep -i hexs
 echo; echo "$bad wrong"

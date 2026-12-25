@@ -110,7 +110,7 @@ case "press":
   if !done { fail("no button \(args[1])") }
 case "tap":
   var at: CGPoint?
-  for w in windows() { walk(w, 0) { e, _ in if at == nil, str(e, "AXRole") == "AXButton", str(e, "AXTitle") == args[1] || str(e, "AXDescription") == args[1] { let f = frame(e); at = CGPoint(x: f.midX, y: f.midY) } } }
+  for w in windows() { walk(w, 0) { e, _ in if at == nil, ["AXButton", "AXDisclosureTriangle", "AXTextField", "AXTextArea"].contains(str(e, "AXRole")), str(e, "AXTitle") == args[1] || str(e, "AXDescription") == args[1] { let f = frame(e); at = CGPoint(x: f.midX, y: f.midY) } } }
   guard let p = at else { fail("no button \(args[1])") }
   mouse(.mouseMoved, p); nap(60); mouse(.leftMouseDown, p); mouse(.leftMouseUp, p)
 case "refuse":
