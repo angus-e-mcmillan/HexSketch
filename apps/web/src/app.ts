@@ -557,10 +557,12 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       if (got.page) editor.doc.page = got.page;
       // A drawing made elsewhere (an AI's scheme or mechanism) may lie partly off the sheet: then it goes in the middle.
       if (!onSheet(got.mol, got.objects, got.style)) placeOnPage(got.mol, got.objects, got.style);
+      editor.forgetPlace();
       editor.doc.replace(got.mol, got.objects, got.groups, got.style);
       revealDrawing();
     } else {
       placeOnPage(got.mol, []);
+      editor.forgetPlace();
       editor.doc.replace(got.mol);
       revealDrawing();
     }
@@ -744,13 +746,19 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       const payload = payloadFromPng(new Uint8Array(data));
       const p = payload ? await decodePayload(payload) : null;
       if (!p) { const why = `${name} has no HexSketch structure in it`; flash(why); return why; }
+      editor.forgetPlace();
       editor.doc.replace(p.mol, p.objects, p.groups, p.style);
       return null;
     }
     const text = new TextDecoder().decode(data);
     if (/\.(mol|sdf)$/i.test(name) || /V2000/.test(text.split('\n')[3] ?? '')) {
       // First record of an SD file, or a molfile.
-      try { editor.doc.replace(readMolfile(text.split('$$$$')[0]!, editor.doc.style.bondLength)); return null; }
+      try {
+        const mol = readMolfile(text.split('$$$$')[0]!, editor.doc.style.bondLength);
+        editor.forgetPlace();
+        editor.doc.replace(mol);
+        return null;
+      }
       catch (err) { const why = `Could not open ${name}: ${(err as Error).message}`; flash(why); return why; }
     }
     // A file that is not CDXML, or is damaged, says so and leaves the drawing as it was.
@@ -794,6 +802,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       // Files without coordinates (from other programs) get laid out.
       if ([...opened.mol.atoms()].every((a) => a.x === 0 && a.y === 0)) layout2D(opened.mol, style.bondLength);
       editor.doc.page = readCdxmlPage(text) ?? editor.doc.page;
+      editor.forgetPlace();
       editor.doc.replace(opened.mol, opened.objects, opened.groups, style);
       return null;
     } catch (err) { const why = `Could not open ${name}: ${(err as Error).message}`; flash(why); return why; }
@@ -1621,6 +1630,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
         const was = readDraft(d);
         // Beside what is already on the sheet there is no room to judge, so it replaces it, and Undo takes that back.
         editor.doc.page = was.page ?? editor.doc.page;
+        editor.forgetPlace();
         editor.doc.replace(was.mol, was.objects, was.groups, was.style);
         keepDraft();
         drafts!.forget(d.id);

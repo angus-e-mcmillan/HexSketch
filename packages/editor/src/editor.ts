@@ -930,6 +930,13 @@ export class Editor {
 
   clearSelection() { this.selection.atoms.clear(); this.selection.bonds.clear(); this.selection.objects.clear(); }
 
+  /**
+   * Another drawing is about to take this one's place: nothing in it is
+   * selected or pointed at. Its atoms are numbered from the start again, so
+   * what was selected here would otherwise pick out strangers over there.
+   */
+  forgetPlace() { this.clearSelection(); this.hotspot = null; this.hover = { kind: 'none' }; this.#gesture = { kind: 'idle' }; }
+
   /** After an undo, a new document or an opened file, what was selected may be gone: forget those. */
   #pruneSelection() {
     const mol = this.doc.mol, sel = this.selection;

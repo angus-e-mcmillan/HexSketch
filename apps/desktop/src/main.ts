@@ -236,12 +236,34 @@ void win.onDragDropEvent(async (event) => {
   }
 });
 
+/** What the Edit menu does to words being typed, by the name the browser has for it. */
+const FOR_TEXT: Record<string, string> = { 'Edit/Select All': 'selectAll', 'Edit/Undo': 'undo', 'Edit/Redo': 'redo' };
+
+/**
+ * ⌘A, ⌘Z and ⇧⌘Z in a box being typed in are about the words in it, not the
+ * drawing behind. The menu bar has the keys, so it is asked here. Cut, Copy
+ * and Paste are the system's own items and find the box by themselves.
+ */
+function belongsToText(id: string): boolean {
+  const command = FOR_TEXT[id], at = document.activeElement;
+  if (!command || !(at instanceof HTMLElement)) return false;
+  if (!at.isContentEditable && !at.matches('textarea, input:not([type=checkbox], [type=radio], [type=button])')) return false;
+  document.execCommand(command);
+  return true;
+}
+
+/** With a question or a settings card open, the drawing behind it is not to be changed or replaced. */
+function heldBack(id: string): boolean {
+  return /^(Edit|Object|Structure|Colors|recent)\/|^File\/(New|Open)/.test(id) && !!document.querySelector('dialog:modal');
+}
+
 /**
  * A click on the native menu bar. Most items are the editor's own and are run
  * by name; the rest are what only an application has.
  */
 void listen<string>('menu', (event) => {
   const id = event.payload;
+  if (belongsToText(id) || heldBack(id)) return;
   if (id === 'save') { void saveNow(); return; }
   // Said out loud rather than swallowed: a window call the application is not
   // allowed to make is rejected quietly, and a menu item that does nothing at

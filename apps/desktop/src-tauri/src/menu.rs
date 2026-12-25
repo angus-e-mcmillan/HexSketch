@@ -188,8 +188,42 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, tree: &[Node], live: &LiveMenu<R>) 
     Ok(menu)
 }
 
+/// Whether the menu was meant for one of the system's own panels -- Save, Open,
+/// Print -- and has been dealt with.
+///
+/// The menu bar stays live while one is up, and its Select All, Undo and Redo
+/// are the drawing's: ⌘A in the name of a file selected the structures
+/// behind it. Those three go to whatever is being typed in, and the rest wait
+/// until the panel is gone.
+#[cfg(target_os = "macos")]
+fn for_a_panel(id: &str) -> bool {
+    use objc2::{sel, MainThreadMarker};
+    let Some(mtm) = MainThreadMarker::new() else {
+        return false;
+    };
+    let app = objc2_app_kit::NSApplication::sharedApplication(mtm);
+    let up = app.modalWindow().is_some() || app.windows().iter().any(|w| w.attachedSheet().is_some());
+    if !up {
+        return false;
+    }
+    let action = match id {
+        "Edit/Select All" => sel!(selectAll:),
+        "Edit/Undo" => sel!(undo:),
+        "Edit/Redo" => sel!(redo:),
+        _ => return true,
+    };
+    // Safety: these are the standard editing actions, which take the sender
+    // and nothing else, sent to whatever has the keyboard.
+    unsafe { app.sendAction_to_from(action, None, None) };
+    true
+}
+
 /// Pass a click on to the window, which knows what each item does.
 pub fn clicked<R: Runtime>(app: &AppHandle<R>, id: &str) {
+    #[cfg(target_os = "macos")]
+    if for_a_panel(id) {
+        return;
+    }
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.emit("menu", id);
     }

@@ -71,10 +71,15 @@ say draw by hand
 "$D" move 500 300; "$D" key o; sleep 0.7; "$D" drag 700 300 760 340; sleep 0.7; shot drawn
 "$D" click 600 450 right; sleep 0.8; shot context; "$D" key escape
 
+say text in a box is not the drawing
+"$D" key cmd+k; sleep 0.7; "$D" type caffeine; sleep 0.5; "$D" key cmd+a; sleep 0.3; "$D" type pyridine; sleep 0.7; shot select-text
+ok "Cmd+A in quick add selects the words" sees Pyridine; "$D" key escape; sleep 0.5
+
 say save and open
-"$D" key cmd+s; until_sees "Tags:"; shot save; "$D" key cmd+a; "$D" type mactry; sleep 0.5; "$D" key return; sleep 2.5; shot saved
+"$D" key cmd+s; until_sees "Tags:"; shot save; "$D" type wrongname; sleep 0.3; "$D" key cmd+a; sleep 0.3; "$D" type mactry; sleep 0.5; "$D" key return; sleep 2.5; shot saved
 find ~ -name 'mactry*' -not -path '*/Library/*' 2>/dev/null; "$D" win
 f=$(find ~ -name 'mactry*.cdxml' -not -path '*/Library/*' 2>/dev/null | head -1); ok "a file was saved" test -s "$f"
+ok "Cmd+A in the Save window was about the name" bash -c 'basename "$0" | grep -q ^mactry' "$f"
 "$D" key cmd+k; sleep 0.7; "$D" type indole; sleep 0.7; "$D" key return; sleep 1; "$D" win
 "$D" key cmd+w; sleep 1.5; shot close-asks; "$D" text | grep -i "save\|cancel"; "$D" press Cancel; sleep 1
 "$D" key cmd+q; sleep 1.5; shot quit-asks; ok "quitting asks" sees "Save your changes"; pgrep -l hexsketch

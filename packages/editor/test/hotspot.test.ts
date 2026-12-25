@@ -162,3 +162,17 @@ test('cheat sheet: bond then 6↑↑←2←←↓6↓2→→→2→↑↑4 gives
   type(ed, '6↑↑←2←←↓6↓2→→→2→↑↑4');
   assert.ok(same(ed, 'CC12CCC(=O)C=C1CCCC2=O'), 'Wieland-Miescher ketone');
 });
+
+test('another drawing starts with nothing selected or pointed at', () => {
+  const ed = new Editor();
+  const [a] = bond(ed);
+  ed.selectAll();
+  ed.pointerMove({ x: a!.x, y: a!.y });
+  assert.ok(ed.selection.atoms.size && ed.hotspot);
+  // Opened over it: the same numbers now belong to other atoms.
+  ed.forgetPlace();
+  ed.doc.replace(parseSmiles('CCO'));
+  assert.equal(ed.selection.atoms.size + ed.selection.bonds.size, 0);
+  assert.equal(ed.hotspot, null);
+  assert.equal(ed.hover.kind, 'none');
+});
