@@ -74,6 +74,7 @@ interface Prefix {
   text: string; complex: boolean; sortKey: string; at: AtomId | 'N';
   /** For 'N': the carbon whose amine or amide this nitrogen is. */ nOf?: AtomId;
   /** For 'N': the nitrogen itself, and every principal nitrogen on the same carbon (two or more: N and N'). */ nAtom?: AtomId; nGem?: AtomId[];
+  /** For 'N': there is another principal nitrogen, at a different locant. */ nElsewhere?: boolean;
   /** On the far nitrogen of a hydrazide: N'. */ prime?: boolean;
 }
 /** `di`: bracketed but unsubstituted, so multiplied with di/tri: di(1H-imidazol-1-yl). */
@@ -1910,6 +1911,10 @@ function expandNicknames(input: Molecule): Molecule {
 
 // ------------------------------------------------------------------ the namer
 
+/** Within a kind, which form of the group is senior: oxygen before sulfur, selenium and nitrogen, hydrazides last (P-41, P-42). */
+const variantRank = (g: Group): number => (g.hydrazide ? 32 : 0) + (g.imid ? 16 : 0) + (g.thiono ? 8 : 0) + (g.thio ? 4 : 0)
+  + (g.selenium ? 4 : 0) + (g.sulfin ? 2 : 0) + (g.halogen ? (['F', 'Cl', 'Br', 'I'].indexOf(g.halogen) + 4) % 4 / 8 + (g.halogen === 'N3' ? 0.5 : 0) : 0);
+
 class Namer {
   readonly an: Analysis;
   readonly mol: Molecule;
@@ -1953,7 +1958,11 @@ class Namer {
     for (const s of an.ringSystems) for (const a of s) this.ringByAtom.set(a, s);
     const kinds = new Set(an.groups.map((g) => g.kind));
     this.principal = SENIORITY.find((k) => kinds.has(k)) ?? null;
-    this.principalGroups = an.groups.filter((g) => g.kind === this.principal);
+    // Groups of one kind are not all one suffix: beside an amide, a thioamide, an amidine or a hydrazide is a
+    // prefix. Naming them together made malonamide of an amide and an amidine.
+    const ours = an.groups.filter((g) => g.kind === this.principal);
+    const senior = Math.min(...ours.map(variantRank));
+    this.principalGroups = ours.filter((g) => variantRank(g) === senior);
   }
 
   /**
@@ -2087,17 +2096,23 @@ class Namer {
     }
     for (const p of pIds) { const rs = this.rs.get(p); if (rs) return null; }
     const n = pIds.length;
+    // A hydrogen on the phosphorus makes a different acid: (MeO)2P(=O)H is dimethyl phosphonate, not a phosphate.
+    const onP = pIds.reduce((t, p) => t + mol.implicitHydrogens(p) + mol.neighbours(p).filter((x) => el(mol, x) === 'H').length, 0);
+    if (onP && (n > 1 || amino || thio || sEsters.size)) return null;
+    const held = carbons.length + onP;
+    // Phosphorus(V) carries three things beside its =O; with fewer it is not one of these acids: O=P-OMe.
+    if (n === 1 && dbl(pIds[0]!).length === 1 && held + esters.length + hs.length + amino + anions !== 3) return null;
     // Esters on two phosphorus atoms of a chain: the name would not say which is where.
     if (n > 1 && esters.length > 1) return null;
     const hasDbl = dbl(pIds[0]!).length === 1;
     let acid: string;
     if (n > 1) acid = `${multiplier(n)}phosphate`;
-    else if (!hasDbl) { if (carbons.length || amino || hs.length) return null; acid = 'phosphite'; }
+    else if (!hasDbl) { if (carbons.length || amino || hs.length || onP > 1) return null; acid = onP ? 'phosphonite' : 'phosphite'; }
     else if (amino === 1 && !carbons.length) acid = thio ? 'phosphoramidothioate' : 'phosphoramidate';
     else if (amino) return null;
-    else if (carbons.length === 1) acid = 'phosphonate';
-    else if (carbons.length === 2) acid = 'phosphinate';
-    else if (carbons.length) return null;
+    else if (held === 1) acid = 'phosphonate';
+    else if (held === 2) acid = 'phosphinate';
+    else if (held) return null;
     else acid = thio ? 'phosphorothioate' : 'phosphate';
     // S-esters add to the sulfur count: phosphorodithioate, phosphorotrithioate.
     const nS = (thio ? 1 : 0) + sEsters.size;
@@ -2306,11 +2321,12 @@ class Namer {
     if (chain[0] === undefined) return null;
     while (true) { const next = mol.neighbours(chain.at(-1)!).find((y) => ss.includes(y) && !chain.includes(y)); if (next === undefined) break; chain.push(next); }
     if (chain.length !== ss.length) return null;
-    const ends = chain.length === 1 ? mol.neighbours(chain[0]!) : [mol.neighbours(chain[0]!).find((y) => !chain.includes(y))!, mol.neighbours(chain.at(-1)!).find((y) => !chain.includes(y))!];
+    const ends = chain.length === 1 ? [...mol.neighbours(chain[0]!)] : [mol.neighbours(chain[0]!).find((y) => !chain.includes(y))!, mol.neighbours(chain.at(-1)!).find((y) => !chain.includes(y))!];
     if (ends.some((c) => c === undefined || el(mol, c) !== 'C' || isAcylCarbon(mol, c) || mol.incidentBonds(c).some((b) => mol.bond(b).order === 3) || mol.incidentBonds(c).some((b) => mol.bond(b).order === 2 && el(mol, mol.otherAtom(mol.bond(b), c)) === 'S'))) return null;
     if (chain.length === 1) return `${this.groupedSubs(ends, chain[0]!)}${word}`;
     let subs = [{ ...this.substituent(ends[0]!, chain[0]!), at: chain[0]! }, { ...this.substituent(ends[1]!, chain.at(-1)!), at: chain.at(-1)! }];
-    if (subs[1]!.sortKey < subs[0]!.sortKey) chain.reverse();
+    // The groups turn round with the sulfurs: left as they were, each was named from the wrong side.
+    if (subs[1]!.sortKey < subs[0]!.sortKey) { chain.reverse(); ends.reverse(); }
     subs = [{ ...this.substituent(ends[0]!, chain[0]!), at: chain[0]! }, { ...this.substituent(ends[1]!, chain.at(-1)!), at: chain.at(-1)! }];
     const numbering: Numbering = new Map(chain.map((x, i) => [x, String(i + 1)]));
     const first = numbering.get(subs[0]!.at)!;
@@ -2712,6 +2728,8 @@ class Namer {
     if (kind !== 'acid' && kind !== 'ester' && kind !== 'carboxylate') return null;
     const mol = this.mol;
     const groups = this.principalGroups;
+    // A glycinate is the oxygen ester: a thioester is named on its chain.
+    if (groups.some((g) => g.thio || g.thiono || g.imid)) return null;
     for (const g of groups) {
       if (!g.ownCarbon) continue;
       const c = g.anchor;
@@ -3001,12 +3019,14 @@ class Namer {
       out.push({ kind: 'ring', atoms: system, numberings: r.numberings, ring: r.info });
     }
     // Two of the same ring joined by a bond are one parent: 1,1'-biphenyl, 2,2'-bipyridine.
-    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
-      const asm = this.assembly(out[i]!, out[j]!);
+    // Of single rings only: two biphenyls joined are not a "bi([1,1'-biphenyl])", which nothing reads,
+    // and pairing pairs with pairs took hours on a long row of rings.
+    const singles = [...out];
+    for (let i = 0; i < singles.length; i++) for (let j = i + 1; j < singles.length; j++) {
+      const asm = this.assembly(singles[i]!, singles[j]!);
       if (asm) out.push(asm);
     }
     // Three in a row: 1,1':4',1''-terphenyl, 2,2':6',2''-terpyridine.
-    const singles = out.filter((p) => !p.ring?.assembly);
     for (const B of singles) for (const A of singles) for (const C of singles) {
       if (A === B || B === C || A.atoms[0]! >= C.atoms[0]!) continue;
       const ter = this.assembly3(A, B, C);
@@ -3056,7 +3076,7 @@ class Namer {
    * A ring assembly of two identical rings joined by one single bond, as a parent: its numberings
    * put one ring's locants unprimed and the other's primed, the joined atoms as low as they go.
    */
-  assembly(A: Parent, B: Parent, attach?: { a: AtomId }): Parent | null {
+  assembly(A: Parent, B: Parent): Parent | null {
     const mol = this.mol;
     const ta = A.ring?.template, tb = B.ring?.template;
     if (A.ring?.kind !== 'template' || B.ring?.kind !== 'template' || !ta || !tb || ta.name !== tb.name || A.ring.hydro || B.ring.hydro) return null;
@@ -3069,7 +3089,6 @@ class Namer {
     const numberings: Numbering[] = [];
     let best = Infinity;
     for (const [first, second, fa, sb] of [[A, B, la, lb], [B, A, lb, la]] as const) {
-      if (attach && !first.atoms.includes(attach.a)) continue;
       for (const n1 of first.numberings) for (const n2 of second.numberings) {
         const linkLocs = locVal(n1.get(fa)!) * 100 + locVal(n2.get(sb)!);
         if (linkLocs > best) continue;
@@ -3155,13 +3174,15 @@ class Namer {
       if (!g.nitrogen) continue;
       const anchorC = g.kind === 'amine' || g.kind === 'aminium' ? sites.get(g)! : g.anchor;
       // Whose nitrogen it is, by the parent atom that carries the suffix: N1 of a ring's 1-carboxamide.
-      const locAt = p.kind === 'ring' && g.ownCarbon ? sites.get(g)! : anchorC;
+      // On a chain with its acids' carbons all outside it, the same: N2 of a propane-1,2,2-tricarboxamide.
+      const outside = (o: Group) => o.ownCarbon && (p.kind === 'ring' || !inP.has(o.anchor));
+      const locAt = outside(g) ? sites.get(g)! : anchorC;
       // Every principal nitrogen cited at the same locant: two amines on one carbon, two carboxamides on one ring atom.
-      const locOf = (o: Group) => { const c = o.kind === 'amine' || o.kind === 'aminium' ? sites.get(o)! : o.anchor; return p.kind === 'ring' && o.ownCarbon ? sites.get(o)! : c; };
+      const locOf = (o: Group) => { const c = o.kind === 'amine' || o.kind === 'aminium' ? sites.get(o)! : o.anchor; return outside(o) ? sites.get(o)! : c; };
       const gem = [...sites.keys()].filter((o) => o.nitrogen !== undefined && locOf(o) === locAt).map((o) => o.nitrogen!);
       for (const n of mol.neighbours(g.nitrogen)) {
         if (n === anchorC || g.consumed.includes(n)) continue;
-        out.push({ ...(mol.bondBetween(g.nitrogen, n)!.order === 2 ? this.ylidene(n, g.nitrogen) : this.substituent(n, g.nitrogen)), at: 'N', nOf: locAt, nAtom: g.nitrogen, nGem: gem });
+        out.push({ ...(mol.bondBetween(g.nitrogen, n)!.order === 2 ? this.ylidene(n, g.nitrogen) : this.substituent(n, g.nitrogen)), at: 'N', nOf: locAt, nAtom: g.nitrogen, nGem: gem, nElsewhere: [...sites.keys()].some((o) => o.nitrogen !== undefined && locOf(o) !== locAt) });
       }
       // On the far nitrogen of a hydrazide: N'-benzylidene, N',N'-dimethyl.
       if (g.nPrime !== undefined) for (const n of mol.neighbours(g.nPrime)) {
@@ -3320,7 +3341,7 @@ class Namer {
     // The other ring must end the branch: no third ring of the kind on it.
     const inB = new Set(Bsys);
     for (const x of Bsys) for (const n of mol.neighbours(x)) if (!inB.has(n) && !inA.has(n) && this.ringByAtom.has(n) && recognizeRing(this.an, this.ringByAtom.get(n)!)?.info.template?.name === A.ring?.template?.name) return null;
-    const asm = this.assembly(A, B, { a });
+    const asm = this.assembly(A, B);
     if (!asm) return null;
     const both = new Set(asm.atoms);
     if ([...both].some((x) => this.rs.get(x))) return null;
@@ -3469,7 +3490,7 @@ class Namer {
     const pyridine = p.kind === 'ring' && p.ring!.template?.name === 'pyridine' && !hydroOf.get(this.currentNumbering!);
     if (pyridine && sites.size === 1 && g?.ownCarbon && this.currentNumbering && !this.excluded.size) {
       const stem = ({ '2': 'picolin', '3': 'nicotin', '4': 'isonicotin' } as Record<string, string>)[this.currentNumbering.get([...sites.values()][0]!)!];
-      const w: Partial<Record<GroupKind, string>> = stem ? { acid: `${stem}ic acid`, amide: g.thio || g.imid ? undefined : g.hydrazide ? `${stem}ohydrazide` : `${stem}amide`, ester: `${stem}ate`, carboxylate: `${stem}ate`, nitrile: `${stem}onitrile` } : {};
+      const w: Partial<Record<GroupKind, string>> = stem ? { acid: `${stem}ic acid`, amide: g.thio || g.imid ? undefined : g.hydrazide ? `${stem}ohydrazide` : `${stem}amide`, ester: g.thio ? undefined : `${stem}ate`, carboxylate: `${stem}ate`, nitrile: `${stem}onitrile` } : {};
       if (kind && w[kind]) return w[kind]!;
     }
     if (benzene && sites.size === 2 && g?.ownCarbon && this.currentNumbering && !this.excluded.size) {
@@ -3496,7 +3517,7 @@ class Namer {
       }
       // Prop-2-enoic acid and what is made from it, substituted or not: (E)-3-(3,4-dihydroxyphenyl)acrylic acid.
       if (sites.size === 1 && p.atoms.length === 3 && mult.length === 1 && dbl.length === 1 && !dbl[0]!.includes([...sites.values()][0]!)) {
-        const w: Partial<Record<GroupKind, string>> = { acid: 'acrylic acid', amide: g.thio ? undefined : 'acrylamide', ester: 'acrylate', carboxylate: 'acrylate', nitrile: 'acrylonitrile', aldehyde: 'acrylaldehyde' };
+        const w: Partial<Record<GroupKind, string>> = { acid: 'acrylic acid', amide: g.thio || g.imid || g.hydrazide ? undefined : 'acrylamide', ester: 'acrylate', carboxylate: 'acrylate', nitrile: 'acrylonitrile', aldehyde: 'acrylaldehyde' };
         if (kind && w[kind]) return w[kind]!;
       }
       // Propiolic acid and what is made from it: 3-phenylpropiolamide.
@@ -3514,11 +3535,11 @@ class Namer {
       const fatty: Record<number, string> = { 16: 'palmit', 18: 'stear' };
       if (sites.size === 1 && !mult.length && fatty[p.atoms.length] && !pre.some((x) => x.at !== 'N') && ends.has([...sites.values()][0]!)) {
         const stem = fatty[p.atoms.length]!;
-        const w: Partial<Record<GroupKind, string>> = { acid: `${stem}ic acid`, amide: g.thio ? undefined : `${stem}amide`, ester: `${stem}ate`, carboxylate: `${stem}ate` };
+        const w: Partial<Record<GroupKind, string>> = { acid: `${stem}ic acid`, amide: g.thio || g.imid || g.hydrazide ? undefined : `${stem}amide`, ester: `${stem}ate`, carboxylate: `${stem}ate` };
         if (kind && w[kind]) return w[kind]!;
       }
       // Oxalic, malonic and succinic acids and their amides, esters and nitriles, with both ends the group.
-      if (sites.size === 2 && !mult.length && p.atoms.length >= 2 && p.atoms.length <= 4 && [...sites.values()].every((x) => ends.has(x)) && !g.thio) {
+      if (sites.size === 2 && !mult.length && p.atoms.length >= 2 && p.atoms.length <= 4 && [...sites.values()].every((x) => ends.has(x)) && !g.thio && !g.imid && !g.hydrazide) {
         const stem = ['oxal', 'malon', 'succin'][p.atoms.length - 2]!;
         const w: Partial<Record<GroupKind, string>> = { acid: `${stem}ic acid`, amide: `${stem}amide`, ester: `${stem}ate`, carboxylate: `${stem}ate`, nitrile: `${stem}onitrile` };
         if (kind && w[kind]) return w[kind]!;
@@ -3620,9 +3641,12 @@ class Namer {
     }
     if (kind === 'acid' || kind === 'ester' || kind === 'acylHalide' || kind === 'carboxylate') {
       // -oic acid: for di-acids the 'o' joins the multiplier: butanedioic acid.
+      // Two thioates are "bis(thioate)", since a dithioate is one group with two sulfurs.
+      if (m && /^e(di)?thioate$/.test(chainForm)) return attachSuffix(hydride, showLocs, `${complexMultiplier(locs.length)}(${chainForm.slice(1)})`);
       return attachSuffix(hydride, showLocs, `${m}${chainForm}`);
     }
-    return attachSuffix(hydride, showLocs, `${m}${chainForm}`);
+    // The "e" is the hydride's own: propanehydrazide, propanedihydrazide.
+    return attachSuffix(hydride, showLocs, m && chainForm === 'ehydrazide' ? `${m}hydrazide` : `${m}${chainForm}`);
   }
 
   /** `manyN`: the parent carries several amines or amides, so N locants say whose nitrogen (N1,N1-diethyl). */
@@ -3639,13 +3663,17 @@ class Namer {
     if (geminal.length) {
       const anchors = new Set(pre.filter((x) => x.at === 'N').map((x) => x.nOf));
       if (anchors.size > 1 || new Set(geminal.flatMap((x) => x.nGem!)).size > 3) throw new OutOfScope('nitrogens sharing a carbon beside others');
+      // With an amine on another carbon too, "N" alone does not say which carbon: N3-methylpentane-1,1,3,3-tetraamine.
+      // Of two groups there, "N3,N3" does not say whether they share a nitrogen.
+      const elsewhere = geminal.some((x) => x.nElsewhere);
+      if (elsewhere && geminal.length > 1) throw new OutOfScope('nitrogens sharing a carbon beside others');
       const of = (n: AtomId) => geminal.filter((x) => x.nAtom === n).map((x) => x.sortKey).sort();
       const order = [...new Set(geminal.map((x) => x.nAtom!))].sort((a, b) => of(b).length - of(a).length || of(a).join(' ').localeCompare(of(b).join(' ')) || a - b);
-      order.forEach((n, i) => primes.set(n, "'".repeat(i)));
+      if (!elsewhere) order.forEach((n, i) => primes.set(n, "'".repeat(i)));
     }
     for (const x of pre) {
       const loc = x.at === 'N'
-        ? x.prime ? "N'" : (x.nAtom !== undefined && primes.has(x.nAtom) ? `N${primes.get(x.nAtom)}` : manyN && x.nOf !== undefined ? `N${numbering.get(x.nOf)}` : 'N')
+        ? x.prime ? (manyN && x.nOf !== undefined ? `N'${numbering.get(x.nOf)}` : "N'") : (x.nAtom !== undefined && primes.has(x.nAtom) ? `N${primes.get(x.nAtom)}` : manyN && x.nOf !== undefined ? `N${numbering.get(x.nOf)}` : 'N')
         : numbering.get(x.at)!;
       const g = groups.get(x.text);
       if (g) g.locs.push(loc); else groups.set(x.text, { sub: x, locs: [loc] });
@@ -3841,7 +3869,7 @@ class Namer {
     } else acid = this.render(p, best.numbering);
     acid = this.withStereo(p.atoms, best.numbering, acid) + this.oxideSuffix(p.atoms, best.numbering);
     // Benzenedicarboxylates with nothing else on the ring are phthalates: benzyl butyl phthalate.
-    if (benzene && sites.size === 2 && !pre.length && esters.length === 2) {
+    if (carboxylic && !on && !thio && !imid && benzene && sites.size === 2 && !pre.length && esters.length === 2) {
       const l = [...sites.values()].map((x) => best.numbering.get(x)!).sort(compareLocant).join(',');
       const w = ({ '1,2': 'phthalate', '1,3': 'isophthalate', '1,4': 'terephthalate' } as Record<string, string>)[l];
       if (w) acid = w;
@@ -3850,6 +3878,11 @@ class Namer {
     if (acid === 'pyridine-4-carboxylate') acid = 'isonicotinate';
     const alkyl = alkyls[0]!;
     if (esters.length === 1) return `${alkyl.text} ${acid}`;
+    // The letter once for each group: S,S-dimethyl propanebis(thioate).
+    if (on && new Set(alkyls.map((a) => a.text)).size === 1) {
+      const r = this.substituent(esters[0]!.esterCarbon!, esters[0]!.consumed[1]!);
+      return `${Array(esters.length).fill(on).join(',')}-${r.complex ? `${complexMultiplier(esters.length)}(${r.text})` : `${multiplier(esters.length)}${r.text}`} ${acid}`;
+    }
     if (new Set(alkyls.map((a) => a.text)).size === 1) return alkyl.complex ? `${complexMultiplier(esters.length)}(${alkyl.text}) ${acid}` : `${multiplier(esters.length)}${alkyl.text} ${acid}`;
     // On a symmetric acid known by name the ester groups need no locants: ethyl methyl malonate.
     if (/^(oxal|malon|succin|glutar|adip|phthal|isophthal|terephthal)ate$/.test(acid)) return `${[...alkyls].sort((x, y) => x.sortKey.localeCompare(y.sortKey)).map((a) => (a.complex ? `(${a.text})` : a.text)).join(' ')} ${acid}`;
@@ -3910,7 +3943,7 @@ class Namer {
   polyolEster(): string | null {
     const mol = this.mol;
     const esters = this.principalGroups.filter((g) => g.kind === 'ester');
-    if (esters.length < 2 || esters.length !== this.principalGroups.length) return null;
+    if (esters.length < 2 || esters.length !== this.principalGroups.length || esters.some((g) => g.thio || g.thiono)) return null;
     // Each acid part: the acyl carbon with whatever is on it but the ester oxygen.
     const acidOf = (g: Group) => {
       const o = g.consumed[1]!, seen = new Set<AtomId>([g.anchor]), stack = [g.anchor];
@@ -3980,7 +4013,7 @@ class Namer {
         if (/^2-.+acetyl$/.test(acyl.text) && balanced(acyl.text.slice(0, -6))) { const t = `${acyl.text.slice(0, -6)}acetoxy`; return { text: t, complex: true, sortKey: sortKeyOf(t) }; }
         return acyl.text === 'acetyl' ? simple('acetoxy') : { text: `${acyl.complex ? `(${acyl.text})` : acyl.text}oxy`, complex: true, sortKey: `${acyl.sortKey}oxy` };
       }
-      if (others.length === 1 && el(mol, r) === 'C' && mol.neighbours(r).length === 2 && mol.incidentBonds(r).some((b) => mol.bond(b).order === 3)) return simple('cyanato');
+      if (others.length === 1 && el(mol, r) === 'C' && mol.neighbours(r).length === 2 && mol.incidentBonds(r).some((b) => mol.bond(b).order === 3 && el(mol, mol.otherAtom(mol.bond(b), r)) === 'N')) return simple('cyanato');
       // -O-OH hydroperoxy, -O-OR alkylperoxy: tert-butylperoxy.
       if (el(mol, r) === 'O' && mol.atom(r).charge === 0) {
         const far = mol.neighbours(r).filter((y) => y !== a);
@@ -4043,7 +4076,7 @@ class Namer {
       if (mol.atom(a).charge !== 0 || this.an.h.get(a)) throw new OutOfScope('sulfur substituent');
       // Oxido on a sulfur reads as =O.
       if (rest.length === 1 && el(mol, rest[0]!) === 'O' && mol.atom(rest[0]!).charge !== 0) throw new OutOfScope('sulfur substituent');
-      if (rest.length === 1 && !oxo && el(mol, rest[0]!) === 'C' && mol.neighbours(rest[0]!).length === 2 && mol.incidentBonds(rest[0]!).some((b) => mol.bond(b).order === 3)) return simple('thiocyanato');
+      if (rest.length === 1 && !oxo && el(mol, rest[0]!) === 'C' && mol.neighbours(rest[0]!).length === 2 && mol.incidentBonds(rest[0]!).some((b) => mol.bond(b).order === 3 && el(mol, mol.otherAtom(mol.bond(b), rest[0]!)) === 'N')) return simple('thiocyanato');
       // -S-S-R: methyldisulfaneyl.
       const s2 = rest.length === 1 && !oxo ? rest[0]! : undefined;
       if (s2 !== undefined && el(mol, s2) === 'S' && mol.atom(s2).charge === 0 && mol.neighbours(s2).length === 2 && mol.incidentBonds(s2).every((b) => mol.bond(b).order === 1)) {
