@@ -198,7 +198,8 @@ function readV2000(lines: string[], counts: string): { atoms: RawAtom[]; bonds: 
     const nums = m[3]!.trim().split(/\s+/).map(Number);
     for (let j = 0; j + 1 < nums.length; j += 2) {
       const atom = atoms[nums[j]! - 1];
-      if (!atom) continue;
+      // A value that cannot be read is left out, not drawn as "NaN".
+      if (!atom || !Number.isInteger(nums[j + 1])) continue;
       if (m[1] === 'CHG') atom.charge = nums[j + 1]!;
       else if (m[1] === 'RAD') atom.radical = nums[j + 1]!;
       else atom.isotope = nums[j + 1]!;
@@ -236,7 +237,7 @@ function readV3000(lines: string[]): { atoms: RawAtom[]; bonds: RawBond[] } {
       const k = keys(f.slice(6));
       number.set(f[0]!, atoms.length + 1);
       const cfg = Number(k.RAD ?? 0);
-      atoms.push({ x: Number(f[2]) || 0, y: Number(f[3]) || 0, symbol: f[1]!.replace(/^"|"$/g, '') || 'C', charge: Number(k.CHG ?? 0) || 0, isotope: k.MASS ? Math.round(Number(k.MASS)) : null, radical: cfg, valence: k.VAL === '-1' ? 15 : Number(k.VAL ?? 0) || 0 });
+      atoms.push({ x: Number(f[2]) || 0, y: Number(f[3]) || 0, symbol: f[1]!.replace(/^"|"$/g, '') || 'C', charge: Number(k.CHG ?? 0) || 0, isotope: Math.round(Number(k.MASS ?? 0)) || null, radical: cfg, valence: k.VAL === '-1' ? 15 : Number(k.VAL ?? 0) || 0 });
     } else if (block === 'BOND' && f.length >= 4) {
       const k = keys(f.slice(4));
       // CFG: 1 up, 2 either, 3 down, as V2000's 1, 4 (3 on a double bond) and 6.

@@ -43,6 +43,10 @@ function labelFace(style: DrawingStyle): number {
   return (style.labelBold ? 1 : 0) | 96;
 }
 
+/** A number from the file, or what it means when missing; a damaged one ("1e4OO") counts as missing. */
+const num = (v: string | undefined, or: number): number => { const n = Number(v ?? or); return Number.isFinite(n) ? n : or; };
+const whole = (v: string | undefined, or: number): number => Math.trunc(num(v, or));
+
 const fmt = (n: number) => (Math.round(n * 100) / 100).toFixed(2);
 
 /*
@@ -388,10 +392,10 @@ export function readCdxmlObjects(xml: string, mol?: Molecule, ids?: Map<string, 
       head: pt(attr(tag, 'Head3D')), tail: pt(attr(tag, 'Tail3D')),
       headEnd: END[attr(tag, 'ArrowheadHead') ?? 'Full'] ?? 'full',
       tailEnd: END[attr(tag, 'ArrowheadTail') ?? 'None'] ?? 'none',
-      headSize: Number(attr(tag, 'HeadSize') ?? 1000),
-      centerSize: Number(attr(tag, 'ArrowheadCenterSize') ?? 875),
-      width: Number(attr(tag, 'ArrowheadWidth') ?? 250),
-      shaftSpacing: Number(attr(tag, 'ArrowShaftSpacing') ?? 0),
+      headSize: num(attr(tag, 'HeadSize'), 1000),
+      centerSize: num(attr(tag, 'ArrowheadCenterSize'), 875),
+      width: num(attr(tag, 'ArrowheadWidth'), 250),
+      shaftSpacing: num(attr(tag, 'ArrowShaftSpacing'), 0),
       arc,
       line: /Bold/.test(lt) ? 'bold' : /Dash/.test(lt) ? 'dashed' : 'plain',
       headStyle: ht === 'Hollow' ? 'hollow' : ht === 'Angled' ? 'angled' : 'solid',
@@ -401,12 +405,12 @@ export function readCdxmlObjects(xml: string, mol?: Molecule, ids?: Map<string, 
     };
     out.push(a);
   }
-  // Curly arrows: open curves with an arrowhead (ChemDraw's curve tool / electron pushing).
+  // Curly arrows: open curves (ChemDraw's curve tool / electron pushing), one with its arrowheads taken off included.
   for (const m of xml.matchAll(/<curve\b([^>]*)\/?>/g)) {
     const tag = m[1]!;
     curTag = tag;
     const head = attr(tag, 'ArrowheadHead'), tail = attr(tag, 'ArrowheadTail');
-    if (attr(tag, 'Closed') === 'yes' || (!head && !tail) || !attr(tag, 'CurvePoints')) continue;
+    if (attr(tag, 'Closed') === 'yes' || !attr(tag, 'CurvePoints')) continue;
     const nums = attr(tag, 'CurvePoints')!.trim().split(/\s+/).map(Number);
     const pts: { x: number; y: number }[] = [];
     for (let i = 0; i + 1 < nums.length; i += 2) pts.push({ x: nums[i]!, y: nums[i + 1]! });
@@ -423,7 +427,7 @@ export function readCdxmlObjects(xml: string, mol?: Molecule, ids?: Map<string, 
     out.push({
       kind: 'arrow', id: newObjectId(), tail: { ...curve[0]! }, head: { ...curve[curve.length - 1]! },
       headEnd: END[head ?? 'None'] ?? 'none', tailEnd: END[tail ?? 'None'] ?? 'none',
-      headSize: Number(attr(tag, 'HeadSize') ?? 1000), centerSize: Number(attr(tag, 'ArrowheadCenterSize') ?? 875), width: Number(attr(tag, 'ArrowheadWidth') ?? 250),
+      headSize: num(attr(tag, 'HeadSize'), 1000), centerSize: num(attr(tag, 'ArrowheadCenterSize'), 875), width: num(attr(tag, 'ArrowheadWidth'), 250),
       shaftSpacing: 0, arc: null, curve,
       line: /Bold/.test(lt) ? 'bold' : /Dash/.test(lt) ? 'dashed' : 'plain',
       headStyle: ht === 'Hollow' ? 'hollow' : ht === 'Angled' ? 'angled' : 'solid', nogo: 'none', dipole: false, color: colorOf(tag),
@@ -478,7 +482,7 @@ export function readCdxmlObjects(xml: string, mol?: Molecule, ids?: Map<string, 
       if (face & 2) r.italic = true;
       if (face & 4) r.underline = true;
       if ((face & 96) === 96) r.script = 'formula'; else if (face & 32) r.script = 'sub'; else if (face & 64) r.script = 'sup';
-      if (size !== undefined) r.size = Number(size);
+      if (num(size, 0) > 0) r.size = Number(size);
       const font = fonts.get(attr(x[1]!, 'font'));
       if (font && !/^(helvetica|arial)\b/i.test(font)) r.font = font;
       // color="0" (black) is how ChemDraw marks ordinary foreground text.
@@ -613,7 +617,7 @@ export function readCdxml(xml: string): Molecule {
     if (!id || !p) continue;
     const [x, y] = p.split(/\s+/).map(Number) as [number, number];
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('not a readable CDXML document: an atom has no position');
-    const z = Number(attr(tag, 'Element') ?? 6);
+    const z = num(attr(tag, 'Element'), 6);
     const nodeType = attr(tag, 'NodeType');
     const text = [...inner.matchAll(/<s\b[^>]*>([^<]*)<\/s>/g)].map((s) => s[1]).join('');
     // Anything that is not a plain element is shown by its text: an abbreviation (Nickname,
@@ -624,11 +628,11 @@ export function readCdxml(xml: string): Molecule {
     const atom = mol.addAtom({
       element: elementByNumber(z)?.symbol ?? 'C',
       x, y,
-      charge: Number(attr(tag, 'Charge') ?? 0),
-      isotope: attr(tag, 'Isotope') ? Number(attr(tag, 'Isotope')) : null,
+      charge: whole(attr(tag, 'Charge'), 0),
+      isotope: whole(attr(tag, 'Isotope'), 0) || null,
       label: isNickname && text ? unesc(text) : null,
       radical: radical === 'Doublet' ? 1 : radical === 'Triplet' ? 2 : 0,
-      explicitHydrogens: numH !== undefined && !isNickname ? Number(numH) : null,
+      explicitHydrogens: numH !== undefined && !isNickname ? whole(numH, 0) : null,
       color: colorOf(tag) ?? colorOf(/<s\b([^>]*)>/.exec(inner)?.[1] ?? ''),
       highlight: colorOf(tag, 'highlightColor') ?? colorOf(tag, 'HexSketchHighlight') ?? colorOf(tag, 'DrawChemHighlight'),
     });
@@ -718,6 +722,7 @@ export function readCdxml(xml: string): Molecule {
       drawOutLabel(mol, id, file, L || 14.4);
     }
   }
+  mol.unpinHydrogens();
   return mol;
 }
 
@@ -747,9 +752,9 @@ function readNestedFragment(inner: string, bonds: number): LabelStructure | null
     if (type === 'ExternalConnectionPoint') { points.set(id, Number(attr(tag, 'ExternalConnectionNum') ?? points.size + 1)); continue; }
     if (type !== undefined && type !== 'Element') return null;
     const numH = attr(tag, 'NumHydrogens');
-    const el = elementByNumber(Number(attr(tag, 'Element') ?? 6))?.symbol;
+    const el = elementByNumber(num(attr(tag, 'Element'), 6))?.symbol;
     if (!el) return null;
-    ids.set(id, mol.addAtom({ element: el, x: 0, y: 0, charge: Number(attr(tag, 'Charge') ?? 0), isotope: attr(tag, 'Isotope') ? Number(attr(tag, 'Isotope')) : null, explicitHydrogens: numH !== undefined && el !== 'C' ? Number(numH) : null }).id);
+    ids.set(id, mol.addAtom({ element: el, x: 0, y: 0, charge: whole(attr(tag, 'Charge'), 0), isotope: whole(attr(tag, 'Isotope'), 0) || null, explicitHydrogens: numH !== undefined && el !== 'C' ? whole(numH, 0) : null }).id);
   }
   const ends: { num: number; atom: number }[] = [];
   for (const m of inner.matchAll(/<b\b([^>]*?)\/?>/g)) {

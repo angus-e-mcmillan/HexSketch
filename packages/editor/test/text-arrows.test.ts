@@ -161,3 +161,10 @@ test('alt text never contains "www", "http" or "cid" (Word empties alt text that
     assert.ok(back && sameStructure(back.mol, m), smi);
   }
 });
+
+test('a curly arrow with its arrowhead taken off is still there after saving', () => {
+  const a = makeCurlyArrow({ x: 0, y: 0 }, { x: 60, y: 0 });
+  a.headEnd = 'none';
+  const [back] = readCdxmlObjects(writeCdxml(new Molecule(), undefined, [a]));
+  assert.ok(back?.kind === 'arrow' && back.curve && back.headEnd === 'none');
+});

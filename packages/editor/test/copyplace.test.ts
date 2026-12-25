@@ -117,3 +117,12 @@ test('the default palette is HexSketch’s own; the others stay selectable', () 
   assert.equal(paletteId(HEXSKETCH_STYLE), 'hexsketch');
   assert.deepEqual(PALETTES.map((p) => p.id), ['hexsketch', 'muted']);
 });
+
+test('a whole drawing can be copied into itself', () => {
+  const ed = new Editor();
+  ed.insertLaidOut(parseSmiles('CCO'));
+  ed.clearSelection();
+  ed.insertDrawing(ed.selectedDrawing(), 50, 0);
+  assert.equal(ed.doc.mol.atomCount, 6);
+  assert.equal(ed.doc.mol.bondCount, 4);
+});

@@ -484,9 +484,11 @@ export class Editor {
     const added = { atoms: [] as AtomId[], objects: [] as number[] };
     this.doc.edit((mol, objects) => {
       const idMap = new Map<number, number>();
-      for (const a of src.mol.atoms()) idMap.set(a.id, mol.addAtom({ ...a, x: a.x + dx, y: a.y + dy, chirality: null }).id);
-      for (const b of src.mol.bonds()) mol.addBond({ ...b, begin: idMap.get(b.begin)!, end: idMap.get(b.end)!, ez: null });
-      for (const f of src.mol.ringFills) mol.ringFills.push({ atoms: f.atoms.map((a) => idMap.get(a)!), color: f.color });
+      // Listed first: with nothing selected, `src` is this very drawing, which grows as it is copied.
+      const from = { atoms: [...src.mol.atoms()], bonds: [...src.mol.bonds()], fills: [...src.mol.ringFills], groups: [...src.groups] };
+      for (const a of from.atoms) idMap.set(a.id, mol.addAtom({ ...a, x: a.x + dx, y: a.y + dy, chirality: null }).id);
+      for (const b of from.bonds) mol.addBond({ ...b, begin: idMap.get(b.begin)!, end: idMap.get(b.end)!, ez: null });
+      for (const f of from.fills) mol.ringFills.push({ atoms: f.atoms.map((a) => idMap.get(a)!), color: f.color });
       const copies = cloneObjects(src.objects);
       const objMap = new Map(copies.map((o) => [o.id, newObjectId()] as const));
       for (const o of copies) {
@@ -498,8 +500,8 @@ export class Editor {
         }
         objects.push(o);
       }
-      const groupMap = new Map(src.groups.map((g) => [g.id, newObjectId()] as const));
-      for (const g of src.groups) {
+      const groupMap = new Map(from.groups.map((g) => [g.id, newObjectId()] as const));
+      for (const g of from.groups) {
         this.doc.groups.push({
           id: groupMap.get(g.id)!,
           atoms: g.atoms.map((a) => idMap.get(a)).filter((a): a is number => a !== undefined),

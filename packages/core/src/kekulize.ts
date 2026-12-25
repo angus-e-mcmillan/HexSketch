@@ -51,7 +51,12 @@ export function kekulize(mol: Molecule): number {
   const doubled = new Set<number>();
   const taken = new Set<AtomId>();
   const left = [...must];
+  // A set of atoms taken that led nowhere is not tried twice: otherwise one ring with no arrangement
+  // doubles the work for every good ring before it.
+  const dead = new Set<string>();
+  const state = () => atoms.map((id) => (taken.has(id) ? '1' : '0')).join('');
   const solve = (): boolean => {
+    if (dead.size && dead.has(state())) return false;
     const next = left.find((id) => !taken.has(id));
     if (next === undefined) return true;
     for (const b of delocalised) {
@@ -62,6 +67,7 @@ export function kekulize(mol: Molecule): number {
       if (solve()) return true;
       taken.delete(next); taken.delete(other); doubled.delete(b.id);
     }
+    dead.add(state());
     return false;
   };
   if (!solve()) return 0;

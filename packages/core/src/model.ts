@@ -172,6 +172,11 @@ export class Molecule {
   removeAtom(id: AtomId): void {
     const incident = this.#adjacency.get(id);
     if (!incident) return;
+    // A configuration told by where this atom was is not told any more.
+    for (const n of this.neighbours(id)) {
+      if (this.atom(n).chirality?.order.includes(id)) this.atom(n).chirality = null;
+      for (const b of this.incidentBonds(n)) if (this.bond(b).ez?.ref.includes(id)) this.bond(b).ez = null;
+    }
     for (const bondId of [...incident]) this.removeBond(bondId);
     this.#adjacency.delete(id);
     this.#atoms.delete(id);
@@ -247,6 +252,20 @@ export class Molecule {
     const used = this.bondOrderSum(id) + atom.radical;
     const target = pickValence(el, atom.charge, used);
     return Math.max(0, target - used);
+  }
+
+  /**
+   * Let go of hydrogen counts a file or SMILES states that are what valence gives anyway ([C@H],
+   * NumHydrogens="2" on an amine). Kept, they would not follow when the atom is drawn on: an alanine
+   * pasted in, its NH2 deleted, was left with a CH that is a radical. A count that differs says something and stays.
+   */
+  unpinHydrogens(): void {
+    for (const a of this.atoms()) {
+      const said = a.explicitHydrogens;
+      if (said === null || a.label !== null) continue;
+      a.explicitHydrogens = null;
+      if (this.implicitHydrogens(a.id) !== said) a.explicitHydrogens = said;
+    }
   }
 
   /**

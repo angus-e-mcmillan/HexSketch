@@ -129,8 +129,11 @@ export function parseSmiles(smiles: string): Molecule {
     prev = idx;
   };
 
+  const dangling = () => pendingOrder !== null || pendingDir !== null;
   while (i < s.length) {
     const ch = s[i]!;
+    // A bond symbol has to be followed by the atom or ring digit it leads to.
+    if ('().'.includes(ch) && dangling()) throw new Error(`bond to nothing before "${ch}" at ${i} in "${s}"`);
     if (ch === '(') { stack.push(prev); i++; continue; }
     if (ch === ')') {
       if (!stack.length) throw new Error(`unmatched ")" at ${i} in "${s}"`);
@@ -145,9 +148,16 @@ export function parseSmiles(smiles: string): Molecule {
     if (ch === '/' || ch === '\\') { pendingDir = ch; i++; continue; }
     if (ch === '%' || /[0-9]/.test(ch)) {
       let n: number;
-      if (ch === '%') { n = Number(s.slice(i + 1, i + 3)); i += 3; } else { n = Number(ch); i++; }
+      const at = i;
+      if (ch === '%') {
+        const two = /^%(\d\d)/.exec(s.slice(i, i + 3));
+        if (!two) throw new Error(`"%" at ${i} needs a two-digit ring number in "${s}"`);
+        n = Number(two[1]); i += 3;
+      } else { n = Number(ch); i++; }
+      if (prev < 0) throw new Error(`ring number ${n} at ${at} follows no atom in "${s}"`);
       const open = ringOpen.get(n);
       if (open) {
+        if (open.atom === prev) throw new Error(`ring ${n} at ${at} closes on the atom it opened from in "${s}"`);
         // A direction mark at a ring-closure digit reads from that atom towards its partner.
         const flipped = pendingDir === '/' ? '\\' : pendingDir === '\\' ? '/' : null;
         addBond(open.atom, prev, pendingOrder ?? open.order, open.dir ?? flipped);
@@ -186,6 +196,7 @@ export function parseSmiles(smiles: string): Molecule {
     if (ch === '*') { addAtom({ element: 'C', aromatic: false, bracket: true, hCount: 0, charge: 0, isotope: null, any: true }); i++; continue; }
     throw new Error(`unexpected "${ch}" at ${i} in "${s}"`);
   }
+  if (dangling()) throw new Error(`bond to nothing at the end of "${s}"`);
   if (ringOpen.size) throw new Error(`unclosed ring bond in "${s}"`);
   if (stack.length) throw new Error(`unclosed branch "(" in "${s}"`);
 
@@ -224,7 +235,13 @@ export function parseSmiles(smiles: string): Molecule {
     const matched = new Set<number>();
     const choice = new Map<(typeof bonds)[number], boolean>();
     const order = [...aromaticBonds];
+    // Which atoms are matched decides whether the rest can be, however they came to be matched, so a set
+    // that led nowhere is not tried twice. Without that, one ring that cannot be drawn doubled the work
+    // for every good ring before it: eighteen phenyls and a bad ring took six seconds.
+    const dead = new Set<string>();
+    const state = () => needs.map((n, idx) => (n && !matched.has(idx) ? '1' : '0')).join('');
     const solve = (k: number): boolean => {
+      if (dead.size && dead.has(state())) return false;
       // Find first atom needing a partner.
       const atom = needs.findIndex((n, idx) => n && !matched.has(idx));
       if (atom < 0) return true;
@@ -236,6 +253,7 @@ export function parseSmiles(smiles: string): Molecule {
         if (solve(k + 1)) return true;
         matched.delete(atom); matched.delete(other); choice.delete(b);
       }
+      dead.add(state());
       return false;
     };
     if (!solve(0)) throw new Error(`cannot kekulize "${s}"`);
@@ -265,6 +283,7 @@ export function parseSmiles(smiles: string): Molecule {
   atoms.forEach((a, idx) => {
     if (!a.bracket && mol.implicitHydrogens(ids[idx]!) !== a.hCount) mol.atom(ids[idx]!).explicitHydrogens = a.hCount;
   });
+  mol.unpinHydrogens();
 
   // Tetrahedral centres: neighbour order as written.
   atoms.forEach((a, idx) => {
