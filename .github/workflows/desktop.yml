@@ -135,6 +135,9 @@ jobs:
       # Signing needs the developer's own certificates, which are not in this
       # repository: see apps/desktop/README.md.
       - name: Build the application
+        # Five to ten minutes when it works. It has hung once, on macOS, and a retry
+        # cannot help with that, so it is stopped well before the job's own limit.
+        timeout-minutes: 25
         shell: bash
         run: |
           set -o pipefail
