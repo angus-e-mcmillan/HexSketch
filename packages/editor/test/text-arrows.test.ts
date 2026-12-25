@@ -168,3 +168,15 @@ test('a curly arrow with its arrowhead taken off is still there after saving', (
   const [back] = readCdxmlObjects(writeCdxml(new Molecule(), undefined, [a]));
   assert.ok(back?.kind === 'arrow' && back.curve && back.headEnd === 'none');
 });
+
+test('an edit made while a new caption is still empty does not leave it behind on undo', () => {
+  const ed = new Editor();
+  ed.setTool({ kind: 'text' });
+  const at = { x: 50, y: 50, shift: false, alt: false, meta: false };
+  ed.pointerDown(at);
+  ed.pointerUp(at);
+  assert.equal(ed.doc.objects.length, 1);
+  ed.doc.edit((mol) => mol.addAtom({ element: 'C', x: 0, y: 0 }));
+  ed.doc.undo();
+  assert.equal(ed.doc.objects.length, 0);
+});

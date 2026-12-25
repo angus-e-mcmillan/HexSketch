@@ -78,8 +78,9 @@ export class EditorDocument {
   #edits = 0;
   get canRedo(): boolean { return this.#redo.length > 0; }
 
-  // Styles are never changed in place (a new object each time), so the reference is enough.
-  #snap(): Snapshot { return { mol: this.mol.clone(), objects: cloneObjects(this.objects), groups: cloneGroups(this.groups), style: this.style }; }
+  // Styles are never changed in place (a new object each time), so the reference is enough. A caption with
+  // nothing in it is one just started, not yet part of the drawing: a step undone must not bring it back.
+  #snap(): Snapshot { return { mol: this.mol.clone(), objects: cloneObjects(this.objects.filter((o) => o.kind !== 'text' || o.text !== '')), groups: cloneGroups(this.groups), style: this.style }; }
   #restore(s: Snapshot) { this.mol = s.mol; this.objects = s.objects; this.groups = s.groups; this.style = s.style; }
 
   undo(): void {
