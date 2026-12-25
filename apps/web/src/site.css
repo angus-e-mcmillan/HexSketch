@@ -1,4 +1,4 @@
-/* hexsketch.com only (not the in-chat editor): the Ask AI button and the credit. */
+/* hexsketch.com and the desktop app (not the in-chat editor): the Ask AI button and the credit. */
 .menu button.ask-ai { margin-left: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
 .menu button.ask-ai:hover { background: var(--accent-deep); }
 body.chat-open .menu button.ask-ai { background: var(--field); color: var(--accent-ink); }

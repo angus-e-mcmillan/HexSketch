@@ -3,6 +3,7 @@
  * behaves the same; only what belongs to a window and not a page is added here.
  */
 @import '@hexsketch/web/style.css';
+@import '@hexsketch/web/site.css';
 
 /* A desktop window is never scrolled as a page: the sheet scrolls inside it. */
 html, body.desktop { height: 100%; overflow: hidden; }

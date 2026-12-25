@@ -12,7 +12,7 @@ import { documentSettingsDialog, drawRuler, loadPrefs, PT_PER, savePrefs } from 
 import { drawingSettingsDialog, loadStyleLibrary, saveStyleLibrary } from './drawsettings.ts';
 import { guideSeen, openGuide } from './guide.ts';
 import { openFeedback } from './feedback.ts';
-import { APPEARANCES, applyAppearance, onSystemAppearance } from './theme.ts';
+import { APPEARANCES, applyAppearance, onSystemAppearance, type Appearance } from './theme.ts';
 import { play, setSounds, soundFor, type Tally } from './sound.ts';
 import { ago, openDrafts, type Draft } from './drafts.ts';
 import { openQuickAdd } from './quickadd.ts';
@@ -81,6 +81,8 @@ export interface AppOptions {
   drafts?: boolean;
   /** Always the light window, whatever the user has set (a host that has its own idea of light and dark). */
   lightOnly?: boolean;
+  /** Told the appearance at the start and when the user changes it, for a host with a window of its own to match. */
+  onAppearance?: (a: Appearance) => void;
   /** Where Send Feedback goes, for a host that is not the website. */
   feedbackUrl?: string;
   /** Find a compound by name somewhere else, for quick add; only used when the user asks for it. */
@@ -132,6 +134,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   let prefs = loadPrefs();
   const dress = () => applyAppearance(opts.lightOnly ? 'light' : prefs.appearance);
   dress();
+  opts.onAppearance?.(prefs.appearance);
   setSounds(prefs.sounds);
   const styles = loadStyleLibrary();
   /** The style new documents start with: the user's default, else HexSketch's. */
@@ -342,7 +345,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     { label: 'Show Grid', checked: prefs.grid, run: () => { setPrefs({ grid: !prefs.grid }); render(); } },
   ];
   const appearanceItems = (): MenuItem[] => APPEARANCES.map((a) => ({
-    label: a.label, checked: prefs.appearance === a.id, run: () => { setPrefs({ appearance: a.id }); dress(); drawRulers(); },
+    label: a.label, checked: prefs.appearance === a.id, run: () => { setPrefs({ appearance: a.id }); dress(); opts.onAppearance?.(a.id); drawRulers(); },
   }));
   onSystemAppearance(() => { dress(); drawRulers(); });
   const print = () => {

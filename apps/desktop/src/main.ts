@@ -42,6 +42,8 @@ const api: AppApi = mountApp({
   // A window asks before it closes; this is for when it had no chance to.
   drafts: true,
   // The application has no server of its own: the website's takes feedback from it too.
+  // The title bar and the menus belong to the system, which has to be told; null is whatever it is wearing itself.
+  onAppearance: (a) => { void getCurrentWindow().setTheme(a === 'system' ? null : a).catch(() => {}); },
   feedbackUrl: 'https://hexsketch.com/api/feedback',
   lookUp: async (name) => (await import('../../../packages/hexsketch/src/pubchem.ts')).findStructure(name),
   // A page belongs in the user's own browser, where their sign-ins are, not in
