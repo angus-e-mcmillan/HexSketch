@@ -8,7 +8,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeMass, ezLabel, parseSmiles, perceiveStereoFromGeometry, readCdxml, readCdxmlDocument, rsLabel, sameStructure, writeCdxml, DEFAULT_STYLE, type Molecule } from '../src/index.ts';
+import { computeMass, ezLabel, parseSmiles, perceiveStereoFromGeometry, readCdxml, readCdxmlDocument, rsLabel, sameStructure, writeCdxml, DEFAULT_STYLE, Molecule } from '../src/index.ts';
 
 const doc = (body: string) => `<?xml version="1.0"?><CDXML><page>${body}</page></CDXML>`;
 const labels = (mol: Molecule) => { perceiveStereoFromGeometry(mol); return [...mol.atoms()].map((a) => rsLabel(mol, a.id)).filter(Boolean).join(); };
@@ -108,4 +108,16 @@ test('a radical is read back', () => {
   o.radical = 1; o.explicitHydrogens = 0;
   const back = readCdxml(writeCdxml(mol, DEFAULT_STYLE, []));
   assert.equal([...back.atoms()].find((a) => a.element === 'O')!.radical, 1);
+});
+
+test('a group drawn on its own stays an atom, and words stay a caption', () => {
+  const lone = (label: string) => {
+    const m = new Molecule();
+    const a = m.addAtom({ element: 'C', x: 20, y: 20 });
+    a.label = label;
+    const back = readCdxmlDocument(writeCdxml(m, DEFAULT_STYLE, []));
+    return back.mol.atomCount ? `atom ${[...back.mol.atoms()][0]!.label}` : `caption ${(back.objects[0] as { text: string }).text}`;
+  };
+  for (const g of ['OMe', 'CF3', 'OTBS', 'NHAc', 'Ac', 'Ph', 'R']) assert.equal(lone(g), `atom ${g}`, g);
+  for (const c of ['THF, -78 \u00b0C', 'hv', 'DBU', 'reflux']) assert.equal(lone(c), `caption ${c}`, c);
 });

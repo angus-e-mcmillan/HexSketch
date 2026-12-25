@@ -1,6 +1,6 @@
 import type { AtomId, Molecule } from './model.ts';
 import { computeMass, withoutLabels } from './formula.ts';
-import { isomorphisms, parsePattern, substructureMappings } from './isomorphism.ts';
+import { foldHydrogens, isomorphisms, parsePattern, substructureMappings } from './isomorphism.ts';
 import { parseSmiles } from './smiles.ts';
 
 /**
@@ -226,6 +226,14 @@ const COMPOUNDS: Listed[] = [
   { smiles: 'ClCOCCl', name: 'bis(chloromethyl) ether', kind: 'toxic', level: 'danger', why: 'Potent carcinogen.' },
   { smiles: 'CN(C)P(=O)(N(C)C)N(C)C', name: 'HMPA', kind: 'toxic', level: 'warning', why: 'Carcinogen.' },
   { smiles: 'C1CO1', name: 'ethylene oxide', kind: 'toxic', level: 'danger', why: 'Toxic, carcinogenic gas.' },
+  { smiles: 'C1CN1', name: 'aziridine', kind: 'toxic', level: 'danger', why: 'Toxic, carcinogenic.' },
+  { smiles: 'C=CC(N)=O', name: 'acrylamide', kind: 'toxic', level: 'warning', why: 'Neurotoxin; absorbed through skin.' },
+  { smiles: 'P', name: 'phosphine', kind: 'toxic', level: 'danger', why: 'Highly toxic, pyrophoric gas.' },
+  { smiles: '[AsH3]', name: 'arsine', kind: 'toxic', level: 'danger', why: 'Highly toxic gas; haemolysis.' },
+  { smiles: 'ClN(Cl)Cl', name: 'nitrogen trichloride', kind: 'energetic', level: 'danger', why: 'Explodes on shock, light or warming.' },
+  { smiles: 'IN(I)I', name: 'nitrogen triiodide', kind: 'energetic', level: 'danger', why: 'Explodes on the lightest touch when dry.' },
+  { smiles: 'BrN(Br)Br', name: 'nitrogen tribromide', kind: 'energetic', level: 'danger', why: 'Explodes on shock or warming.' },
+  { smiles: 'CC(C)(C#N)N=NC(C)(C)C#N', name: 'AIBN', kind: 'energetic', level: 'warning', why: 'Decomposes above 40 \u00b0C, releasing nitrogen; never distil to dryness.' },
   { smiles: 'C=CC#N', name: 'acrylonitrile', kind: 'toxic', level: 'warning', why: 'Toxic, carcinogenic.' },
   { smiles: 'C=[N+]=[N-]', name: 'diazomethane', kind: 'toxic', level: 'danger', why: 'Also explosive.' },
   { smiles: 'C[Si](C)(C)C=[N+]=[N-]', name: 'trimethylsilyldiazomethane', kind: 'toxic', level: 'danger', why: 'Fatal by inhalation.' },
@@ -282,6 +290,14 @@ function reactiveAtoms(m: Molecule): Hazard[] {
 let listed: { entry: Listed; mol: Molecule }[] | null = null;
 let toxicGroups: { entry: (typeof TOXIC_GROUPS)[number]; patterns: Molecule[] }[] | null = null;
 
+/** A copy with labelled hydrogens made ordinary, so a deuterated reagent matches the reagent. */
+function unlabelled(m: Molecule): Molecule {
+  if (![...m.atoms()].some((a) => a.element === 'H' && a.isotope !== null && m.neighbours(a.id).length === 1)) return m;
+  const c = m.clone();
+  for (const a of c.atoms()) if (a.element === 'H' && c.neighbours(a.id).length === 1) a.isotope = null;
+  return foldHydrogens(c);
+}
+
 function toxic(mol: Molecule): Hazard[] {
   listed ??= COMPOUNDS.map((entry) => ({ entry, mol: parseSmiles(entry.smiles) }));
   toxicGroups ??= TOXIC_GROUPS.map((entry) => ({ entry, patterns: entry.patterns.map((p) => parsePattern(p)) }));
@@ -290,7 +306,9 @@ function toxic(mol: Molecule): Hazard[] {
   // Each neutral fragment, and the salt as a whole.
   const candidates = [...mol.fragments(), ...compounds(mol).filter((ids) => ids.some((id) => mol.atom(id).charge !== 0))];
   for (const ids of candidates) {
-    const m = part(mol, ids);
+    // Labelling changes nothing about what a reagent does: CD3I is iodomethane,
+    // C6D6 is benzene. Drawn as atoms of their own, they would match nothing.
+    const m = unlabelled(part(mol, ids));
     for (const { entry, mol: ref } of listed) {
       if (ids.some((id) => named.has(id))) break;
       if (isomorphisms(ref, m).next().done) continue;

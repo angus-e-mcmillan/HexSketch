@@ -835,7 +835,9 @@ export function readCdxmlDocument(xml: string): { mol: Molecule; objects: DocObj
   // not an atom: as an atom it would count as a carbon in every formula.
   const moved = new Map<number, number>();
   for (const a of atoms) {
-    if (a.label === null || mol.neighbours(a.id).length || GENERIC_LABEL.test(a.label) || labelStructure(a.label, 0) || isSequence(a.label)) continue;
+    // A group's own label stays an atom even with its bond rubbed out: most are read only
+    // with the bond they hang on (OMe, CF3, OTBS), so one attachment is tried as well.
+    if (a.label === null || mol.neighbours(a.id).length || GENERIC_LABEL.test(a.label) || labelStructure(a.label, 0) || labelStructure(a.label, 1) || isSequence(a.label)) continue;
     const cap: Caption = { kind: 'text', id: newObjectId(), x: a.x, y: a.y + DEFAULT_STYLE.labelSize * 0.36, text: a.label, align: 'center', color: a.color ?? null };
     objects.push(cap);
     moved.set(a.id, cap.id);

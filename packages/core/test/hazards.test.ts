@@ -110,3 +110,13 @@ test('process-safety findings from OPRD', () => {
   assert.deepEqual(titles('', 'H2, Pd/C, MeOH'), []);
   assert.deepEqual(titles('', 'K2CO3, DMSO, 120 °C'), []);
 });
+
+test('a labelled reagent is as hazardous as the reagent', () => {
+  const titles = (smiles: string) => screenHazards(parseSmiles(smiles)).map((h) => h.title);
+  assert.deepEqual(titles('[2H]C([2H])([2H])I'), titles('CI'));
+  assert.deepEqual(titles('[2H]c1c([2H])c([2H])c([2H])c([2H])c1[2H]'), ['Toxic: benzene']);
+  assert.deepEqual(titles('[2H]C([2H])([2H])O'), []);
+  // The atoms pointed at are the drawing's own, labelled hydrogens and all.
+  const [hit] = screenHazards(parseSmiles('[2H]C([2H])([2H])I'));
+  assert.equal(hit!.atoms.length, 5);
+});
