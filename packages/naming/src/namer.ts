@@ -141,7 +141,9 @@ function chemistStyle(s: SubName): SubName {
   if (t === '2,4,6-trimethylphenyl') return mk('mesityl', false);
   if (t === '2-phenylethyl') return mk('phenethyl', false);
   if (t === 'eth-1-en-1-yl') return mk('vinyl', false);
-  const vi = /^(\([EZ]\)-)?((?:[12](?:,[12])*-.+?)+)eth-1-en-1-yl$/.exec(t);
+  // One run of anything after the first locant, never a run of runs: with (?:...)+ around it there were twice
+  // as many ways to divide a name for every "2-" in it, and a PEG of 36 units would have taken hours.
+  const vi = /^(\([EZ]\)-)?([12](?:,[12])*-.+)eth-1-en-1-yl$/.exec(t);
   if (vi && balanced(vi[2]!) && !/^2-(\(.*phenyl\)|phenyl)$/.test(vi[2]!)) return mk(`${vi[1] ?? ''}${vi[2]}vinyl`);
   // A substituted allyl keeps the name: 2-chloroallyl, 2,3,3-trichloroallyl.
   const al = /^((?:\d+(?:,\d+)*-[a-z]+)+)prop-2-en-1-yl$/.exec(t);
@@ -2956,7 +2958,10 @@ class Namer {
     return true;
   }
 
-  chainCandidates(): Parent[] {
+  chainCandidates(): Parent[] { return (this.#chains ??= this.#findChains()); }
+  #chains: Parent[] | null = null;
+
+  #findChains(): Parent[] {
     const mol = this.mol;
     const carbons = [...mol.atoms()].map((a) => a.id).filter((a) => this.isChainCarbon(a));
     const out: Parent[] = [];
@@ -2972,12 +2977,16 @@ class Namer {
         for (let x = t; x !== s; x = prev.get(x)!) path.push(x);
         path.push(s);
         path.reverse();
+        // Numbered only if asked: there is a chain for every pair of carbons, and few are ever in the running.
+        let numberings: Numbering[] | null = null;
         out.push({
           kind: 'chain', atoms: path,
-          numberings: [
-            new Map(path.map((a, i) => [a, String(i + 1)])),
-            new Map(path.map((a, i) => [a, String(path.length - i)])),
-          ],
+          get numberings() {
+            return (numberings ??= [
+              new Map(path.map((a, i) => [a, String(i + 1)])),
+              new Map(path.map((a, i) => [a, String(path.length - i)])),
+            ]);
+          },
         });
       }
     }
@@ -3231,10 +3240,16 @@ class Namer {
     let best: { parent: Parent; numbering: Numbering; key: (number | number[])[] } | null = null;
     // The best ring and the best chain, each with how many principal groups and prefixes it has.
     const bestOf: Record<'ring' | 'chain', { parent: Parent; numbering: Numbering; key: (number | number[])[]; count: number; pre: number } | null> = { ring: null, chain: null };
-    for (const p of candidates) {
-      const sites = this.principalSites(p);
+    // Between two chains the one with more principal groups wins, then the longer, before anything about
+    // their prefixes is compared. So the chains are taken in that order, and once one can be named those
+    // that fall short of it are left alone: naming the groups off each of them is nearly all the work.
+    const sited = candidates.map((p) => ({ p, sites: this.principalSites(p) }));
+    const chains = sited.filter((c) => c.p.kind === 'chain').sort((x, y) => y.sites.size - x.sites.size || y.p.atoms.length - x.p.atoms.length);
+    for (const { p, sites } of [...sited.filter((c) => c.p.kind === 'ring'), ...chains]) {
       // Every principal group of the same kind must be expressible: count them.
       const count = sites.size;
+      const ahead = p.kind === 'chain' ? bestOf.chain : null;
+      if (ahead && (count < ahead.count || p.atoms.length < ahead.parent.atoms.length)) break;
       let pre: Prefix[];
       try { pre = this.prefixes(p, sites); } catch (e) { if (e instanceof OutOfScope) continue; throw e; }
       // Ring seniority (P-44.2.1.2): a heterocycle; one with nitrogen; else the senior heteroatom (O, then S);
@@ -4236,28 +4251,28 @@ class Namer {
       const x = stack.pop()!;
       for (const y of mol.neighbours(x)) if (ok(y) && !tree.has(y) && !(ending === 'oyl' && x !== a && false)) { tree.add(y); stack.push(y); }
     }
-    // Paths in the tree containing `a` (for acyl, `a` must be an end).
-    const paths: AtomId[][] = [];
-    const pathFrom = (s: AtomId) => {
-      const prev = new Map<AtomId, AtomId>([[s, s]]);
-      const q = [s];
-      while (q.length) { const x = q.shift()!; for (const y of mol.neighbours(x)) if (tree.has(y) && !prev.has(y)) { prev.set(y, x); q.push(y); } }
-      return prev;
-    };
-    const ends = [...tree];
-    for (const s of ends) {
-      const prev = pathFrom(s);
-      for (const t of ends) {
-        const path: AtomId[] = [];
-        for (let x = t; ; x = prev.get(x)!) { path.push(x); if (x === s) break; }
-        path.reverse();
-        if (!path.includes(a)) continue;
-        if (ending === 'oyl' && path[0] !== a) continue;
-        paths.push(path);
-      }
+    // Paths in the tree containing `a` (for acyl, `a` must be an end), by how long they are. No ring
+    // atom is in the tree, so two atoms are joined through `a` exactly when they hang off it by
+    // different neighbours, and the path is the way up from one and down to the other.
+    const up = new Map<AtomId, { via: AtomId; branch: AtomId; depth: number }>([[a, { via: a, branch: a, depth: 0 }]]);
+    const order = [a];
+    for (let i = 0; i < order.length; i++) {
+      const x = order[i]!, at = up.get(x)!;
+      for (const y of mol.neighbours(x)) if (tree.has(y) && !up.has(y)) { up.set(y, { via: x, branch: x === a ? y : at.branch, depth: at.depth + 1 }); order.push(y); }
     }
+    const byLength: [AtomId, AtomId][][] = [];
+    const ends = [...tree];
+    for (const s of ending === 'oyl' ? [a] : ends) for (const t of ends) {
+      const p = up.get(s)!, q = up.get(t)!;
+      if (s !== a && p.branch === q.branch) continue;
+      (byLength[p.depth + q.depth + 1] ??= []).push([s, t]);
+    }
+    const climb = (x: AtomId) => { const out: AtomId[] = []; for (; x !== a; x = up.get(x)!.via) out.push(x); return out; };
     let best: { path: AtomId[]; key: (number | number[])[]; prefixes: Prefix[] } | null = null;
-    for (const path of paths) {
+    // The longest chain wins before anything else is compared, so once one can be named the shorter ones
+    // are not tried: naming every group off every one of them took most of a minute on 290 carbons.
+    for (let length = byLength.length - 1; length > 0 && !best; length--) for (const [s, t] of byLength[length] ?? []) {
+      const path = [...climb(s), a, ...climb(t).reverse()];
       const inP = new Set(path);
       const fv = path.indexOf(a) + 1;
       const pre: Prefix[] = [];
