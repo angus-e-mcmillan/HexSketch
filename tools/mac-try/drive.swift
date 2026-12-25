@@ -30,7 +30,8 @@ func frame(_ e: AXUIElement) -> CGRect {
   if let v = attr(e, "AXSize") { AXValueGetValue(v as! AXValue, .cgSize, &s) }
   return CGRect(origin: p, size: s)
 }
-func windows() -> [AXUIElement] { attr(axApp(), "AXWindows") as? [AXUIElement] ?? [] }
+// Going in and out of full screen, the system adds windows of its own that are nobody's to use.
+func windows() -> [AXUIElement] { (attr(axApp(), "AXWindows") as? [AXUIElement] ?? []).filter { str($0, "AXSubrole") != "AXUnknown" } }
 func origin() -> CGPoint { windows().first.map { frame($0).origin } ?? .zero }
 func at(_ i: Int) -> CGPoint { let o = origin(); return CGPoint(x: o.x + (Double(args[i]) ?? 0), y: o.y + (Double(args[i + 1]) ?? 0)) }
 
@@ -107,6 +108,11 @@ case "press":
   for w in windows() { walk(w, 0) { e, _ in if done { return }; let r = str(e, "AXRole")
     if r == "AXButton" || r == "AXPopUpButton" || r == "AXMenuButton", str(e, "AXTitle") == args[1] || str(e, "AXDescription") == args[1] { done = AXUIElementPerformAction(e, "AXPress" as CFString) == .success } } }
   if !done { fail("no button \(args[1])") }
+case "tap":
+  var at: CGPoint?
+  for w in windows() { walk(w, 0) { e, _ in if at == nil, str(e, "AXRole") == "AXButton", str(e, "AXTitle") == args[1] || str(e, "AXDescription") == args[1] { let f = frame(e); at = CGPoint(x: f.midX, y: f.midY) } } }
+  guard let p = at else { fail("no button \(args[1])") }
+  mouse(.mouseMoved, p); nap(60); mouse(.leftMouseDown, p); mouse(.leftMouseUp, p)
 case "refuse":
   // The system's own question about the app, which belongs to no window of the app's.
   var pids = Set<pid_t>(), done = false

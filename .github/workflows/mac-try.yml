@@ -46,7 +46,11 @@ jobs:
   # Apple silicon machines are often all taken. An Intel one is nearly always free, runs the same macOS and the
   # same WebKit, and builds the application as it stands in this commit rather than as it was last packaged.
   intel:
-    runs-on: macos-26-intel
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -67,6 +71,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac-try-intel
+          name: mac-try-${{ matrix.os }}
           path: out
           retention-days: 5

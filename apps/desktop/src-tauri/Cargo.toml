@@ -54,8 +54,10 @@ strip = true
 [target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2"
 
-# The paper a print starts on, which a page cannot say on a Mac. The versions
+# The paper a print starts on, which a page cannot say on a Mac, and whether
+# there is a file window to be had before one is opened. The versions
 # are the ones the window library already brings.
 [target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPrintInfo"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry"] }

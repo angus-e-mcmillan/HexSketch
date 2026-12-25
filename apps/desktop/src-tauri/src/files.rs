@@ -103,9 +103,51 @@ fn read(path: &Path) -> Result<Document, String> {
     Ok(doc)
 }
 
+/// Wait for macOS to have a file window to give, and say so if it has none.
+///
+/// The Open and Save windows belong to another process, and when that one is
+/// slow to start macOS hands back nothing where a window should be. The dialog
+/// library takes that for impossible and ends the application, on Save of all
+/// things: seen on a slow Mac. So one is asked for first, which also wakes the
+/// other process up, and only then is the library let at it.
+#[cfg(target_os = "macos")]
+async fn dialog_ready(window: &tauri::Window, saving: bool) -> Result<(), String> {
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    for wait in [0, 300, 700, 1500, 3000] {
+        tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        window
+            .run_on_main_thread(move || {
+                // Safety: both are class methods of AppKit that take nothing
+                // and return a panel or nil, called on the main thread.
+                let panel: Option<Retained<AnyObject>> = unsafe {
+                    if saving {
+                        msg_send![class!(NSSavePanel), savePanel]
+                    } else {
+                        msg_send![class!(NSOpenPanel), openPanel]
+                    }
+                };
+                let _ = tx.send(panel.is_some());
+            })
+            .map_err(|e| e.to_string())?;
+        if rx.await.unwrap_or(false) {
+            return Ok(());
+        }
+    }
+    Err("macOS did not bring up its file window. Nothing is lost: try again in a moment".into())
+}
+
+/// Everywhere else the dialog is the application's own to open.
+#[cfg(not(target_os = "macos"))]
+#[allow(clippy::unused_async)]
+async fn dialog_ready(_window: &tauri::Window, _saving: bool) -> Result<(), String> {
+    Ok(())
+}
+
 /// Ask for a file and read it. `None` when the user cancels.
 #[tauri::command]
 pub async fn open_dialog(window: tauri::Window) -> Result<Option<Document>, String> {
+    dialog_ready(&window, false).await?;
     let mut dialog = window.dialog().file().set_title("Open a structure");
     for (name, exts) in READABLE {
         dialog = dialog.add_filter(*name, exts);
@@ -216,6 +258,7 @@ pub async fn save_dialog(
     kind: String,
     contents: Contents,
 ) -> Result<Option<String>, String> {
+    dialog_ready(&window, true).await?;
     let (label, exts) = savable(&kind);
     let (tx, rx) = tokio::sync::oneshot::channel();
     window

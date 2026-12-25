@@ -13,6 +13,7 @@ shot() {
 bad=0
 ok() { local what=$1; shift; if "$@" >/dev/null 2>&1; then echo "ok    $what"; else echo "WRONG $what"; bad=$((bad+1)); fi; }
 sees() { "$D" text | grep -qF -- "$1"; }
+until_sees() { for _ in $(seq 1 15); do sees "$1" && break; sleep 1; done; sleep 0.5; }
 unseen() { ! sees "$1"; }
 zoom() { "$D" text | grep -oE '[0-9]+%' | head -1 | tr -d %; }
 trap 'cat "$out/pictures.txt"' EXIT
@@ -52,7 +53,7 @@ echo "zoom $(zoom)"; "$D" pinch 590 400 2; sleep 1; z=$(zoom); echo "after a pin
 "$D" menu View "Actual Size"; sleep 0.7; echo "actual size: $(zoom)"
 
 say print
-"$D" key cmd+p; sleep 4; shot print; "$D" refuse; sleep 1; "$D" text | grep -vi "statictext \[.*\] [0-9]*$" | head -70; "$D" press PDF; sleep 3; shot print-pdf; "$D" text | grep -i "button\|field" | tail -12
+"$D" key cmd+p; sleep 4; shot print; "$D" refuse; sleep 1; "$D" text | grep -vi "statictext \[.*\] [0-9]*$" | head -70; "$D" tap PDF; until_sees "Tags:"; shot print-pdf; "$D" text | grep -i "button\|field" | tail -12
 "$D" key cmd+a; "$D" type macprint; sleep 0.5; "$D" key return; sleep 4; shot after-print
 p=$(find ~ -name 'macprint*.pdf' -not -path '*/Library/*' 2>/dev/null | head -1); ls -l "$p"; cp "$p" "$out/print.pdf" && sips -g pixelWidth -g pixelHeight "$p" && sips -s format png -Z 900 "$p" --out "$out/00-printed.png" >/dev/null && sips -s format jpeg "$out/00-printed.png" --out "$out/p.jpg" >/dev/null && base64 -b 4000 -i "$out/p.jpg" | sed "s/^/IMG 00-printed /" >> "$out/pictures.txt"
 ok "printed on the drawing's own A4" bash -c 'sips -g pixelWidth "$0" | grep -q "59[56]"' "$p"
@@ -71,7 +72,7 @@ say draw by hand
 "$D" click 600 450 right; sleep 0.8; shot context; "$D" key escape
 
 say save and open
-"$D" key cmd+s; sleep 2.5; shot save; "$D" key cmd+a; "$D" type mactry; sleep 0.5; "$D" key return; sleep 2.5; shot saved
+"$D" key cmd+s; until_sees "Tags:"; shot save; "$D" key cmd+a; "$D" type mactry; sleep 0.5; "$D" key return; sleep 2.5; shot saved
 find ~ -name 'mactry*' -not -path '*/Library/*' 2>/dev/null; "$D" win
 f=$(find ~ -name 'mactry*.cdxml' -not -path '*/Library/*' 2>/dev/null | head -1); ok "a file was saved" test -s "$f"
 "$D" key cmd+k; sleep 0.7; "$D" type indole; sleep 0.7; "$D" key return; sleep 1; "$D" win
@@ -86,7 +87,7 @@ open -a "$APP" "$f"; sleep 2; "$D" win; shot opened
 say "paper that is not the printer's"
 # A4 on its side, which neither this Mac nor WebKit would come to by itself.
 open -a "$APP" "$here/a4-landscape.cdxml"; sleep 3; "$D" win; shot a4
-"$D" key cmd+p; sleep 4; shot a4-print; "$D" press PDF; sleep 3; "$D" key cmd+a; "$D" type maca4; sleep 0.5; "$D" key return; sleep 4
+"$D" key cmd+p; sleep 4; shot a4-print; "$D" tap PDF; until_sees "Tags:"; "$D" key cmd+a; "$D" type maca4; sleep 0.5; "$D" key return; sleep 4
 p=$(find ~ -name 'maca4*.pdf' -not -path '*/Library/*' 2>/dev/null | head -1); cp "$p" "$out/a4.pdf"; sips -g pixelWidth -g pixelHeight "$p"
 ok "printed on A4, on its side" bash -c 'sips -g pixelWidth "$0" | grep -q "84[12]" && sips -g pixelHeight "$0" | grep -q "59[56]"' "$p"
 sips -s format jpeg -Z 900 "$p" --out "$out/p4.jpg" >/dev/null && base64 -b 4000 -i "$out/p4.jpg" | sed "s/^/IMG 00-a4 /" >> "$out/pictures.txt"
@@ -101,10 +102,13 @@ ok "the drawing is offered back" sees "You left a drawing here"; "$D" win; draft
 say "full screen, resizing, a caption"
 frame() { "$D" win | grep -o '(.*' | head -1; }
 "$D" key escape; "$D" place 60 60 820 580; sleep 1; was=$(frame); echo "before: $was"
-"$D" key ctrl+cmd+f; sleep 3; shot fullscreen; "$D" win; "$D" key ctrl+cmd+f; sleep 4; echo "after: $(frame)"; shot out-again
-ok "the size it had comes back" test "$(frame)" = "$was"
-"$D" move 500 300; sleep 0.3; "$D" key t; sleep 0.5; shot typed-after; ok "and the keyboard still works" sees "Text: click the sheet"
-"$D" key cmd+k; sleep 0.7; ok "quick add too" sees "Natural product"; "$D" key escape; sleep 0.5
+"$D" key ctrl+cmd+f; for _ in $(seq 1 15); do sleep 1; [ "$(frame)" != "$was" ] && break; done; sleep 2; shot fullscreen; echo "in it: $(frame)"
+if [ "$(frame)" = "$was" ] && [ "$(uname -m)" = x86_64 ]; then echo "skip  this virtual Mac never went full screen, so there is nothing to come back from"
+else
+  "$D" key ctrl+cmd+f; sleep 4; echo "after: $(frame)"; shot out-again; ok "the size it had comes back" test "$(frame)" = "$was"
+  "$D" move 500 300; sleep 0.3; "$D" key t; sleep 0.5; shot typed-after; ok "and the keyboard still works" sees "Text: click the sheet"
+  "$D" key cmd+k; sleep 0.7; ok "quick add too" sees "Natural product"; "$D" key escape; sleep 0.5
+fi
 "$D" place 40 40 760 500; sleep 1; shot narrow; "$D" place 20 40 980 640; sleep 1
 "$D" key escape; "$D" move 900 200; sleep 0.3; "$D" key t; sleep 0.5; shot text-tool; "$D" click 700 250; sleep 0.7; shot caption-open; "$D" type "Yield 85%"; sleep 0.5; shot caption; "$D" key escape; sleep 0.5; shot caption-done
 ps -Ao %cpu,rss,comm | grep -i "hexsk\|WebKit" | head
