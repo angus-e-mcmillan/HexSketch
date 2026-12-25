@@ -1,5 +1,5 @@
 import {
-  aiSummary, altTextFor, assignWedges, parseFormula, cloneObjects, objectPoints, layoutPeptides, recognisePeptide, recogniseOligo, computeMass, decodePayload, elementalAnalysis, isotopePattern, layout2D, makeArcArrow, makeArrow, makeCaption, parseSmiles, pngWithPayload,
+  aiSummary, perceiveStereoFromGeometry, foldHydrogens, altTextFor, assignWedges, parseFormula, cloneObjects, objectPoints, layoutPeptides, recognisePeptide, recogniseOligo, computeMass, decodePayload, elementalAnalysis, isotopePattern, layout2D, makeArcArrow, makeArrow, makeCaption, parseSmiles, pngWithPayload,
   readCdxmlDocument, readCdxmlStyle, readMolfile, readStructureLink, sameStereoisomer, sameStructure, smilesLink,
   perceiveRings, repairSmiles, setSmilesAtomMapScopes, smilesAtomMaps, structureLink, substructureMappings, writeCdxml, writeMolfile, writeSmiles, type AtomId, ACS_1996_STYLE, DEFAULT_STYLE, HEXSKETCH_URL, Molecule,
   PAYLOAD_MARKERS, type DocObject, type DrawingStyle, type ObjectGroup,
@@ -992,9 +992,12 @@ export async function compare(a: string | Structure, b: string | Structure, opts
   const ma = expanded(sa), mb = expanded(sb);
   // A SMILES says what it says: its layout does not add a configuration it left open.
   const recorded: [boolean, boolean] = [sa.smiles !== undefined, sb.smiles !== undefined];
-  const sameConnectivity = sameStructure(ma, mb);
+  // Hydrogens drawn as atoms are the same hydrogens. A drawing's wedges are read first: one may be to a hydrogen.
+  const read = [ma, mb].map((m, i) => { const c = m.clone(); if (!recorded[i]) perceiveStereoFromGeometry(c); return c; });
+  const [fa, fb] = read.map((m) => foldHydrogens(m)), [ga, gb] = read.map((m) => foldHydrogens(m, { keepGeometry: true }));
+  const sameConnectivity = sameStructure(fa!, fb!);
   return {
-    same: sameConnectivity && sameStereoisomer(ma, mb, { recorded }), sameConnectivity,
+    same: sameConnectivity && sameStructure(ga!, gb!) && sameStereoisomer(ga!, gb!, { recorded: [true, true] }), sameConnectivity,
     smiles: [writeSmiles(ma, { geometry: !recorded[0] }), writeSmiles(mb, { geometry: !recorded[1] })],
   };
 }

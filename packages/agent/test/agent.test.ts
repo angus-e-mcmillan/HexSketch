@@ -521,3 +521,22 @@ test('curly arrows on a reaction are drawn within one stage', async () => {
   const split = await scheme({ stages: ['[OH-:1].CBr', 'CO.[Br-:9]'] });
   assert.throws(() => electronArrows(split.mol, split.objects, split.style, [{ from: [1], to: [9] }]), /not all in one stage/);
 });
+
+test('a molecule is the same however its hydrogens are drawn', async () => {
+  const same = async (a: string, b: string) => { const r = await compare(a, b); return `${r.same} ${r.sameConnectivity}`; };
+  for (const [a, b] of [['[H]OC', 'OC'], ['[H]C([H])([H])O', 'CO'], ['[H]P(=O)(OC)OC', 'COP(=O)OC'], ['[H]N1C=CC=C1', 'c1cc[nH]c1'], ['[H][N+]([H])([H])C', 'C[NH3+]']]) assert.equal(await same(a!, b!), 'true true', a);
+  // At a stereocentre, and across a double bond, the hydrogen still says which.
+  assert.equal(await same('[H][C@](F)(Cl)Br', '[C@H](F)(Cl)Br'), 'true true');
+  assert.equal(await same('[H][C@](F)(Cl)Br', '[C@@H](F)(Cl)Br'), 'false true');
+  assert.equal(await same('C[C@]([H])(N)C(=O)O', 'C[C@H](N)C(=O)O'), 'true true');
+  assert.equal(await same('C[C@]([H])(N)C(=O)O', 'C[C@@H](N)C(=O)O'), 'false true');
+  assert.equal(await same('[H]/C(C)=C/C', 'C/C=C/C'), 'false true');
+  assert.equal(await same('[H]/C(C)=C/C', 'C/C=C\\C'), 'true true');
+  assert.equal(await same('[H]/N=C/C', '[H]/N=C\\C'), 'false true');
+  // From a drawing, where the wedge may be to the hydrogen.
+  assert.equal(await same(await convert('C[C@]([H])(N)C(=O)O', 'mol'), 'C[C@H](N)C(=O)O'), 'true true');
+  assert.equal(await same(await convert('C[C@]([H])(N)C(=O)O', 'mol'), 'C[C@@H](N)C(=O)O'), 'false true');
+  // Deuterium is not hydrogen, and dihydrogen has nothing to be counted on.
+  assert.equal(await same('[2H]OC', 'OC'), 'false false');
+  assert.equal(await same('[H][H]', '[H][H]'), 'true true');
+});

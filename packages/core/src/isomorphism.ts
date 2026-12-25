@@ -16,6 +16,36 @@ export function sameStructure(a: Molecule, b: Molecule): boolean {
 }
 
 /**
+ * A copy with every plain hydrogen that is drawn as an atom counted on its neighbour instead, so that a
+ * molecule compares the same however its hydrogens are drawn: at a stereocentre they often are. A
+ * hydrogen that says something more stays: an isotope, a charge, H2, a bridging hydride.
+ * `keepGeometry` also keeps one that alone gives a double bond its E or Z, on a C=N-H.
+ */
+export function foldHydrogens(mol: Molecule, opts: { keepGeometry?: boolean } = {}): Molecule {
+  const m = mol.clone();
+  for (const h of [...m.atoms()]) {
+    const nb = m.neighbours(h.id);
+    if (h.element !== 'H' || h.label !== null || h.isotope !== null || h.charge !== 0 || h.radical || nb.length !== 1) continue;
+    const x = nb[0]!, on = m.atom(x);
+    if (on.element === 'H' || on.label !== null || m.bondBetween(h.id, x)!.order !== 1) continue;
+    // Geometry given by where this hydrogen is can be given by the other group on the atom, the other way round.
+    const ezs = m.incidentBonds(x).map((b) => m.bond(b)).filter((b) => b.ez?.ref.includes(h.id));
+    const other = (b: (typeof ezs)[number]) => m.neighbours(x).find((n) => n !== h.id && n !== m.otherAtom(b, x));
+    if (opts.keepGeometry && ezs.some((b) => other(b) === undefined)) continue;
+    for (const b of ezs) {
+      const o = other(b);
+      b.ez = o === undefined ? null : { ref: b.ez!.ref.map((r) => (r === h.id ? o : r)) as [AtomId, AtomId], cis: !b.ez!.cis };
+    }
+    // Two hydrogens on an atom, and it was no stereocentre.
+    if (on.chirality) on.chirality = on.chirality.order.includes(-1) ? null : { ...on.chirality, order: on.chirality.order.map((n) => (n === h.id ? -1 : n)) };
+    const count = m.implicitHydrogens(x) + 1;
+    m.removeAtom(h.id);
+    if (m.implicitHydrogens(x) !== count) on.explicitHydrogens = count;
+  }
+  return m;
+}
+
+/**
  * Every atom mapping a -> b under the same labelling as sameStructure. Lazy,
  * so callers can stop at the first mapping that satisfies extra conditions
  * (matching stereodescriptors, for instance).
