@@ -107,7 +107,7 @@ class Chat {
     this.el.querySelector('.close')!.addEventListener('click', () => this.toggle(false));
     this.el.querySelector('.new')!.addEventListener('click', () => this.reset());
     this.el.querySelector('.signin-button')!.addEventListener('click', async () => {
-      if (!(await this.or.signIn())) this.ui.flash(this.or.signInProblem);
+      try { if (!(await this.or.signIn())) this.ui.flash(this.or.signInProblem); } catch (err) { this.ui.flash(reasonOf(err)); }
     });
     this.el.querySelector<HTMLFormElement>('.key')!.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -278,7 +278,8 @@ class Chat {
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         this.say('error', reasonOf(err));
-        if (this.or.isSignedOut(err)) this.or.setApiKey(null);
+        // The conversation makes way for the sign-in, and the reason with it: say it where it can be seen.
+        if (this.or.isSignedOut(err)) { this.or.setApiKey(null); this.ui.flash(reasonOf(err)); }
       }
     } finally {
       if (!signal.aborted) play('done');

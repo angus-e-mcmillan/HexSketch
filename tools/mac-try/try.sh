@@ -132,7 +132,7 @@ open "$APP"; sleep 5; "$D" text >/dev/null; "$D" place 20 40 980 640; sleep 1
 "$D" type not-a-real-key; "$D" key return; sleep 4; shot key-kept; ok "a key is taken" sees "Sign out"
 "$D" key cmd+q; sleep 1.5; "$D" press "Don’t Save"; sleep 2; open "$APP"; sleep 5; "$D" text >/dev/null; sleep 1; "$D" press "Ask AI"; sleep 5; shot key-remembered
 ok "and kept in the Keychain" sees "Sign out"
-"$D" tap Message; sleep 0.4; "$D" type "Draw aspirin"; "$D" key return; sleep 8; shot key-refused; ok "OpenRouter turns it down, and HexSketch says so" sees "Sign in with OpenRouter"; "$D" text | tail -14
+"$D" tap Message; sleep 0.4; "$D" type "Draw aspirin"; "$D" key return; sleep 8; shot key-refused; ok "OpenRouter turns it down, and the sign-in is back" sees "Sign in with OpenRouter"; "$D" text | tail -14
 "$D" tap "Sign in with OpenRouter"; sleep 8; shot sign-in; lsof -nP -iTCP -sTCP:LISTEN | grep -i hexsk
 ok "signing in waits for the browser" bash -c 'lsof -nP -iTCP -sTCP:LISTEN | grep -qi hexsk'
 osascript -e 'tell application "System Events" to get name of first process whose frontmost is true'

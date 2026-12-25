@@ -87,7 +87,8 @@ export const desktopBackend: ChatBackend = {
     } catch (err) {
       // The key has just been thrown away by the Rust side as no good. Say so,
       // or the chat goes on showing a signed-in state nothing stands behind.
-      if (native.isFailed(err) && err.signsOut) { present = false; tell(); }
+      // Passed on as it is, for the chat to tell from any other failure.
+      if (native.isFailed(err) && err.signsOut) { present = false; tell(); throw err; }
       // The user pressing Stop is not a fault: thrown as the chat already knows it.
       if (native.isFailed(err) && err.cancelled) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
       throw new Error(native.reason(err));
@@ -97,7 +98,7 @@ export const desktopBackend: ChatBackend = {
   },
 
   isSignedOut: (err) => native.isFailed(err) && err.signsOut,
-  signInProblem: 'HexSketch could not open your browser to sign in: open openrouter.ai yourself and paste a key instead',
+  signInProblem: 'The sign-in was not finished in the browser: try again, or paste a key instead',
   // Read when the chat panel is first drawn, which is after load(), so this
   // tells the truth about where the key is going.
   get keyNote() {

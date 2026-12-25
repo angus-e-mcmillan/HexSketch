@@ -18,6 +18,7 @@ use crate::state::App;
 /// the chat shows the sign-in again; `cancelled` is the user pressing Stop,
 /// which is not shown at all.
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Failed {
     pub message: String,
     pub signs_out: bool,
@@ -123,5 +124,24 @@ pub async fn complete(
 pub fn stop(app: State<'_, App>) {
     if let Some(cancel) = app.turn.lock().expect("the turn").as_ref() {
         cancel.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Failed;
+
+    /// The page looks for these names, and takes a failure without them for an
+    /// ordinary one: a refused key then never brings the sign-in back, and
+    /// Stop reads as something having gone wrong.
+    #[test]
+    fn a_failure_is_spelled_the_way_the_page_reads_it() {
+        let refused = Failed::from(hexsketch_openrouter::Error::Unauthorized);
+        let said = serde_json::to_value(&refused).expect("a failure as JSON");
+        assert_eq!(said["signsOut"], true);
+        assert_eq!(said["cancelled"], false);
+        let stopped = Failed::from(hexsketch_openrouter::Error::Cancelled);
+        let said = serde_json::to_value(&stopped).expect("a failure as JSON");
+        assert_eq!((&said["signsOut"], &said["cancelled"]), (&false.into(), &true.into()));
     }
 }
