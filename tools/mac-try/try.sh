@@ -3,7 +3,19 @@
 #   try.sh HexSketch.dmg out-dir
 dmg=$1; out=$2; mkdir -p "$out"; here=$(cd "$(dirname "$0")" && pwd)
 D="$RUNNER_TEMP/drive"; swiftc -O "$here/drive.swift" -o "$D" || exit 1
-n=0; shot() { n=$((n+1)); screencapture -x "$out/$(printf %02d $n)-$1.png" || echo "no picture: $1"; }
+n=0; # Pictures go into the log as well as the artifact, small: the log can be read from anywhere.
+shot() {
+  n=$((n+1)); local f="$out/$(printf %02d $n)-$1"
+  screencapture -x "$f.png" || { echo "no picture: $1"; return; }
+  sips -Z 1280 -s format jpeg -s formatOptions 60 "$f.png" --out "$f.jpg" >/dev/null
+  base64 -b 4000 -i "$f.jpg" | sed "s/^/IMG $(basename "$f") /" >> "$out/pictures.txt"
+}
+bad=0
+ok() { local what=$1; shift; if "$@" >/dev/null 2>&1; then echo "ok    $what"; else echo "WRONG $what"; bad=$((bad+1)); fi; }
+sees() { "$D" text | grep -qF -- "$1"; }
+unseen() { ! sees "$1"; }
+zoom() { "$D" text | grep -oE '[0-9]+%' | head -1 | tr -d %; }
+trap 'cat "$out/pictures.txt"' EXIT
 say() { echo; echo "=== $*"; }
 sw_vers; uname -m; csrutil status; "$D" trusted
 say install; mnt=$(mktemp -d); hdiutil attach "$dmg" -mountpoint "$mnt" -nobrowse -readonly -quiet
@@ -12,4 +24,69 @@ codesign --verify --deep --strict --verbose=2 /Applications/HexSketch.app
 defaults read com.apple.dock orientation 2>/dev/null
 say open; open --stderr "$out/stderr.log" --stdout "$out/stdout.log" /Applications/HexSketch.app; sleep 8
 "$D" win; shot first; "$D" text | head -60
-"$D" place 40 40 1180 720; "$D" win
+"$D" place 40 40 1180 720; sleep 1
+APP=/Applications/HexSketch.app; cd ~/Desktop
+
+say guide and quick add
+"$D" press Skip; sleep 1
+"$D" key cmd+k; sleep 1; "$D" type caffeine; sleep 1; shot quickadd
+"$D" key return; sleep 1; shot caffeine
+ok "caffeine drawn, with its weight" sees 194.19
+say menus; "$D" menus | head -150
+
+say cut, paste, undo
+"$D" key cmd+x; sleep 1.5; ok "cut empties the sheet" unseen 194.19
+osascript -e 'clipboard info'
+"$D" key cmd+v; sleep 1.5; ok "paste brings it back" sees 194.19
+"$D" key cmd+z; sleep 0.7; ok "undo" unseen 194.19
+"$D" key cmd+shift+z; sleep 0.7; ok "redo" sees 194.19
+"$D" key cmd+a; "$D" key cmd+c; sleep 1.5; osascript -e 'clipboard info'
+"$D" menu Edit Cut; sleep 1.5; ok "Edit > Cut" unseen 194.19
+"$D" menu Edit Paste; sleep 1.5; ok "Edit > Paste" sees 194.19; shot pasted
+
+say pinch and zoom
+echo "zoom $(zoom)"; "$D" pinch 590 400 2; sleep 1; z=$(zoom); echo "after a pinch out: $z"; ok "pinch out zooms in" test "$z" -gt 200; shot pinched
+"$D" pinch 590 400 0.5; sleep 1; echo "after a pinch in: $(zoom)"
+"$D" scroll 590 400 -300; sleep 0.7; shot scrolled
+"$D" key cmd+/; sleep 0.7; echo "fit: $(zoom)"; "$D" key cmd+-; sleep 0.5; echo "smaller: $(zoom)"; "$D" key cmd+=; sleep 0.5; echo "bigger: $(zoom)"
+"$D" menu View "Actual Size"; sleep 0.7; echo "actual size: $(zoom)"
+
+say print
+"$D" key cmd+p; sleep 4; shot print; "$D" text | grep -vi "statictext \[.*\] [0-9]*$" | head -70; "$D" key escape; sleep 1.5; shot after-print
+
+say dark
+"$D" menu View Appearance Dark; sleep 1.5; shot dark; "$D" menus View | grep -A4 Appearance
+"$D" key cmd+k; sleep 0.7; "$D" type benz; sleep 0.7; shot dark-quickadd; "$D" key escape; sleep 0.5
+"$D" menu View Appearance Light; sleep 1.5; shot light; "$D" menus View | grep -A4 Appearance
+"$D" menu View Appearance "Match System"; sleep 1; "$D" menus View | grep -A4 Appearance
+
+say draw by hand
+"$D" menu File New; sleep 1; "$D" text | tail -30; shot new
+"$D" key escape; "$D" move 500 300; "$D" key x; sleep 0.3; "$D" click 500 300; sleep 0.5; shot bond
+"$D" move 500 300; "$D" key o; sleep 0.7; "$D" drag 700 300 760 340; sleep 0.7; shot drawn
+"$D" click 600 450 right; sleep 0.8; shot context; "$D" key escape
+
+say save and open
+"$D" key cmd+s; sleep 2.5; shot save; "$D" key cmd+a; "$D" type mactry; sleep 0.5; "$D" key return; sleep 2.5; shot saved
+find ~ -name 'mactry*' -not -path '*/Library/*' 2>/dev/null; "$D" win
+f=$(find ~ -name 'mactry*.cdxml' -not -path '*/Library/*' 2>/dev/null | head -1); ok "a file was saved" test -s "$f"
+"$D" key cmd+k; sleep 0.7; "$D" type indole; sleep 0.7; "$D" key return; sleep 1; "$D" win
+"$D" key cmd+w; sleep 1.5; shot close-asks; "$D" text | grep -i "save\|cancel"; "$D" press Cancel; sleep 1
+"$D" key cmd+q; sleep 1.5; shot quit-asks; ok "quitting asks" sees "Save your changes"; pgrep -l hexsketch
+"$D" press Cancel; sleep 1; ok "still running" pgrep hexsketch
+"$D" key cmd+s; sleep 1.5; ok "Save writes the same file" grep -q CDXML "$f"
+open -a "$APP" "$f"; sleep 2; "$D" win; shot opened
+
+say a crash
+"$D" key cmd+k; sleep 0.7; "$D" type aspirin; sleep 0.7; "$D" key return; sleep 2
+pkill -9 hexsketch; sleep 2; open --stderr "$out/stderr2.log" "$APP"; sleep 6; shot reopened
+ok "the drawing is offered back" sees "You left a drawing here"; "$D" press Restore; sleep 1.5; shot restored
+
+say help, chat, sound
+"$D" key shift+/; sleep 1; shot shortcuts; "$D" key escape; sleep 0.5
+"$D" menu View "Sound Effects"; sleep 1; "$D" menus View | grep Sound
+"$D" press "Ask AI"; sleep 2; shot chat; "$D" text | tail -25
+"$D" menu File "Drawing Settings…"; sleep 1; shot settings; "$D" key escape; sleep 0.5
+"$D" key cmd+q; sleep 1.5; shot quit; "$D" press "Don’t Save"; sleep 2; ok "quit" bash -c '! pgrep hexsketch'
+say "what the app itself complained of"; cat "$out"/std*.log; ls ~/Library/Logs/DiagnosticReports | grep -i hexs
+echo; echo "$bad wrong"
