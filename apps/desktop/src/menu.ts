@@ -118,7 +118,8 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
       fileItems.push({ ...node, label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S' });
       continue;
     }
-    fileItems.push(node);
+    // A browser keeps ⌘N for its own windows, so the website cannot offer it.
+    fileItems.push(node.label === 'New' ? { ...node, accelerator: 'CmdOrCtrl+N' } : node);
     if (node.label === 'Open…') {
       if (recent.length) {
         fileItems.push({
@@ -150,10 +151,13 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
     ...edit.filter((n) => !['Undo', 'Redo', 'Cut', 'Copy', 'Paste'].includes(n.label) && !n.separator),
   ];
 
-  // Full screen is ours and not the system's: on Linux the system's own item
-  // is drawn but does nothing, and a dead menu item is worse than none.
+  // On a Mac this is the system's own item: AppKit looks for it in the View
+  // menu and adds one if it is not there, so an item of ours made two. Anywhere
+  // else it is ours: on Linux the system's is drawn but does nothing, and a
+  // dead menu item is worse than none.
   const view = [...of('View'), sep('View/sep-full'),
-    { id: 'fullscreen', label: 'Full Screen', accelerator: isMac ? 'Ctrl+Cmd+F' : 'F11', enabled: true }];
+    isMac ? os('View/FullScreen', 'Enter Full Screen', 'fullscreen')
+      : { id: 'fullscreen', label: 'Full Screen', accelerator: 'F11', enabled: true }];
 
   const menus: Node[] = [];
   if (isMac) {

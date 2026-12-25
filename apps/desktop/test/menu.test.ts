@@ -321,3 +321,14 @@ test('an item with nothing to run is not a failure', async () => {
   await runMenuItem({ label: 'Heading' });
   assert.deepEqual(said, []);
 });
+
+test('a Mac gets the system\'s own full screen item, so that it does not add a second', () => {
+  const view = (platform: 'mac' | 'other') => tree(editor(file([{ label: 'New', run: () => {} }])), [], platform).find((m) => m.label === 'View')!.children!;
+  assert.equal(view('mac').at(-1)!.predefined, 'fullscreen');
+  assert.equal(view('other').at(-1)!.id, 'fullscreen');
+});
+
+test('New has the shortcut every application gives it', () => {
+  const built = tree(editor(file([{ label: 'New', run: () => {} }])), []);
+  assert.equal(built.find((m) => m.label === 'File')!.children![0]!.accelerator, 'CmdOrCtrl+N');
+});

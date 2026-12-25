@@ -1,7 +1,7 @@
 #!/bin/bash
 # Install HexSketch from its .dmg and use it, as somebody would on the first day.
 #   try.sh HexSketch.dmg out-dir
-dmg=$1; out=$2; mkdir -p "$out"; here=$(cd "$(dirname "$0")" && pwd)
+dmg=$1; out=$2; mkdir -p "$out"; out=$(cd "$out" && pwd); here=$(cd "$(dirname "$0")" && pwd)
 D="$RUNNER_TEMP/drive"; swiftc -O "$here/drive.swift" -o "$D" || exit 1
 n=0; # Pictures go into the log as well as the artifact, small: the log can be read from anywhere.
 shot() {
@@ -32,7 +32,7 @@ say guide and quick add
 "$D" key cmd+k; sleep 1; "$D" type caffeine; sleep 1; shot quickadd
 "$D" key return; sleep 1; shot caffeine
 ok "caffeine drawn, with its weight" sees 194.19
-say menus; "$D" menus | head -150
+say menus; "$D" menus | sed -n "/^HexSketch/,\$p"
 
 say cut, paste, undo
 "$D" key cmd+x; sleep 1.5; ok "cut empties the sheet" unseen 194.19
@@ -52,7 +52,10 @@ echo "zoom $(zoom)"; "$D" pinch 590 400 2; sleep 1; z=$(zoom); echo "after a pin
 "$D" menu View "Actual Size"; sleep 0.7; echo "actual size: $(zoom)"
 
 say print
-"$D" key cmd+p; sleep 4; shot print; "$D" text | grep -vi "statictext \[.*\] [0-9]*$" | head -70; "$D" key escape; sleep 1.5; shot after-print
+"$D" key cmd+p; sleep 4; shot print; "$D" text | grep -vi "statictext \[.*\] [0-9]*$" | head -70; "$D" press PDF; sleep 3; shot print-pdf; "$D" text | grep -i "button\|field" | tail -12
+"$D" key cmd+a; "$D" type macprint; sleep 0.5; "$D" key return; sleep 4; shot after-print
+p=$(find ~ -name 'macprint*.pdf' -not -path '*/Library/*' 2>/dev/null | head -1); ls -l "$p"; cp "$p" "$out/print.pdf" && sips -g pixelWidth -g pixelHeight "$p" && sips -s format png -Z 900 "$p" --out "$out/00-printed.png" >/dev/null && sips -s format jpeg "$out/00-printed.png" --out "$out/p.jpg" >/dev/null && base64 -b 4000 -i "$out/p.jpg" | sed "s/^/IMG 00-printed /" >> "$out/pictures.txt"
+"$D" text | grep -q "Printer" && "$D" key escape; sleep 1
 
 say dark
 "$D" menu View Appearance Dark; sleep 1.5; shot dark; "$D" menus View | grep -A4 Appearance
@@ -61,8 +64,8 @@ say dark
 "$D" menu View Appearance "Match System"; sleep 1; "$D" menus View | grep -A4 Appearance
 
 say draw by hand
-"$D" menu File New; sleep 1; "$D" text | tail -30; shot new
-"$D" key escape; "$D" move 500 300; "$D" key x; sleep 0.3; "$D" click 500 300; sleep 0.5; shot bond
+"$D" key cmd+n; sleep 1; shot new; ok "New asks about the drawing first" sees "Save your changes"; "$D" press "Don’t Save"; sleep 1; ok "and gives an empty sheet" unseen 194.19; shot empty
+ "$D" move 500 300; "$D" key x; sleep 0.3; "$D" click 500 300; sleep 0.5; shot bond
 "$D" move 500 300; "$D" key o; sleep 0.7; "$D" drag 700 300 760 340; sleep 0.7; shot drawn
 "$D" click 600 450 right; sleep 0.8; shot context; "$D" key escape
 
@@ -78,10 +81,16 @@ f=$(find ~ -name 'mactry*.cdxml' -not -path '*/Library/*' 2>/dev/null | head -1)
 open -a "$APP" "$f"; sleep 2; "$D" win; shot opened
 
 say a crash
-"$D" key cmd+k; sleep 0.7; "$D" type aspirin; sleep 0.7; "$D" key return; sleep 2
-pkill -9 hexsketch; sleep 2; open --stderr "$out/stderr2.log" "$APP"; sleep 6; shot reopened
-ok "the drawing is offered back" sees "You left a drawing here"; "$D" press Restore; sleep 1.5; shot restored
+"$D" key cmd+k; sleep 0.7; "$D" type aspirin; sleep 0.7; "$D" key return; sleep 5; shot before-crash
+drafts() { for f in $(find ~/Library/WebKit -name 'localstorage.sqlite3' 2>/dev/null); do echo "$f"; sqlite3 -readonly "$f" "select key, length(value) from ItemTable"; done; }
+drafts; pkill -9 hexsketch; sleep 2; open --stderr "$out/stderr2.log" "$APP"; sleep 6; shot reopened
+ok "the drawing is offered back" sees "You left a drawing here"; "$D" win; drafts; "$D" text | tail -8; "$D" press Restore; sleep 1.5; shot restored
 
+say "full screen, resizing, a caption"
+"$D" key ctrl+cmd+f; sleep 3; shot fullscreen; "$D" win; "$D" key ctrl+cmd+f; sleep 3; "$D" win
+"$D" place 40 40 760 500; sleep 1; shot narrow; "$D" place 40 40 1180 720; sleep 1
+"$D" key escape; "$D" move 900 200; "$D" key t; "$D" click 700 250; sleep 0.5; "$D" type "Yield 85%"; sleep 0.5; shot caption; "$D" key escape; sleep 0.5; shot caption-done
+ps -Ao %cpu,rss,comm | grep -i "hexsk\|WebKit" | head
 say help, chat, sound
 "$D" key shift+/; sleep 1; shot shortcuts; "$D" key escape; sleep 0.5
 "$D" menu View "Sound Effects"; sleep 1; "$D" menus View | grep Sound
