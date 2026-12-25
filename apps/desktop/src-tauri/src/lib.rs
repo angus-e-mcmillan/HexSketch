@@ -80,6 +80,42 @@ fn reachable(window: Rect, screens: &[Rect]) -> bool {
     })
 }
 
+/// The same window, no bigger than the screen it is on.
+///
+/// The size asked for on the first day is a comfortable one for most screens
+/// and too big for a few, and one remembered from a monitor on the bench is
+/// too big for the laptop carried away from it. The system shortens a window
+/// that is too tall and leaves one that is too wide running off the edge, with
+/// whatever sits at the right of it out of sight. `place` is the inside of the
+/// window; the title bar needs room of its own above it.
+fn fitted(place: Rect, screens: &[Rect]) -> Rect {
+    /// Room for a title bar: the tallest is Windows', at 32.
+    const TITLE: f64 = 32.0;
+    let shared = |s: &Rect| {
+        let w = (place.x + place.width).min(s.x + s.width) - place.x.max(s.x);
+        let h = (place.y + place.height).min(s.y + s.height) - place.y.max(s.y);
+        w.max(0.0) * h.max(0.0)
+    };
+    // The screen most of it is on; the first of them when it is on none.
+    let Some(on) = screens
+        .iter()
+        .copied()
+        .reduce(|a, b| if shared(&b) > shared(&a) { b } else { a })
+    else {
+        return place;
+    };
+    let mut fit = place;
+    if place.width > on.width {
+        fit.width = on.width;
+        fit.x = on.x;
+    }
+    if place.height > on.height - TITLE {
+        fit.height = on.height - TITLE;
+        fit.y = on.y;
+    }
+    fit
+}
+
 /// Put the editor's menus on the window as the operating system's own.
 ///
 /// Called once the editor is up, and again when what is in the menus changes
@@ -194,20 +230,25 @@ pub fn run() {
             // that is no longer there -- is left to the system to place.
             if let Some(window) = app.get_webview_window("main") {
                 let saved = app.state::<App>().settings().window;
-                let _ = window.set_size(LogicalSize::new(saved.width, saved.height));
-                if let (Some(x), Some(y)) = (saved.x, saved.y) {
-                    let place = Rect {
-                        x,
-                        y,
+                let screens = screens_of(&window);
+                let home = screens.first().map_or((0.0, 0.0), |s| (s.x, s.y));
+                let place = fitted(
+                    Rect {
+                        x: saved.x.unwrap_or(home.0),
+                        y: saved.y.unwrap_or(home.1),
                         width: saved.width,
                         height: saved.height,
-                    };
-                    // No monitors reported at all: nothing to judge it by, so
-                    // the saved place is as good a guess as any.
-                    let screens = screens_of(&window);
-                    if screens.is_empty() || reachable(place, &screens) {
-                        let _ = window.set_position(LogicalPosition::new(x, y));
-                    }
+                    },
+                    &screens,
+                );
+                let _ = window.set_size(LogicalSize::new(place.width, place.height));
+                // No monitors reported at all: nothing to judge it by, so the
+                // saved place is as good a guess as any.
+                let known = saved.x.is_some() && saved.y.is_some();
+                if known && (screens.is_empty() || reachable(place, &screens)) {
+                    let _ = window.set_position(LogicalPosition::new(place.x, place.y));
+                } else if !known {
+                    let _ = window.center();
                 }
                 if saved.maximised {
                     let _ = window.maximize();
@@ -262,7 +303,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{keep_window, reachable, Rect, WindowState};
+    use super::{fitted, keep_window, reachable, Rect, WindowState};
 
     fn window(width: f64, height: f64, maximised: bool) -> WindowState {
         WindowState {
@@ -360,5 +401,36 @@ mod tests {
     #[test]
     fn nothing_is_reachable_when_no_screen_is_attached() {
         assert!(!reachable(at(100.0, 100.0), &[]));
+    }
+
+    #[test]
+    fn a_window_is_never_bigger_than_its_screen() {
+        let small = Rect {
+            x: 0.0,
+            y: 25.0,
+            width: 1024.0,
+            height: 681.0,
+        };
+        let first_day = Rect {
+            x: 0.0,
+            y: 25.0,
+            width: 1280.0,
+            height: 860.0,
+        };
+        let got = fitted(first_day, &[small]);
+        assert_eq!((got.x, got.y, got.width, got.height), (0.0, 25.0, 1024.0, 649.0));
+        // Where there is room for it, it is left exactly as it was.
+        let usual = Rect { x: 90.0, ..first_day };
+        assert_eq!(fitted(usual, &[LAPTOP]), usual);
+        // Judged by the screen it is on, not the biggest there is.
+        let docked = Rect {
+            x: -2500.0,
+            y: 10.0,
+            width: 2000.0,
+            height: 1300.0,
+        };
+        assert_eq!(fitted(docked, &[LAPTOP, BENCH]), docked);
+        assert_eq!(fitted(docked, &[LAPTOP]).width, LAPTOP.width);
+        assert_eq!(fitted(docked, &[]), docked);
     }
 }

@@ -28,7 +28,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=hexsketch-macos&per_page=1" --jq '.artifacts[0].id')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=hexsketch-macos&per_page=20" --jq '.artifacts|max_by(.created_at)|.id')
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > mac.zip
           unzip -o mac.zip -d dmg; ls -l dmg
       - run: bash tools/mac-try/try.sh dmg/*.dmg out
