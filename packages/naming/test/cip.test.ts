@@ -66,3 +66,10 @@ test('configurations are named from the structure itself, or the name is refused
   // A mark on an atom that is no centre is nothing to refuse.
   assert.ok(named('C[C@@H](C)[C@H](S)C(C)C'));
 });
+
+test('a charge on a ring of an assembly is in its name as a substituent too', async () => {
+  const { nameMolecule } = await import('../src/index.ts');
+  const named = (s: string) => nameMolecule(parseSmiles(s)).name;
+  assert.equal(named('OB(O)c1cccc(n1)-[n+]1ccccc1'), "([1,2'-bipyridin]-1-ium-6'-yl)boronic acid");
+  assert.equal(named('OB(O)c1cccc(n1)-c1cccc[n+]1C'), "(1'-methyl-[2,2'-bipyridin]-1'-ium-6-yl)boronic acid");
+});

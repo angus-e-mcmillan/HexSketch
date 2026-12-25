@@ -1604,6 +1604,9 @@ function nameOneSystematic(input: Molecule): string {
     const want = [...mol.atoms()].filter((x) => x.isotope === a.isotope && x.element === a.element).length;
     if (name.split(label).length - 1 !== want) throw new OutOfScope('isotopic labelling');
   }
+  // An ion's name says so: a path with no word for a charge must not drop it.
+  const net = [...mol.atoms()].reduce((q, a) => q + a.charge, 0);
+  if ((net > 0 && !/ium|onio/.test(name)) || (net < 0 && !/(ate|ide|ite)\b|ato|ido/.test(name.replace(/amido|ureido|imido|azido/g, '')))) throw new OutOfScope('the name does not state its charge');
   // Last check on the name itself: it must carry one descriptor for each centre and each double bond that
   // has a configuration, no fewer (one dropped on the way) and no more (one cited twice).
   // (A descriptor inside "bis(...)" or "tris(...)" stands for that many.)
@@ -3377,7 +3380,12 @@ class Namer {
       if (!best || cmpKey(key, best.key) < 0) best = { numbering, key };
     }
     const preText = this.prefixString(pre, best!.numbering, false);
-    const text = `${preText}${preText ? '-' : ''}${asm.ring!.template!.name}-${best!.numbering.get(a)}-yl`;
+    // Its cationic nitrogens: (1'-methyl-[2,2'-bipyridin]-1'-ium-6-yl).
+    const ium = asm.atoms.filter((x) => isRingCation(mol, x)).map((x) => best!.numbering.get(x)!).sort(compareLocant);
+    const ring = asm.ring!.template!.name;
+    if (ium.length && !/e\]$/.test(ring)) return null;
+    const stem = ium.length ? `${ium.length === 1 ? ring.replace(/e\]$/, ']') : ring}-${ium.join(',')}-${ium.length === 1 ? '' : multiplier(ium.length)}ium` : ring;
+    const text = `${preText}${preText ? '-' : ''}${stem}-${best!.numbering.get(a)}-yl`;
     return { text, complex: true, sortKey: sortKeyOf(text) };
   }
 
