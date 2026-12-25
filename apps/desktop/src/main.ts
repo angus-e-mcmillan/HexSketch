@@ -38,6 +38,12 @@ const api: AppApi = mountApp({
   firstRunGuide: true,
   openLinks: false,
   aboutLinks: true,
+  topTools: true,
+  // A window asks before it closes; this is for when it had no chance to.
+  drafts: true,
+  // The application has no server of its own: the website's takes feedback from it too.
+  feedbackUrl: 'https://hexsketch.com/api/feedback',
+  lookUp: async (name) => (await import('../../../packages/hexsketch/src/pubchem.ts')).findStructure(name),
   // A page belongs in the user's own browser, where their sign-ins are, not in
   // a second window of a structure editor.
   openExternal: (url) => openUrl(url).catch((err: unknown) => api.flash(`Could not open ${url}: ${native.reason(err)}`)),
@@ -57,7 +63,7 @@ const api: AppApi = mountApp({
         // named after it and it joins Open Recent; a picture exported from it
         // is neither.
         if (path && (kind === 'cdxml' || kind === 'mol')) {
-          unsaved.saved();
+          safe();
           await Promise.all([title(), installMenu()]);
         }
         if (path) api.flash(`Saved to ${path}`);
@@ -77,7 +83,13 @@ const api: AppApi = mountApp({
   },
 });
 
-const unsaved = new Unsaved(() => api.editor.doc.undoDepth);
+const unsaved = new Unsaved(() => api.editor.doc.revision);
+
+/** The drawing is on disk, or thrown away on purpose: nothing to ask about, and nothing to offer back next time. */
+function safe(): void {
+  unsaved.saved();
+  api.settled();
+}
 
 /**
  * Ask about work that has not been saved, and do what the answer says.
@@ -111,7 +123,7 @@ async function put(doc: native.NativeDocument): Promise<string | null> {
   // Save writes over, and the one Open Recent offers again.
   await native.adoptFile(doc.path);
   api.reveal();
-  unsaved.saved();
+  safe();
   await title();
   await installMenu();
   return null;
@@ -159,7 +171,7 @@ async function saveNow(): Promise<void> {
     if (format) {
       const written = await native.saveOpenFile({ text: serialise(format) });
       if (written) {
-        unsaved.saved();
+        safe();
         api.flash(`Saved to ${written}`);
         await title();
         return;
@@ -171,7 +183,7 @@ async function saveNow(): Promise<void> {
     const suggested = nameOf(path)?.replace(/\.[^.]*$/, '') ?? 'structure';
     const saved = await native.saveDialog(`${suggested}.cdxml`, 'cdxml', { text: serialise('cdxml') });
     if (saved) {
-      unsaved.saved();
+      safe();
       api.flash(`Saved to ${saved}`);
       await Promise.all([title(), installMenu()]);
     }
@@ -229,6 +241,9 @@ void listen<string>('menu', (event) => {
   // on nothing is the hardest kind of fault to notice, and the user is left
   // pressing an item that will never work without knowing why.
   if (!menu.run(api, id)) api.flash(`That menu item did nothing: HexSketch could not find "${id}"`);
+  // The system ticks an item itself when it is clicked, right or wrong: "Dark" chosen twice would lose its
+  // tick, and "Light" keep the one it had. Say again how things stand.
+  void menu.refresh(api, true).catch(() => {});
 });
 
 /** Report a window call that was refused, rather than leaving a dead menu item. */
@@ -238,7 +253,7 @@ const complain = (what: string) => (err: unknown) => api.flash(`Could not ${what
 async function startNew(): Promise<void> {
   if (!(await mayDiscard())) return;
   menu.run(api, 'File/New');
-  unsaved.saved();
+  safe();
   await native.closeFile();
   await title();
 }
@@ -264,19 +279,19 @@ async function installMenu(): Promise<void> {
   }
 }
 
-// Greying out and ticking follow the drawing, at most once a frame: the editor
-// changes many times during a drag, and the menu need only be right by the
-// time it is opened.
+// Greying out and ticking follow the drawing, a few times a second at most: the
+// editor changes many times during a drag, and the menu need only be right by
+// the time it is opened or its shortcut is pressed.
 let pending = 0;
 let wasChanged = false;
 api.editor.onChange(() => {
   if (pending) return;
-  pending = requestAnimationFrame(() => {
+  pending = window.setTimeout(() => {
     pending = 0;
     void menu.refresh(api).catch(() => {});
     // The title's dot, only when it has actually turned over.
     if (unsaved.changed !== wasChanged) { wasChanged = unsaved.changed; void title(); }
-  });
+  }, 60);
 });
 
 /** Ask AI: the chat, and the chemistry it brings, loaded the first time it is opened. */
@@ -337,10 +352,13 @@ void win.onCloseRequested(async (event) => {
   if (unsaved.changed) {
     event.preventDefault();
     if (await mayDiscard()) {
-      unsaved.saved();
+      safe();
       await win.close();
     }
+    return;
   }
+  // Closing with everything saved: there is no work here to bring back.
+  api.settled();
 });
 
 // Where the window was and how big, so it opens where it was left.

@@ -1,3 +1,5 @@
+import { keysFor, onMac } from './keys.ts';
+
 /**
  * Menus: the menu bar's drop-downs and the right-click context menu, with
  * submenus, check marks, shortcuts and panels (colour swatches) as items.
@@ -96,7 +98,7 @@ export function openMenu(items: MenuItem[], at: { x: number; y: number } | HTMLE
       row.disabled = disabled;
       row.innerHTML = `<span class="menu-check">${item.checked ? '✓' : ''}</span>${item.icon ? `<span class="menu-icon">${item.icon}</span>` : ''}<span class="menu-label"></span><span class="menu-key"></span>`;
       row.querySelector('.menu-label')!.textContent = item.label;
-      row.querySelector('.menu-key')!.textContent = item.submenu || item.panel ? '›' : item.shortcut ?? '';
+      row.querySelector('.menu-key')!.textContent = item.submenu || item.panel ? '›' : keysFor(item.shortcut ?? '', onMac());
       const opensChild = !!(item.submenu || item.panel);
       const openChild = () => {
         if (disabled) return;

@@ -1,4 +1,5 @@
 import { DEFAULT_PAGE, normalizePage, PAPERS, pageSize, type PageSettings, type PaperName } from '@hexsketch/core';
+import type { Appearance } from './theme.ts';
 
 /**
  * File > Document Settings: the page (A4, US Letter or a slide; portrait or
@@ -15,10 +16,14 @@ export interface ViewPrefs {
   /** Grid spacing in `units`. */
   gridSpacing: number;
   decimals: number;
+  /** View > Appearance. */
+  appearance: Appearance;
+  /** View > Sound Effects. */
+  sounds: boolean;
 }
 
 const KEY = 'hexsketch.prefs';
-export const DEFAULT_PREFS: ViewPrefs = { page: DEFAULT_PAGE, units: 'cm', rulers: true, grid: false, gridSpacing: 0.5, decimals: 4 };
+export const DEFAULT_PREFS: ViewPrefs = { page: DEFAULT_PAGE, units: 'cm', rulers: true, grid: false, gridSpacing: 0.5, decimals: 4, appearance: 'system', sounds: false };
 
 export function loadPrefs(): ViewPrefs {
   try {
@@ -31,6 +36,8 @@ export function loadPrefs(): ViewPrefs {
       grid: raw.grid ?? DEFAULT_PREFS.grid,
       gridSpacing: Number(raw.gridSpacing) > 0 ? Number(raw.gridSpacing) : DEFAULT_PREFS.gridSpacing,
       decimals: Number.isInteger(raw.decimals) ? Math.min(6, Math.max(0, raw.decimals!)) : DEFAULT_PREFS.decimals,
+      appearance: raw.appearance === 'light' || raw.appearance === 'dark' ? raw.appearance : 'system',
+      sounds: raw.sounds === true,
     };
   } catch { return { ...DEFAULT_PREFS }; }
 }
@@ -128,6 +135,7 @@ export function documentSettingsDialog(current: { page: PageSettings; prefs: Vie
       resolve({
         page,
         prefs: {
+          ...prefs,
           page,
           units: field<HTMLSelectElement>('units').value === 'in' ? 'in' : 'cm',
           rulers: field<HTMLInputElement>('rulers').checked,

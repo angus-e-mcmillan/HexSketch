@@ -1,3 +1,4 @@
+import { play } from './sound.ts';
 import './chat.css';
 import { writeCdxml } from '@hexsketch/core';
 import { analyze, compare, convert, drawingSummary, link, name, validate } from '@hexsketch/agent';
@@ -280,6 +281,7 @@ class Chat {
         if (this.or.isSignedOut(err)) this.or.setApiKey(null);
       }
     } finally {
+      if (!signal.aborted) play('done');
       this.stopStatus();
       this.busy = null;
       this.el.classList.remove('busy');

@@ -67,9 +67,9 @@ test('a drag still reads as a change once the stack is full', () => {
   // would have looked saved, and closing it would not have asked.
   const doc = new EditorDocument(chain(12), DEFAULT_STYLE);
   for (let i = 0; i < LIMIT + 100; i++) drag(doc);
-  const before = doc.undoDepth;
+  const before = doc.revision;
   drag(doc);
-  assert.notEqual(doc.undoDepth, before);
+  assert.notEqual(doc.revision, before);
 });
 
 test('the steps kept are the most recent ones', () => {
@@ -80,4 +80,18 @@ test('the steps kept are the most recent ones', () => {
   // Undone as far as it goes, the drawing is where it was LIMIT drags ago,
   // not where it started: the oldest steps are the ones that went.
   assert.ok([...doc.mol.atoms()][0]!.x > first, 'it went back further than the limit allows');
+});
+
+test('a state of the drawing keeps its number, and no two share one', () => {
+  const doc = new EditorDocument();
+  const add = () => doc.edit((mol) => { mol.addAtom({ element: 'C', x: mol.atomCount * 10, y: 0 }); });
+  add(); add(); add();
+  const saved = doc.revision;
+  doc.undo();
+  doc.redo();
+  assert.equal(doc.revision, saved, 'back where it was saved');
+  // Save, undo twice, draw one thing: a different drawing, which closing the window must ask about.
+  doc.undo(); doc.undo();
+  const seen = new Set([saved]);
+  for (let i = 0; i < 6; i++) { add(); assert.ok(!seen.has(doc.revision)); seen.add(doc.revision); }
 });

@@ -91,7 +91,7 @@ export const RING_FILL_COLORS = [
 ];
 
 /** Show a popover under `anchor`; closes on outside click or Escape. Returns the panel. */
-export function popover(anchor: HTMLElement, build: (panel: HTMLElement, close: () => void) => void, side: 'below' | 'right' = 'below'): HTMLElement {
+export function popover(anchor: HTMLElement, build: (panel: HTMLElement, close: () => void) => void, side: 'below' | 'right' | 'above' = 'below'): HTMLElement {
   document.querySelectorAll('.popover').forEach((p) => p.remove());
   const panel = document.createElement('div');
   panel.className = 'popover';
@@ -101,14 +101,15 @@ export function popover(anchor: HTMLElement, build: (panel: HTMLElement, close: 
   const close = () => { panel.remove(); document.removeEventListener('mousedown', outside, true); document.removeEventListener('keydown', esc, true); };
   const outside = (e: MouseEvent) => { if (!panel.contains(e.target as Node) && e.target !== anchor) close(); };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  const arm = () => { setTimeout(() => { document.addEventListener('mousedown', outside, true); document.addEventListener('keydown', esc, true); }); return panel; };
   build(panel, close);
   document.body.append(panel);
   // Keep it on screen.
   const pr = panel.getBoundingClientRect();
+  if (side === 'above') { panel.style.top = `${Math.max(4, r.top - pr.height - 6)}px`; if (pr.right > innerWidth - 8) panel.style.left = `${Math.max(4, Math.min(r.right, innerWidth - 12) - pr.width)}px`; return arm(); }
   if (pr.right > innerWidth - 4) panel.style.left = `${Math.max(4, innerWidth - pr.width - 4)}px`;
   if (pr.bottom > innerHeight - 4) panel.style.top = `${Math.max(4, innerHeight - pr.height - 4)}px`;
-  setTimeout(() => { document.addEventListener('mousedown', outside, true); document.addEventListener('keydown', esc, true); });
-  return panel;
+  return arm();
 }
 
 /** A grid of colour swatches with optional Custom… and Remove rows. */

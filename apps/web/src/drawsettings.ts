@@ -72,7 +72,7 @@ export function drawingSettingsDialog(current: { style: DrawingStyle; units: 'cm
               <legend>Atom labels</legend>
               <div class="ds-row"><span>Font</span><select name="labelFont">${fontOptions}</select><input name="labelSize" type="number" min="4" max="48" step="0.5" aria-label="Label size"> pt
                 <label class="ds-check ds-inline"><input name="labelBold" type="checkbox"> Bold</label></div>
-              <label class="ds-check"><input name="showTerminalCarbonLabels" type="checkbox"> Show terminal carbon labels (CH<sub>3</sub>)</label>
+              <label class="ds-check"><input name="showTerminalCarbonLabels" type="checkbox"> <span>Show terminal carbon labels (CH<sub>3</sub>)</span></label>
               <label class="ds-check"><input name="methylAsMe" type="checkbox"> Show methyl groups as Me</label>
             </fieldset>
             <fieldset>

@@ -20,6 +20,7 @@ body.desktop a { -webkit-user-drag: none; }
 
 /* Asking about work that has not been saved; see src/unsaved.ts. */
 dialog.unsaved {
+  background: var(--panel);
   border: none;
   border-radius: 10px;
   padding: 1.25rem 1.5rem 1rem;
@@ -28,7 +29,7 @@ dialog.unsaved {
   max-width: 28rem;
   box-shadow: 0 10px 40px rgb(0 0 0 / 30%);
   font: inherit;
-  color: inherit;
+  color: var(--ink);
 }
 dialog.unsaved::backdrop { background: rgb(0 0 0 / 25%); }
 dialog.unsaved .question { margin: 0 0 0.4rem; }
@@ -42,7 +43,10 @@ dialog.unsaved button {
   cursor: pointer;
   /* Never break a label across lines: "Save as CDXML…" is one thing. */
   white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
 }
 /* The answer that cannot lose anything is the one that looks like the answer. */
 dialog.unsaved button.primary { border: 1px solid var(--accent); background: var(--accent); color: #fff; }
-dialog.unsaved button.primary:hover { background: #2559b8; }
+dialog.unsaved button.primary:hover { background: var(--accent-deep); }

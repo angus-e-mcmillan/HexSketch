@@ -105,7 +105,7 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
   const file = of('File');
   // Everything after Drawing Settings belongs in Help on a desktop, where help
   // is its own menu rather than the foot of a long File menu.
-  const helpLabels = ['Getting Started Guide', 'Send Feedback…', 'Use with Claude…', 'Star on GitHub'];
+  const helpLabels = ['Getting Started Guide', 'Keyboard Shortcuts', 'Send Feedback…', 'Use with Claude…', 'Star on GitHub'];
   const inFile = file.filter((n) => !helpLabels.includes(n.label));
   const help = file.filter((n) => helpLabels.includes(n.label));
 
@@ -146,7 +146,8 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
     os('Edit/Cut', 'Cut', 'cut', 'CmdOrCtrl+X'),
     os('Edit/Copy', 'Copy', 'copy', 'CmdOrCtrl+C'),
     os('Edit/Paste', 'Paste', 'paste', 'CmdOrCtrl+V'),
-    ...edit.filter((n) => n.label !== 'Undo' && n.label !== 'Redo' && !n.separator),
+    // The editor has its own three for a browser's menu; here the system's are the ones that work everywhere.
+    ...edit.filter((n) => !['Undo', 'Redo', 'Cut', 'Copy', 'Paste'].includes(n.label) && !n.separator),
   ];
 
   // Full screen is ours and not the system's: on Linux the system's own item
@@ -201,6 +202,7 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
 
 /** Hand the bar to the operating system. */
 export async function install(api: Menus, recent: { path: string; name: string }[]): Promise<void> {
+  told = '';
   await invoke('set_menu', { tree: tree(api, recent) });
 }
 
@@ -217,9 +219,15 @@ export function states(api: Menus): State[] {
   return out;
 }
 
+/** What the bar was last told, so that it is told again only when something has turned over. */
+let told = '';
+
 /** Bring the bar up to date with the drawing. */
-export async function refresh(api: Menus): Promise<void> {
-  await invoke('update_menu', { states: states(api) });
+export async function refresh(api: Menus, evenIfSame = false): Promise<void> {
+  const now = states(api), key = JSON.stringify(now);
+  if (key === told && !evenIfSame) return;
+  told = key;
+  await invoke('update_menu', { states: now });
 }
 
 /**

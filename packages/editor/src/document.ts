@@ -5,7 +5,7 @@ import { cloneGroups, cloneObjects, type ObjectGroup, DEFAULT_PAGE, DEFAULT_STYL
  * with snapshot undo. Snapshots are cheap at drawing sizes and make every
  * command trivially reversible, including multi-step ones like ring fusion.
  */
-interface Snapshot { mol: Molecule; objects: DocObject[]; groups: ObjectGroup[]; style: DrawingStyle }
+interface Snapshot { mol: Molecule; objects: DocObject[]; groups: ObjectGroup[]; style: DrawingStyle; revision: number }
 
 /** How many steps back the drawing can be taken. */
 const UNDO_STEPS = 500;
@@ -40,10 +40,8 @@ export class EditorDocument {
    */
   #remember(step: Snapshot): void {
     this.#undo.push(step);
-    // Always upwards, so that a change still reads as a change once the stack
-    // is full and its length has stopped growing. Everything that watches this
-    // is asking whether the drawing moved on, not how far.
-    this.#edits++;
+    // What comes next is a state the drawing has never been in, so it gets a number never used.
+    this.#revision = ++this.#newest;
     if (this.#undo.length > UNDO_STEPS) this.#undo.shift();
   }
 
@@ -73,15 +71,21 @@ export class EditorDocument {
   }
 
   get canUndo(): boolean { return this.#undo.length > 0; }
-  /** Number of undoable steps (changes whenever an edit is recorded). */
-  get undoDepth(): number { return this.#undo.length + this.#edits; }
-  #edits = 0;
+  /**
+   * Which state the drawing is in. Every edit makes a new number, higher than any before, and undo and redo
+   * bring back the number along with the state. So the same number is the same drawing, which is what lets a
+   * window know its work is saved. (Counting steps could not: undo two, draw one, and the count was back
+   * where it had been at the save, with a different drawing.)
+   */
+  get revision(): number { return this.#revision; }
+  #revision = 0;
+  #newest = 0;
   get canRedo(): boolean { return this.#redo.length > 0; }
 
   // Styles are never changed in place (a new object each time), so the reference is enough. A caption with
   // nothing in it is one just started, not yet part of the drawing: a step undone must not bring it back.
-  #snap(): Snapshot { return { mol: this.mol.clone(), objects: cloneObjects(this.objects.filter((o) => o.kind !== 'text' || o.text !== '')), groups: cloneGroups(this.groups), style: this.style }; }
-  #restore(s: Snapshot) { this.mol = s.mol; this.objects = s.objects; this.groups = s.groups; this.style = s.style; }
+  #snap(): Snapshot { return { mol: this.mol.clone(), objects: cloneObjects(this.objects.filter((o) => o.kind !== 'text' || o.text !== '')), groups: cloneGroups(this.groups), style: this.style, revision: this.#revision }; }
+  #restore(s: Snapshot) { this.mol = s.mol; this.objects = s.objects; this.groups = s.groups; this.style = s.style; this.#revision = s.revision; }
 
   undo(): void {
     const prev = this.#undo.pop();
@@ -94,7 +98,8 @@ export class EditorDocument {
   redo(): void {
     const next = this.#redo.pop();
     if (!next) return;
-    this.#remember(this.#snap());
+    // Not #remember: this is a state the drawing has been in, and it keeps its number.
+    this.#undo.push(this.#snap());
     this.#restore(next);
     this.#emit();
   }

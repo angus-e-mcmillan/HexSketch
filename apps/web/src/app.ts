@@ -1,5 +1,5 @@
 import { alarming, screenHazards, HAZARD_DISCLAIMER, type Hazard, altTextFor, decodePayload, payloadFromPng, pngWithPayload, documentSize, layout2D, objectPoints, isSequence, readMolfile, writeMolfile, writeSmiles, readCdxmlDocument, readCdxmlPage, readCdxmlStyle, writeCdxml, aiSummary, readStructureLink, structureLink, ANALYSIS_ITEMS, DEFAULT_STYLE, Molecule, paletteId, PALETTES, type DocObject, type DrawingStyle, type PageSettings } from '@hexsketch/core';
-import { depict, toPdf, toSvg } from '@hexsketch/render';
+import { depict, toPdf, toSvg, type Depiction } from '@hexsketch/render';
 import { Editor, EditorDocument, type Tool } from '@hexsketch/editor';
 import { nameMolecule } from '@hexsketch/naming';
 import { ICONS } from './icons.ts';
@@ -12,6 +12,14 @@ import { documentSettingsDialog, drawRuler, loadPrefs, PT_PER, savePrefs } from 
 import { drawingSettingsDialog, loadStyleLibrary, saveStyleLibrary } from './drawsettings.ts';
 import { guideSeen, openGuide } from './guide.ts';
 import { openFeedback } from './feedback.ts';
+import { APPEARANCES, applyAppearance, onSystemAppearance } from './theme.ts';
+import { play, setSounds, soundFor, type Tally } from './sound.ts';
+import { ago, openDrafts, type Draft } from './drafts.ts';
+import { openQuickAdd } from './quickadd.ts';
+import { openShortcuts } from './shortcuts.ts';
+import { keysFor, onMac } from './keys.ts';
+import { printSheets } from './print.ts';
+import { brief, factsOf } from './facts.ts';
 
 /** Small icons for the Arrange menu: boxes lined up against a guide. */
 const box = (x: number, y: number, w: number, h: number) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="0.8"/>`;
@@ -67,6 +75,16 @@ export interface AppOptions {
    * belongs; in a browser they open in a new tab, as they always have.
    */
   openExternal?: (url: string) => void | Promise<void>;
+  /** Undo, redo and the quick-add box in the top bar (the standalone apps; in a chat the bar is full). */
+  topTools?: boolean;
+  /** Keep the drawing on this computer as it is made, and offer it again after a crash or a closed tab. */
+  drafts?: boolean;
+  /** Always the light window, whatever the user has set (a host that has its own idea of light and dark). */
+  lightOnly?: boolean;
+  /** Where Send Feedback goes, for a host that is not the website. */
+  feedbackUrl?: string;
+  /** Find a compound by name somewhere else, for quick add; only used when the user asks for it. */
+  lookUp?: (name: string) => Promise<{ name: string; smiles: string }>;
 }
 export interface AppApi {
   editor: Editor;
@@ -98,6 +116,10 @@ export interface AppApi {
    * there is one set of menus and not two that drift apart.
    */
   menus: MenuBarMenu[];
+  /** The drawing is saved, or thrown away on purpose: there is nothing to offer back until it changes again. */
+  settled: () => void;
+  /** Open the quick-add box. */
+  quickAdd: () => void;
 }
 
 /**
@@ -108,6 +130,9 @@ export interface AppApi {
  */
 export function mountApp(opts: AppOptions = {}): AppApi {
   let prefs = loadPrefs();
+  const dress = () => applyAppearance(opts.lightOnly ? 'light' : prefs.appearance);
+  dress();
+  setSounds(prefs.sounds);
   const styles = loadStyleLibrary();
   /** The style new documents start with: the user's default, else HexSketch's. */
   const newDocStyle = (): DrawingStyle => ({ ...(styles.defaultStyle ?? DEFAULT_STYLE) });
@@ -221,8 +246,11 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     palette.append(b);
   }
 
+  let shownTool = '';
   function syncPalette() {
     const t = JSON.stringify(editor.tool);
+    if (t === shownTool) return;
+    shownTool = t;
     for (const entry of PALETTE) {
       if (entry === 'gap') continue;
       const pressed = 'entries' in entry ? entry.entries.some((x) => JSON.stringify(x.tool) === t) : JSON.stringify(entry.tool) === t;
@@ -308,10 +336,19 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   /** File > Open: the host's own dialog where it has one, else the browser's file input. */
   const openPicker = () => (opts.files?.open ? opts.files.open() : $<HTMLInputElement>('fileInput').click());
 
+  const setPrefs = (change: Partial<typeof prefs>) => { prefs = { ...prefs, ...change }; savePrefs(prefs); };
   const viewToggles = (): MenuItem[] => [
-    { label: 'Show Rulers', checked: prefs.rulers, run: () => { prefs = { ...prefs, rulers: !prefs.rulers }; savePrefs(prefs); render(); } },
-    { label: 'Show Grid', checked: prefs.grid, run: () => { prefs = { ...prefs, grid: !prefs.grid }; savePrefs(prefs); render(); } },
+    { label: 'Show Rulers', checked: prefs.rulers, run: () => { setPrefs({ rulers: !prefs.rulers }); render(); } },
+    { label: 'Show Grid', checked: prefs.grid, run: () => { setPrefs({ grid: !prefs.grid }); render(); } },
   ];
+  const appearanceItems = (): MenuItem[] => APPEARANCES.map((a) => ({
+    label: a.label, checked: prefs.appearance === a.id, run: () => { setPrefs({ appearance: a.id }); dress(); drawRulers(); },
+  }));
+  onSystemAppearance(() => { dress(); drawRulers(); });
+  const print = () => {
+    if (!hasDrawing()) { flash('Nothing to print'); return; }
+    printSheets(editor.depiction, editor.doc.page);
+  };
 
   const menus: MenuBarMenu[] = [
     { title: 'File', items: () => [
@@ -321,12 +358,14 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       { label: 'Save as CDXML', shortcut: '⌘S', run: saveCdxml },
       { label: 'Save as MOL', run: () => download('structure.mol', writeMolfile(editor.doc.mol, editor.doc.style.bondLength, 'HexSketch structure'), 'chemical/x-mdl-molfile'), enabled: editor.doc.mol.atomCount > 0 },
       { label: 'Export', submenu: exportItems, enabled: hasDrawing() },
+      { label: 'Print…', shortcut: '⌘P', run: print, enabled: hasDrawing() },
       'sep',
       { label: 'Document Settings…', run: openDocumentSettings },
       { label: 'Drawing Settings…', run: openDrawingSettings },
       'sep',
       { label: 'Getting Started Guide', run: () => { void openGuide().then(() => wrapEl.focus()); } },
-      { label: 'Send Feedback…', run: () => { void openFeedback().then(() => wrapEl.focus()); } },
+      { label: 'Keyboard Shortcuts', run: shortcuts },
+      { label: 'Send Feedback…', run: () => { void openFeedback(opts.feedbackUrl).then(() => wrapEl.focus()); } },
       ...(opts.aboutLinks ? ['sep' as const,
         // Written out in full: a host that is not hexsketch.com has nothing
         // for "/ai" to be relative to.
@@ -338,19 +377,27 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       { label: 'Undo', shortcut: '⌘Z', run: () => editor.doc.undo(), enabled: editor.doc.canUndo },
       { label: 'Redo', shortcut: '⇧⌘Z', run: () => editor.doc.redo(), enabled: editor.doc.canRedo },
       'sep',
+      { label: 'Cut', shortcut: '⌘X', run: () => void cut(), enabled: hasSelection() },
+      { label: 'Copy', shortcut: '⌘C', run: () => void copy(), enabled: hasDrawing() },
+      { label: 'Paste', shortcut: '⌘V', run: () => void pasteFromMenu() },
       { label: 'Copy As', submenu: copyAsItems, enabled: hasDrawing() },
       { label: 'Copy for AI', run: copyForAI, enabled: editor.doc.mol.atomCount > 0 },
       { label: 'Copy Link', run: copyLink, enabled: hasDrawing() },
       { label: 'Select All', shortcut: '⌘A', run: () => editor.selectAll() },
       { label: 'Delete', shortcut: '⌫', run: () => editor.key('Delete', {}), enabled: hasSelection() },
+      'sep',
+      { label: 'Quick Add…', shortcut: '⌘K', run: quickAdd },
     ] },
     { title: 'View', items: () => [
       ...viewToggles(),
       'sep',
-      { label: 'Zoom In', shortcut: '⌘+', run: () => setZoom(zoom * 1.25) },
-      { label: 'Zoom Out', shortcut: '⌘−', run: () => setZoom(zoom / 1.25) },
-      { label: 'Actual Size', run: () => setZoom(1) },
+      { label: 'Zoom In', shortcut: '⌘+', run: () => zoomAbout(zoom * 1.25) },
+      { label: 'Zoom Out', shortcut: '⌘−', run: () => zoomAbout(zoom / 1.25) },
+      { label: 'Actual Size', run: () => zoomAbout(1) },
       { label: 'Fit to Window', shortcut: '⌘/', run: fitToWindow, enabled: hasDrawing() },
+      'sep',
+      ...(opts.lightOnly ? [] : [{ label: 'Appearance', submenu: appearanceItems }]),
+      { label: 'Sound Effects', checked: prefs.sounds, run: () => { setPrefs({ sounds: !prefs.sounds }); setSounds(prefs.sounds); play('ring'); } },
     ] },
     { title: 'Object', items: () => [
       ...groupItems(),
@@ -380,6 +427,59 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     ] },
   ];
   menuBar($('menu'), menus);
+
+  function shortcuts() { void openShortcuts().then(() => wrapEl.focus()); }
+
+  /** Cmd+K: draw a structure by name or SMILES, or run a command (quickadd.ts). */
+  function quickAdd() {
+    commitEditor();
+    void openQuickAdd({
+      menus, ...(opts.lookUp ? { lookUp: opts.lookUp } : {}),
+      insert(mol, name) {
+        const had = new Set([...editor.doc.mol.atoms()].map((a) => a.id));
+        editor.insertLaidOut(mol, viewCentre());
+        // In hand at once, so it can be dragged to where it is wanted.
+        if (editor.tool.kind === 'select') editor.selectAtoms([...editor.doc.mol.atoms()].map((a) => a.id).filter((id) => !had.has(id)));
+        if (!drawingInView()) revealDrawing();
+        flash(`Added ${name.length > 60 ? 'the structure' : name}`);
+      },
+    }).then(() => wrapEl.focus());
+  }
+
+  // Undo, redo, quick add and the zoom, where the hand can find them without a menu.
+  const zoomEl = $('zoom');
+  const TOP_ICONS = {
+    undo: '<path d="M8.5 5 4.5 9l4 4"/><path d="M4.5 9H14a5 5 0 0 1 0 10h-3"/>',
+    redo: '<path d="m15.5 5 4 4-4 4"/><path d="M19.5 9H10a5 5 0 0 0 0 10h3"/>',
+    find: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/>',
+  };
+  const topIcon = (body: string) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  const topButton = (className: string, title: string, html: string, run: () => void) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className, title, innerHTML: html });
+    b.setAttribute('aria-label', title);
+    b.addEventListener('click', () => { run(); });
+    return b;
+  };
+  const undoButton = topButton('top-tool', `Undo (${keysFor('⌘Z', onMac())})`, topIcon(TOP_ICONS.undo), () => { commitEditor(); editor.doc.undo(); wrapEl.focus(); });
+  const redoButton = topButton('top-tool', `Redo (${keysFor('⇧⌘Z', onMac())})`, topIcon(TOP_ICONS.redo), () => { commitEditor(); editor.doc.redo(); wrapEl.focus(); });
+  if (opts.topTools) {
+    zoomEl.before(
+      topButton('find', 'Quick add: draw a structure by name or SMILES, or run a command', `${topIcon(TOP_ICONS.find)}<span>Add by name or SMILES</span><kbd>${keysFor('⌘K', onMac())}</kbd>`, quickAdd),
+      undoButton, redoButton,
+    );
+    editor.onChange(() => { undoButton.disabled = !editor.doc.canUndo; redoButton.disabled = !editor.doc.canRedo; });
+    undoButton.disabled = redoButton.disabled = true;
+  }
+  // The zoom opens the sizes people ask for.
+  zoomEl.setAttribute('role', 'button');
+  zoomEl.tabIndex = 0;
+  zoomEl.title = 'Zoom';
+  const zoomMenu = () => openMenu([
+    ...[0.5, 0.75, 1, 1.5, 2, 4].map((z) => ({ label: `${z * 100}%`, checked: Math.abs(zoom - z) < 0.005, run: () => zoomAbout(z) })),
+    'sep', { label: 'Fit to Window', shortcut: '⌘/', run: fitToWindow, enabled: hasDrawing() },
+  ], zoomEl);
+  zoomEl.addEventListener('click', zoomMenu);
+  zoomEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); zoomMenu(); } });
 
   function expandLabel() {
     if (!editor.expandLabels()) flash("Nothing to expand: select a peptide (H-Ala-Gly-OH), an oligonucleotide (5'-ACGT-3') or an abbreviated label (Ph, OMe, Boc…)");
@@ -724,13 +824,19 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     drawRuler(rulerY, 'y', { origin: p.top - ry.top, zoom, units: prefs.units, pointer: pointer ? pointer.y - ry.top : null });
   }
   wrapEl.addEventListener('scroll', drawRulers, { passive: true });
-  window.addEventListener('resize', drawRulers);
+  // Whatever changes the size of the canvas: the window, the chat or the notes opening beside it.
+  new ResizeObserver(drawRulers).observe(area);
   wrapEl.addEventListener('pointermove', (e) => { pointer = { x: e.clientX, y: e.clientY }; drawRulers(); });
   wrapEl.addEventListener('pointerleave', () => { pointer = null; drawRulers(); });
 
   /** Page size, grid and page breaks for the current settings and zoom. */
+  let laidOut = '';
   function layoutPage() {
+    const key = JSON.stringify([editor.doc.page, zoom, prefs.grid, prefs.gridSpacing, prefs.units]);
+    if (key === laidOut) return;
+    laidOut = key;
     const doc = documentSize(editor.doc.page);
+    pageEl.style.setProperty('--sheet', `${doc.w * zoom}px`);
     pageEl.style.width = `${doc.w * zoom}px`;
     pageEl.style.height = `${doc.h * zoom}px`;
     gridEl.hidden = !prefs.grid;
@@ -748,8 +854,20 @@ export function mountApp(opts: AppOptions = {}): AppApi {
 
   function setZoom(z: number) {
     zoom = Math.min(8, Math.max(0.25, z));
-    $('zoom').textContent = `${Math.round(zoom * 100)}%`;
+    zoomEl.textContent = `${Math.round(zoom * 100)}%`;
     render();
+  }
+
+  /** Zoom with one point staying where it is on screen: the pointer, or the middle of the view. */
+  function zoomAbout(z: number, at?: { clientX: number; clientY: number }) {
+    const w = wrapEl.getBoundingClientRect();
+    const fixed = at ?? { clientX: w.left + wrapEl.clientWidth / 2, clientY: w.top + viewHeight() / 2 };
+    const p = toPage(fixed);
+    commitCaption();
+    setZoom(z);
+    const r = pageEl.getBoundingClientRect();
+    wrapEl.scrollLeft += r.left + p.x * zoom - fixed.clientX;
+    wrapEl.scrollTop += r.top + p.y * zoom - fixed.clientY;
   }
 
   function onPhone() { return window.matchMedia('(max-width: 520px)').matches; }
@@ -772,7 +890,8 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     const b = editor.depiction.bounds;
     if (!Number.isFinite(b.x0) || b.x1 - b.x0 < 1) return;
     const w = wrapEl.clientWidth - 80, h = viewHeight() - 80;
-    setZoom(Math.min(w / (b.x1 - b.x0), h / (b.y1 - b.y0)));
+    // A small molecule is brought close, not blown up until its letters fill the screen.
+    setZoom(Math.min(3, w / (b.x1 - b.x0), h / (b.y1 - b.y0)));
     centreOn(b);
   }
 
@@ -790,32 +909,61 @@ export function mountApp(opts: AppOptions = {}): AppApi {
 
   // ------------------------------------------------------------------ drawing
 
+  // The drawing is redrawn only when it has changed. Hovering, selecting and dragging a box
+  // touch nothing but the overlay above it, so they stay quick however much is on the sheet.
+  let drawn: Depiction | null = null;
+  let drawnBox = '', drawnOver = '';
+  let picture: SVGSVGElement | null = null, over: SVGGElement | null = null;
   function render() {
     layoutPage();
     const doc = documentSize(editor.doc.page);
-    const { svg, depiction } = editor.render({ padding: 0 });
+    const { depiction, overlay } = editor.layers();
     const b = depiction.bounds;
     // Position the SVG so its viewBox maps 1 pt to `zoom` px at the right page offset.
     const pad = 40;
     const x0 = Math.min(b.x0, 0) - pad, y0 = Math.min(b.y0, 0) - pad;
     const x1 = Math.max(b.x1, doc.w) + pad, y1 = Math.max(b.y1, doc.h) + pad;
-    drawingEl.innerHTML = svg.replace(/width="[^"]*" height="[^"]*" viewBox="[^"]*"/,
-      `width="${(x1 - x0) * zoom}" height="${(y1 - y0) * zoom}" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" style="left:${x0 * zoom}px;top:${y0 * zoom}px"`);
+    if (depiction !== drawn || !picture) {
+      drawn = depiction;
+      drawingEl.innerHTML = toSvg(depiction, { padding: 0 }).replace('</svg>', '<g class="overlay"></g></svg>');
+      picture = drawingEl.querySelector('svg')!;
+      over = picture.querySelector<SVGGElement>('g.overlay')!;
+      drawnBox = drawnOver = '';
+    }
+    const box = `${x0} ${y0} ${x1 - x0} ${y1 - y0}`;
+    if (drawnBox !== `${box}@${zoom}`) {
+      drawnBox = `${box}@${zoom}`;
+      picture.setAttribute('viewBox', box);
+      picture.setAttribute('width', String((x1 - x0) * zoom));
+      picture.setAttribute('height', String((y1 - y0) * zoom));
+      picture.style.left = `${x0 * zoom}px`;
+      picture.style.top = `${y0 * zoom}px`;
+    }
+    if (overlay !== drawnOver) { drawnOver = overlay; over!.innerHTML = overlay; }
     syncPalette();
     renderStatus();
     drawRulers();
   }
 
+  /** The status bar says what the tool in hand does, or what can be done with what is under the pointer. */
   function renderStatus() {
-    const t = editor.tool;
-    const name = t.kind === 'bond' ? `${t.bond} bond` : t.kind === 'ring' ? `${t.size}-ring${t.aromatic ? ' (aromatic)' : ''}`
-      : t.kind === 'arrow' ? (t.arc !== undefined ? `${Math.abs(t.arc)}° arc ${t.arc >= 0 ? '(anticlockwise)' : '(clockwise)'}` : `${t.arrow} arrow`)
-      : t.kind === 'shape' ? `${t.shape}` : t.kind === 'charge' ? `${t.delta > 0 ? 'positive' : 'negative'} charge (click an atom)` : t.kind;
-    const h = editor.hover;
-    const over = h.kind === 'atom' ? ' · over atom: letters set labels, digits sprout, +/− charge'
-      : h.kind === 'bond' ? ' · over bond: 1/2/3 order, l/c/r position, w/h/b/y style, digits fuse rings' : '';
-    if (editor.placingCopy) { if (!flashTimer) $('status').textContent = 'Placing a copy: click to put it down, Option+click to put down several, Esc to stop'; return; }
-    if (!flashTimer) $('status').textContent = `Tool: ${name}${over}`;
+    if (flashTimer) return;
+    const t = editor.tool, h = editor.hover;
+    const curly = t.kind === 'arrow' && t.curly;
+    const hint = editor.placingCopy ? `Placing a copy: click to put it down, ${onMac() ? 'Option' : 'Alt'}+click to put down several, Esc to stop`
+      : h.kind === 'atom' ? 'On an atom: a letter sets its label, a number adds a group, + and − its charge'
+      : h.kind === 'bond' ? 'On a bond: 1 2 3 set its order, w h b y its style, 5 to 8 fuse a ring'
+      : t.kind === 'select' ? `Select: click, double-click a whole structure, or drag ${t.mode === 'lasso' ? 'round' : 'a box over'} what you want`
+      : t.kind === 'bond' ? `${t.bond[0]!.toUpperCase()}${t.bond.slice(1)} bond: click to draw one, drag to aim it`
+      : t.kind === 'chain' ? 'Chain: drag to draw it as long as you like'
+      : t.kind === 'ring' ? `${t.aromatic ? (t.size === 6 ? 'Benzene' : 'Cyclopentadiene') : `Ring of ${t.size}`}: click the sheet, or an atom or bond to build it there`
+      : t.kind === 'arrow' ? (t.arc !== undefined ? `${Math.abs(t.arc)}° arc, ${t.arc >= 0 ? 'anticlockwise' : 'clockwise'}: drag to draw it` : curly ? 'Curly arrow: drag from the electrons to where they go' : 'Arrow: drag to draw it')
+      : t.kind === 'shape' ? `${t.shape[0]!.toUpperCase()}${t.shape.slice(1)}: drag to draw it`
+      : t.kind === 'charge' ? `${t.delta > 0 ? 'Positive' : 'Negative'} charge: click an atom`
+      : t.kind === 'eraser' ? 'Eraser: click an atom, a bond or an object'
+      : 'Text: click the sheet for a caption, or an atom for its label';
+    const el = $('status');
+    if (el.textContent !== hint) el.textContent = hint;
   }
 
   editor.onChange(render);
@@ -836,7 +984,11 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   let hazards: Hazard[] = [];
   let hazardTimer = 0;
   const LEVEL_WORD = { danger: 'Danger', warning: 'Warning', note: 'Note' } as const;
+  /** The drawing as last screened: pointing at things and selecting them changes nothing here. */
+  let screened: Depiction | null = null;
   function checkHazards() {
+    if (screened === editor.depiction) return;
+    screened = editor.depiction;
     // Abbreviations drawn out first: an N3 or NO2 label is an azide or a nitro group.
     const copy = new Editor(new EditorDocument(editor.doc.mol.clone(), editor.doc.style));
     copy.expandLabels();
@@ -851,7 +1003,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     hazardChip.textContent = `⚠ ${top.title}${shown.length > 1 ? ` +${shown.length - 1}` : ''}`;
     hazardChip.title = 'Safety screening: click for details';
   }
-  editor.onChange(() => { clearTimeout(hazardTimer); hazardTimer = window.setTimeout(checkHazards, 250); });
+  editor.onChange(() => { if (screened === editor.depiction) return; clearTimeout(hazardTimer); hazardTimer = window.setTimeout(checkHazards, 250); });
   checkHazards();
   hazardChip.addEventListener('click', () => {
     popover(hazardChip, (panel, close) => {
@@ -872,7 +1024,70 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       foot.className = 'hazard-foot';
       foot.textContent = HAZARD_DISCLAIMER;
       panel.append(foot);
-    });
+    }, 'above');
+  });
+
+  // ------------------------------------------------- what the structure weighs
+
+  /** Formula and weight of the structure in hand, bottom right; a click gives the rest, ready to copy (facts.ts). */
+  const factChip = Object.assign(document.createElement('button'), { type: 'button', className: 'facts-chip', hidden: true, title: 'Name, formula and masses' });
+  $('status').after(factChip);
+  /** The selected structures, whole; with nothing selected, everything drawn. */
+  function inHand(): Molecule {
+    const sel = editor.selection.atoms;
+    if (!sel.size) return editor.analysisMolecule();
+    const mol = editor.doc.mol.clone();
+    for (const f of editor.doc.mol.fragments()) if (!f.some((a) => sel.has(a))) for (const a of f) mol.removeAtom(a);
+    return mol;
+  }
+  let factKey: [Depiction, string] | null = null;
+  let factTimer = 0;
+  function showFacts() {
+    const key: [Depiction, string] = [editor.depiction, [...editor.selection.atoms].join()];
+    if (factKey?.[0] === key[0] && factKey[1] === key[1]) return;
+    factKey = key;
+    let text: string | null = null;
+    try {
+      const mol = inHand(), n = mol.fragments().length;
+      text = n > 1 && !editor.selection.atoms.size ? `${n} structures` : brief(mol);
+    } catch { /* a label with no formula: say nothing */ }
+    factChip.hidden = !text;
+    factChip.textContent = text ?? '';
+  }
+  editor.onChange(() => { clearTimeout(factTimer); factTimer = window.setTimeout(showFacts, 90); });
+  factChip.addEventListener('click', () => {
+    popover(factChip, (panel, close) => {
+      panel.classList.add('facts');
+      const mol = inHand();
+      let name: string | null = null;
+      try { name = nameMolecule(mol).name; } catch { /* it has none HexSketch is sure of */ }
+      for (const f of factsOf(mol, name, prefs.decimals)) {
+        const row = Object.assign(document.createElement('button'), { type: 'button', className: 'fact', title: `Copy ${f.text}`, innerHTML: '<span></span><b></b>' });
+        row.querySelector('span')!.textContent = f.label;
+        row.querySelector('b')!.textContent = f.text;
+        row.addEventListener('click', () => {
+          navigator.clipboard.writeText(f.text).then(() => { flash(`Copied: ${f.text.length > 60 ? f.label : f.text}`); play('copy'); }).catch(() => flash('Copy failed: the browser blocked clipboard access'));
+          close();
+          wrapEl.focus();
+        });
+        panel.append(row);
+      }
+      panel.append(Object.assign(document.createElement('p'), { className: 'hazard-foot', textContent: 'Click a line to copy it.' }));
+    }, 'above');
+  });
+
+  // -------------------------------------------------------------------- sound
+
+  const tally = (): Tally => ({
+    edits: editor.doc.revision, atoms: editor.doc.mol.atomCount, bonds: [...editor.doc.mol.bonds()].length, objects: editor.doc.objects.length,
+    labels: [...editor.doc.mol.atoms()].map((a) => `${a.label ?? a.element}${a.charge}`).join(),
+  });
+  let heard = tally();
+  editor.onChange(() => {
+    if (editor.doc.revision === heard.edits) return;
+    const now = tally(), sound = soundFor(heard, now);
+    heard = now;
+    if (sound) play(sound);
   });
 
   // ------------------------------------------------------------------- events
@@ -932,6 +1147,14 @@ export function mountApp(opts: AppOptions = {}): AppApi {
 
   wrapEl.addEventListener('pointerdown', (e) => {
     if (pinchEvent(e)) return;
+    // The middle button takes hold of the sheet, whatever the tool.
+    if (e.button === 1) {
+      e.preventDefault();
+      pan = { id: e.pointerId, x: e.clientX, y: e.clientY, left: wrapEl.scrollLeft, top: wrapEl.scrollTop, page: toPage(e), moved: true };
+      wrapEl.setPointerCapture(e.pointerId);
+      wrapEl.classList.add('panning');
+      return;
+    }
     if (e.button !== 0 || e.target === labelEditor) return;
     commitLabel();
     commitCaption();
@@ -977,7 +1200,8 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     const structures = sel.atoms.size > 0;
     const peptide = [...sel.objects].some((id) => { const c = editor.doc.objects.find((x) => x.id === id); return c?.kind === 'text' && !c.analysis && isSequence(c.text.trim()); });
     items.push(
-      { label: 'Copy', shortcut: '⌘C', run: () => { const src = copySource(); copyStructure(src.mol, editor.doc.style, src.objects, src.groups).then((c) => { void rememberCopy(c.png, c.alt); flash('Copied: paste into Word, PowerPoint or Google Docs; copy it back to edit'); }).catch(() => flash('Copy failed: the browser blocked clipboard access')); } },
+      { label: 'Cut', shortcut: '⌘X', run: () => void cut() },
+      { label: 'Copy', shortcut: '⌘C', run: () => void copy() },
       { label: 'Copy As', submenu: copyAsItems },
       'sep',
     );
@@ -1050,6 +1274,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       if (e.pointerId !== pan.id) return;
       const { page, moved } = pan;
       pan = null;
+      wrapEl.classList.remove('panning');
       // A tap, not a scroll: select what is under the finger (or clear the selection).
       if (!moved) {
         editor.pointerDown({ ...page, time: e.timeStamp, touch: true });
@@ -1063,14 +1288,25 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   // The browser took the gesture over (a scroll or a page zoom): draw nothing.
   wrapEl.addEventListener('pointercancel', (e) => {
     if (pinchEvent(e)) return;
-    if (pan?.id === e.pointerId) { pan = null; return; }
+    if (pan?.id === e.pointerId) { pan = null; wrapEl.classList.remove('panning'); return; }
     editor.cancelGesture();
   });
   wrapEl.addEventListener('wheel', (e) => {
     if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
-    setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+    // A trackpad pinch comes as many small steps, a wheel as a few big ones: each moves by its own size.
+    const step = e.deltaMode ? e.deltaY * 16 : e.deltaY;
+    zoomAbout(zoom * Math.exp(-Math.max(-14, Math.min(14, step)) * 0.01), e);
   }, { passive: false });
+  // Safari, and with it the Mac app, says a trackpad pinch in events of its own.
+  interface PinchEvent extends UIEvent { scale: number; clientX: number; clientY: number }
+  let gestureZoom = 1;
+  wrapEl.addEventListener('gesturestart', (e) => { e.preventDefault(); gestureZoom = zoom; });
+  wrapEl.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    // On a touch screen the fingers themselves are followed, above.
+    if (!fingers.size) zoomAbout(gestureZoom * (e as PinchEvent).scale, e as PinchEvent);
+  });
 
   /**
    * What to copy or export: the selection if there is one, else everything.
@@ -1081,7 +1317,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
 
   // The clipboard picture is prepared ahead of time, so Copy can write it at once:
   // Safari only allows clipboard writes made immediately in response to the key press.
-  const copyFingerprint = () => `${editor.doc.undoDepth}|${[...editor.selection.atoms].join(',')}|${[...editor.selection.objects].join(',')}|${editor.doc.mol.atomCount}|${editor.doc.objects.length}`;
+  const copyFingerprint = () => `${editor.doc.revision}|${[...editor.selection.atoms].join(',')}|${[...editor.selection.objects].join(',')}|${editor.doc.mol.atomCount}|${editor.doc.objects.length}`;
   // It is redone only once editing pauses, and never two at a time (overlapping
   // renders of a large drawing exhausted Safari's memory and froze the page).
   let prepared: { key: string; html: string; plain: string; png: Blob; alt: string } | null = null;
@@ -1090,50 +1326,102 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   function prepareCopy() {
     if (prepared?.key === copyFingerprint()) return;
     clearTimeout(prepTimer);
-    prepTimer = window.setTimeout(runPrepare, 400);
+    // A drawing that takes a while to picture waits for a longer pause, so it never gets in the way of the next stroke.
+    prepTimer = window.setTimeout(runPrepare, prepareTook > 120 ? 1500 : 400);
   }
+  let prepareTook = 0;
   async function runPrepare() {
     if (preparing) { prepareCopy(); return; }
     const key = copyFingerprint();
     if (prepared?.key === key) return;
     if (!editor.doc.mol.atomCount && !editor.doc.objects.length) { prepared = null; return; }
     preparing = true;
+    const began = performance.now();
     try {
       const src = copySource();
       const c = await clipboardContent(src.mol, editor.doc.style, src.objects, src.groups);
       if (copyFingerprint() === key) prepared = { key, html: c.html, plain: c.plain, png: c.png, alt: c.alt };
     } catch (err) { console.error(err); }
     preparing = false;
+    prepareTook = performance.now() - began;
     if (prepared?.key !== copyFingerprint()) prepareCopy();
   }
   editor.onChange(prepareCopy);
 
-  document.addEventListener('copy', (e) => {
-    if (e.target === labelEditor || captionEditor.isOpen() || (!editor.doc.mol.atomCount && !editor.doc.objects.length)) return;
-    e.preventDefault();
-    const ok = () => flash('Copied: paste into Word, PowerPoint or Google Docs; copy it back to edit');
-    if (prepared?.key === copyFingerprint() && e.clipboardData) {
-      // Synchronous: a PNG in HTML whose alt text carries the structure, which Word keeps.
-      e.clipboardData.setData('text/html', prepared.html);
-      e.clipboardData.setData('text/plain', prepared.plain);
-      void rememberCopy(prepared.png, prepared.alt);
-      ok();
-      return;
-    }
-    // Just edited: write when ready (the browser holds the clipboard open for the promises).
+  const COPIED = 'Copied: paste into Word, PowerPoint or Google Docs; copy it back to edit';
+  /** Copy what is selected (or everything) through the async clipboard: from a menu, or when the picture is not ready yet. */
+  async function copy(): Promise<boolean> {
     const src = copySource();
-    copyStructure(src.mol, editor.doc.style, src.objects, src.groups).then((c) => { void rememberCopy(c.png, c.alt); ok(); })
-      .catch((err) => { console.error(err); flash('Copy failed: the browser blocked clipboard access; try again'); });
+    try {
+      const c = await copyStructure(src.mol, editor.doc.style, src.objects, src.groups);
+      void rememberCopy(c.png, c.alt);
+      flash(COPIED);
+      play('copy');
+      return true;
+    } catch (err) {
+      console.error(err);
+      flash('Copy failed: the browser blocked clipboard access; try again');
+      return false;
+    }
+  }
+  /** Cut only what was copied: if the copy fails, the drawing stays. */
+  async function cut(): Promise<void> {
+    const key = copyFingerprint();
+    if (!hasSelection()) { flash('Select what to cut first'); return; }
+    if (await copy() && copyFingerprint() === key) { editor.deleteSelection(); flash('Cut: paste to put it back'); }
+  }
+
+  /** The browser's own copy and cut. True when the clipboard has been filled at once. */
+  function copyEvent(e: ClipboardEvent): boolean {
+    if (prepared?.key !== copyFingerprint() || !e.clipboardData) return false;
+    // Synchronous: a PNG in HTML whose alt text carries the structure, which Word keeps.
+    e.clipboardData.setData('text/html', prepared.html);
+    e.clipboardData.setData('text/plain', prepared.plain);
+    void rememberCopy(prepared.png, prepared.alt);
+    flash(COPIED);
+    play('copy');
+    return true;
+  }
+  /** Copying text from a dialog, the chat or a caption is the browser's business. */
+  const notOurs = (e: ClipboardEvent) => e.target === labelEditor || captionEditor.isOpen()
+    || (e.target instanceof Element && !!e.target.closest('input, textarea, dialog, .chat, .notes'));
+  document.addEventListener('copy', (e) => {
+    if (notOurs(e) || !hasDrawing()) return;
+    e.preventDefault();
+    // Just edited: written when ready (the browser holds the clipboard open for the promises).
+    if (!copyEvent(e)) void copy();
+  });
+  document.addEventListener('cut', (e) => {
+    if (notOurs(e) || !hasDrawing()) return;
+    e.preventDefault();
+    if (!hasSelection()) { flash('Select what to cut first'); return; }
+    if (copyEvent(e)) { editor.deleteSelection(); flash('Cut: paste to put it back'); } else void cut();
   });
 
-  document.addEventListener('paste', async (e) => {
+  /** Edit > Paste: ask the browser for the clipboard, which it may refuse; the keys always work. */
+  async function pasteFromMenu(): Promise<void> {
+    try {
+      const got = { html: '', plain: '', files: [] as File[], types: [] as string[] };
+      for (const item of await navigator.clipboard.read()) for (const type of item.types) {
+        got.types.push(type);
+        const blob = await item.getType(type);
+        if (type === 'text/html') got.html = await blob.text();
+        else if (type === 'text/plain') got.plain = await blob.text();
+        else if (type.startsWith('image/')) got.files.push(new File([blob], 'clipboard', { type }));
+      }
+      await pasteIn(got);
+    } catch { flash(`The browser keeps the clipboard to itself here: press ${keysFor('⌘V', onMac())} to paste`); }
+  }
+
+  document.addEventListener('paste', (e) => {
     if (e.target === labelEditor || !e.clipboardData) return;
-    if (captionEditor.isOpen()) return;
+    if (captionEditor.isOpen() || (e.target instanceof Element && e.target.closest('input, textarea, dialog, .chat'))) return;
     e.preventDefault();
     // Read everything now: the clipboard is only readable during the event, before any await.
-    const html = e.clipboardData.getData('text/html'), plain = e.clipboardData.getData('text/plain');
-    const types = [...e.clipboardData.types];
-    const files = Array.from(e.clipboardData.files);
+    void pasteIn({ html: e.clipboardData.getData('text/html'), plain: e.clipboardData.getData('text/plain'), types: [...e.clipboardData.types], files: Array.from(e.clipboardData.files) });
+  });
+
+  async function pasteIn({ html, plain, types, files }: { html: string; plain: string; types: string[]; files: File[] }) {
     const snapshot = { getData: (t: string) => (t === 'text/html' ? html : t === 'text/plain' ? plain : '') };
     let found = await structureFromClipboard(snapshot);
     // The structure stored inside the picture itself (Word's HTML keeps the original PNG).
@@ -1164,8 +1452,9 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     const xs = [...found.mol.atoms()].map((a) => a.x).concat(found.objects.flatMap((o) => objectPoints(o).map((p) => p.x)));
     const dx = existing.length && xs.length ? Math.max(...existing.map((a) => a.x)) + 40 - Math.min(...xs) : 0;
     editor.insertDrawing(found, dx, 0);
+    if (!drawingInView()) revealDrawing();
     flash('Pasted an editable structure');
-  });
+  }
 
   let flashTimer = 0;
   function flash(msg: string) {
@@ -1181,12 +1470,16 @@ export function mountApp(opts: AppOptions = {}): AppApi {
 
   window.addEventListener('keydown', (e) => {
     // Typing in a caption, a label or any dialog is not a drawing hotkey.
-    if (e.target === labelEditor || captionEditor.isOpen() || (e.target instanceof Element && e.target.closest('dialog'))) return;
+    if (e.target === labelEditor || captionEditor.isOpen() || (e.target instanceof Element && e.target.closest('dialog, input, textarea, select'))) return;
     const cmd = e.metaKey || e.ctrlKey;
     // ChemDraw: Shift+Cmd+> magnify, Shift+Cmd+< reduce, Cmd+/ fit to window.
-    if (cmd && (e.key === '=' || e.key === '+' || e.key === '>' || (e.shiftKey && e.key === '.'))) { e.preventDefault(); setZoom(zoom * 1.25); return; }
-    if (cmd && (e.key === '-' || e.key === '<' || (e.shiftKey && e.key === ','))) { e.preventDefault(); setZoom(zoom / 1.25); return; }
+    if (cmd && (e.key === '=' || e.key === '+' || e.key === '>' || (e.shiftKey && e.key === '.'))) { e.preventDefault(); zoomAbout(zoom * 1.25); return; }
+    if (cmd && (e.key === '-' || e.key === '<' || (e.shiftKey && e.key === ','))) { e.preventDefault(); zoomAbout(zoom / 1.25); return; }
     if (cmd && e.key === '/') { e.preventDefault(); fitToWindow(); return; }
+    if (cmd && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); quickAdd(); return; }
+    if (cmd && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); print(); return; }
+    // "?" away from the drawing: the card of shortcuts.
+    if (!cmd && e.key === '?' && editor.hover.kind === 'none') { e.preventDefault(); shortcuts(); return; }
     // Cmd+D copy as CDXML, Option+Cmd+C copy as SMILES (ChemDraw's shortcuts).
     if (cmd && e.key === 'd' && !e.shiftKey) {
       e.preventDefault();
@@ -1267,6 +1560,66 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     $('menu').append(b);
   }
 
+  // ------------------------------------------------------------------ drafts
+
+  const drafts = opts.drafts ? openDrafts() : null;
+  /** The edit at which the drawing was last safe elsewhere; until it changes there is nothing to keep. */
+  let settledAt: number | null = null;
+  let draftTimer = 0, keptAt = editor.doc.revision;
+  function keepDraft() {
+    clearTimeout(draftTimer);
+    if (!drafts || keptAt === editor.doc.revision || settledAt === editor.doc.revision) return;
+    keptAt = editor.doc.revision;
+    const { mol, objects, style, page, groups } = editor.doc, n = mol.atomCount, m = objects.length;
+    const count = (k: number, what: string) => `${k} ${what}${k === 1 ? '' : 's'}`;
+    drafts.keep(n || m ? writeCdxml(mol, style, objects, { page, groups }) : '', n ? count(n, 'atom') : count(m, 'object'));
+  }
+  if (drafts) {
+    editor.onChange(() => { if (keptAt !== editor.doc.revision) { clearTimeout(draftTimer); draftTimer = window.setTimeout(keepDraft, 700); } });
+    // The last moment there is.
+    window.addEventListener('pagehide', keepDraft);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) keepDraft(); });
+  }
+  const readDraft = (d: Draft) => ({ ...readCdxmlDocument(d.cdxml), style: readCdxmlStyle(d.cdxml, editor.doc.style), page: readCdxmlPage(d.cdxml) });
+
+  /** A reloaded page has its drawing back as it was. */
+  function takeUpOwnDraft(): boolean {
+    const d = drafts?.own();
+    if (!d) return false;
+    try {
+      const was = readDraft(d);
+      editor.doc.page = was.page ?? editor.doc.page;
+      Object.assign(editor.doc, { mol: was.mol, objects: was.objects, groups: was.groups, style: was.style });
+      editor.doc.touch();
+      return true;
+    } catch (err) { console.error(err); return false; }
+  }
+
+  /** A drawing left by a window that has gone: offered, not forced, since a new visit is usually for something new. */
+  async function offerLeftDraft() {
+    const d = await drafts?.left();
+    if (!d) return;
+    const bar = Object.assign(document.createElement('div'), { className: 'offer', innerHTML: '<span></span><button type="button" class="yes">Restore</button><button type="button" class="no" title="Discard it" aria-label="Discard it">×</button>' });
+    bar.setAttribute('role', 'status');
+    bar.querySelector('span')!.textContent = `You left a drawing here ${ago(Date.now() - d.at)} (${d.about}).`;
+    const away = () => { bar.remove(); wrapEl.focus(); };
+    bar.querySelector('.yes')!.addEventListener('click', () => {
+      try {
+        const was = readDraft(d);
+        // Beside what is already on the sheet there is no room to judge, so it replaces it, and Undo takes that back.
+        editor.doc.page = was.page ?? editor.doc.page;
+        editor.doc.replace(was.mol, was.objects, was.groups, was.style);
+        keepDraft();
+        drafts!.forget(d.id);
+        if (!drawingInView()) revealDrawing();
+        flash('Your drawing is back');
+      } catch (err) { flash(`Could not bring it back: ${(err as Error).message}`); }
+      away();
+    });
+    bar.querySelector('.no')!.addEventListener('click', () => { drafts!.forget(d.id); away(); });
+    area.append(bar);
+  }
+
   const api: AppApi = {
     editor,
     flash,
@@ -1280,6 +1633,8 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     image: () => structureImage(editor.doc.mol, editor.doc.style, editor.doc.objects),
     openFile,
     menus,
+    settled() { settledAt = editor.doc.revision; clearTimeout(draftTimer); drafts?.clear(); },
+    quickAdd,
   };
 
   setZoom(zoom);
@@ -1290,6 +1645,8 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     void openFromLink();
     window.addEventListener('hashchange', () => void openFromLink());
   }
+  if (!fromLink && takeUpOwnDraft()) { keptAt = editor.doc.revision; if (!drawingInView()) revealDrawing(); }
+  void offerLeftDraft();
   if (opts.firstRunGuide && !guideSeen() && !fromLink) void openGuide().then(() => wrapEl.focus());
   return api;
 

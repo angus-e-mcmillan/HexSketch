@@ -41,6 +41,9 @@ export interface Drawing { mol: Molecule; objects: DocObject[]; groups: ObjectGr
 /** Two clicks on the same thing within this many ms make a double-click. */
 const DOUBLE_CLICK_MS = 400;
 
+/** The drawing with the selection dragged by (dx, dy), and its picture. */
+interface Dragged { dx: number; dy: number; mol: Molecule; objects: DocObject[]; dep: Depiction }
+
 type Gesture =
   | { kind: 'idle' }
   | { kind: 'press'; x: number; y: number; hit: Hit }
@@ -48,7 +51,7 @@ type Gesture =
   | { kind: 'chainDrag'; from: Hit; x0: number; y0: number; x: number; y: number }
   | { kind: 'createDrag'; x0: number; y0: number; x: number; y: number }
   | { kind: 'handle'; id: number; handle: HandleName; orig: DocObject }
-  | { kind: 'move'; x0: number; y0: number; x: number; y: number; copy?: boolean; ghost?: string }
+  | { kind: 'move'; x0: number; y0: number; x: number; y: number; copy?: boolean; ghost?: string; reach?: { atoms: Set<AtomId>; objects: Set<number> }; live?: Dragged }
   /** Dragging the selection's rotation handle: `angle` is the turn so far, in degrees clockwise. */
   | { kind: 'rotate'; cx: number; cy: number; start: number; angle: number; handle: { x: number; y: number }; ghost?: string }
   | { kind: 'marquee'; x0: number; y0: number; x: number; y: number }
@@ -286,7 +289,8 @@ export class Editor {
       const dx = p.x - g.x0, dy = p.y - g.y0;
       if (Math.abs(dx) >= Math.abs(dy)) { g.x = p.x; g.y = g.y0; } else { g.x = g.x0; g.y = p.y; }
     } else { g.x = p.x; g.y = p.y; }
-    this.hover = this.hit(p.x, p.y);
+    // What is being moved is not hovered: the pointer has hold of it.
+    this.hover = g.kind === 'move' ? { kind: 'none' } : this.hit(p.x, p.y);
     this.#emit();
   }
 
@@ -306,9 +310,9 @@ export class Editor {
       if (pickUp) this.#pickUpCopy(last!.hit, g.x, g.y, last!.edited);
       else if (again) this.#doubleClick(g.hit, last!.edited);
       else {
-        const before = this.doc.canUndo ? this.#undoDepth() : 0;
+        const before = this.doc.revision;
         this.#click(g.hit, g.x, g.y);
-        this.#lastClick!.edited = this.#undoDepth() !== before;
+        this.#lastClick!.edited = this.doc.revision !== before;
       }
     }
     else if (g.kind === 'bondDrag') this.#commitBondDrag(g);
@@ -344,7 +348,6 @@ export class Editor {
   }
 
   #lastClick: { t: number; hit: Hit; x: number; y: number; edited?: boolean } | null = null;
-  #undoDepth(): number { return this.doc.undoDepth; }
 
   /**
    * Double-click, as in ChemDraw: with a selection tool, select the whole
@@ -691,16 +694,30 @@ export class Editor {
 
   #commitMove(dx: number, dy: number) {
     if (!dx && !dy) return;
+    const reach = this.#moving();
+    this.doc.edit((mol, objects) => shift(mol, objects, reach, dx, dy));
+  }
+
+  /** What a move takes along: the selection, the ends of selected bonds, and captions that belong to them. */
+  #moving(): { atoms: Set<AtomId>; objects: Set<number> } {
     const atoms = new Set(this.selection.atoms);
     for (const b of this.selection.bonds) { const bd = this.doc.mol.bond(b); atoms.add(bd.begin); atoms.add(bd.end); }
-    const objs = new Set([...this.selection.objects, ...this.#followers(atoms, this.selection.objects)]);
-    this.doc.edit((mol, objects) => {
-      for (const a of atoms) { const at = mol.atom(a); at.x += dx; at.y += dy; }
-      for (const o of objects) {
-        if (!objs.has(o.id)) continue;
-        for (const p of objectPoints(o)) { p.x += dx; p.y += dy; }
-      }
-    });
+    return { atoms, objects: new Set([...this.selection.objects, ...this.#followers(atoms, this.selection.objects)]) };
+  }
+
+  /**
+   * The drawing as it will be when the selection being dragged is let go, so a
+   * structure moves under the pointer with its bonds stretching after it. A
+   * very large drawing is too slow to redraw at every step: null, and a faint
+   * picture of the selection follows the pointer instead.
+   */
+  #dragged(g: Extract<Gesture, { kind: 'move' }>): Dragged | null {
+    if (this.doc.mol.atomCount + this.doc.objects.length > LIVE_MOVE_LIMIT) return null;
+    const dx = g.x - g.x0, dy = g.y - g.y0;
+    if (g.live && g.live.dx === dx && g.live.dy === dy) return g.live;
+    const mol = this.doc.mol.clone(), objects = cloneObjects(this.doc.objects);
+    shift(mol, objects, (g.reach ??= this.#moving()), dx, dy);
+    return (g.live = { dx, dy, mol, objects, dep: depict(mol, this.doc.style, objects) });
   }
 
   /** Arrow or drawing element from a drag with the current tool. */
@@ -1518,10 +1535,21 @@ export class Editor {
 
   /** SVG for the current state: the structure, then hover, selection and gesture overlays. */
   render(opts: { padding?: number } = {}): { svg: string; depiction: Depiction } {
-    const dep = this.depiction;
+    const { depiction, overlay } = this.layers();
+    return { svg: toSvg(depiction, { padding: opts.padding ?? 4 }).replace('</svg>', `<g class="overlay">${overlay}</g></svg>`), depiction };
+  }
+
+  /**
+   * The same in two parts: the drawing, which stays the same object until the
+   * drawing changes, and what lies over it (hover, selection, gestures). A
+   * host that keeps them apart redraws only the second as the pointer moves.
+   */
+  layers(): { depiction: Depiction; overlay: string } {
+    const moving = this.#gesture.kind === 'move' && !this.#gesture.copy ? this.#dragged(this.#gesture) : null;
+    const dep = moving?.dep ?? this.depiction;
     const overlays: string[] = [];
     const L = this.L;
-    const mol = this.doc.mol;
+    const mol = moving?.mol ?? this.doc.mol, objects = moving?.objects ?? this.doc.objects;
     const HOVER = '#3b82f6';
 
     const atomBox = (id: AtomId, color: string, fill: string) => {
@@ -1535,6 +1563,27 @@ export class Editor {
       const b = mol.bond(id), p = mol.atom(b.begin), q = mol.atom(b.end);
       overlays.push(`<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="${color}" stroke-opacity="0.35" stroke-width="${L * 0.28}" stroke-linecap="round"/>`);
     };
+    // The selection, however large, is two shapes under one opacity: bands along the bonds and
+    // a rounded patch behind each label. Overlaps don't darken, and there is little to redraw.
+    const selectionGlow = () => {
+      const n = (v: number) => +v.toFixed(2);
+      let bands = '', dots = '', patches = '';
+      for (const id of this.selection.bonds) if (mol.hasBond(id)) {
+        const b = mol.bond(id), p = mol.atom(b.begin), q = mol.atom(b.end);
+        bands += `M${n(p.x)} ${n(p.y)}L${n(q.x)} ${n(q.y)}`;
+      }
+      const pad = L * 0.05;
+      for (const id of this.selection.atoms) if (mol.hasAtom(id)) {
+        const a = mol.atom(id), lb = dep.labels.get(id)?.bounds;
+        if (lb) patches += roundedBox(lb.x0 - pad, lb.y0 - pad, lb.x1 + pad, lb.y1 + pad, L * 0.12);
+        else dots += `M${n(a.x)} ${n(a.y)}h0`;
+      }
+      if (!bands && !dots && !patches) return;
+      overlays.push(`<g class="selected" opacity="0.32" fill="none" stroke="${HOVER}" stroke-linecap="round">`
+        + (bands ? `<path d="${bands}" stroke-width="${n(L * 0.34)}"/>` : '')
+        + (dots ? `<path d="${dots}" stroke-width="${n(L * 0.5)}"/>` : '')
+        + (patches ? `<path d="${patches}" fill="${HOVER}" stroke="none"/>` : '') + '</g>');
+    };
 
     // Valence problems get ChemDraw's red box.
     for (const a of mol.atoms()) {
@@ -1545,7 +1594,7 @@ export class Editor {
       overlays.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="#e00" stroke-width="0.8"/>`);
     }
     const objectBox = (id: number, fill: string) => {
-      const o = this.doc.objects.find((x) => x.id === id);
+      const o = objects.find((x) => x.id === id);
       if (!o) return;
       if (o.kind === 'text') {
         const b = captionBounds(o, this.doc.style);
@@ -1563,7 +1612,7 @@ export class Editor {
     if (this.hover.kind === 'object') showHandles.add(this.hover.id);
     if (this.#gesture.kind === 'handle') showHandles.add(this.#gesture.id);
     if (handleTool) for (const id of showHandles) {
-      const o = this.doc.objects.find((x) => x.id === id);
+      const o = objects.find((x) => x.id === id);
       if (o?.kind === 'arrow' && o.curve?.length === 4) {
         // Control-point arms, as in a Bézier pen tool.
         const c = o.curve;
@@ -1576,8 +1625,7 @@ export class Editor {
       }
     }
     if (this.hover.kind === 'object') objectBox(this.hover.id, 'rgba(59,130,246,0.10)');
-    for (const b of this.selection.bonds) if (mol.hasBond(b)) bondBand(b, HOVER);
-    for (const a of this.selection.atoms) if (mol.hasAtom(a)) atomBox(a, HOVER, 'rgba(59,130,246,0.18)');
+    selectionGlow();
     if (this.hover.kind === 'atom' && mol.hasAtom(this.hover.id)) atomBox(this.hover.id, HOVER, 'rgba(59,130,246,0.12)');
     if (this.hover.kind === 'bond' && mol.hasBond(this.hover.id)) bondBand(this.hover.id, HOVER);
     // ChemDraw's green dot marks where a typed key would land, on the atom
@@ -1603,7 +1651,7 @@ export class Editor {
       }
     } else if (g.kind === 'handle') {
       // Arc angle readout while bending or sliding an arc, as ChemDraw shows it.
-      const o = this.doc.objects.find((x) => x.id === g.id);
+      const o = objects.find((x) => x.id === g.id);
       if (o?.kind === 'arrow' && o.arc) {
         const mid = objectHandles(o).find((h) => h.name === 'mid')!.p;
         overlays.push(`<text x="${mid.x + 6}" y="${mid.y - 6}" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="${HOVER}">${Math.abs(Math.round(o.arc.angle))}°</text>`);
@@ -1620,8 +1668,9 @@ export class Editor {
       // Option+drag: a faint copy follows the pointer and the original stays put.
       g.ghost ??= this.#ghost(this.selectedDrawing());
       overlays.push(`<g transform="translate(${+(g.x - g.x0).toFixed(2)} ${+(g.y - g.y0).toFixed(2)})" opacity="0.45">${g.ghost}</g>`);
-    } else if (g.kind === 'move') {
-      overlays.push(`<g transform="translate(${g.x - g.x0} ${g.y - g.y0})" opacity="0.5">${[...this.selection.atoms].filter((a) => mol.hasAtom(a)).map((a) => `<circle cx="${mol.atom(a).x}" cy="${mol.atom(a).y}" r="${L * 0.15}" fill="${HOVER}"/>`).join('')}</g>`);
+    } else if (g.kind === 'move' && !moving) {
+      g.ghost ??= this.#ghost(this.selectedDrawing());
+      overlays.push(`<g transform="translate(${+(g.x - g.x0).toFixed(2)} ${+(g.y - g.y0).toFixed(2)})" opacity="0.6">${g.ghost}</g>`);
     } else if (g.kind === 'marquee') {
       overlays.push(`<rect x="${Math.min(g.x0, g.x)}" y="${Math.min(g.y0, g.y)}" width="${Math.abs(g.x - g.x0)}" height="${Math.abs(g.y - g.y0)}" fill="rgba(59,130,246,0.08)" stroke="${HOVER}" stroke-width="0.6" stroke-dasharray="3 2"/>`);
     } else if (g.kind === 'lasso') {
@@ -1646,9 +1695,22 @@ export class Editor {
       st.ghost ??= this.#ghost(st.src);
       overlays.push(`<g transform="translate(${+(st.x - st.x0).toFixed(2)} ${+(st.y - st.y0).toFixed(2)})" opacity="0.45">${st.ghost}</g>`);
     }
-    const svg = toSvg(dep, { padding: opts.padding ?? 4 }).replace('</svg>', `<g class="overlay">${overlays.join('')}</g></svg>`);
-    return { svg, depiction: dep };
+    return { depiction: dep, overlay: overlays.join('') };
   }
+}
+
+/** The most atoms and objects redrawn at every step of a drag. */
+const LIVE_MOVE_LIMIT = 400;
+
+function shift(mol: Molecule, objects: readonly DocObject[], what: { atoms: ReadonlySet<AtomId>; objects: ReadonlySet<number> }, dx: number, dy: number): void {
+  for (const id of what.atoms) { const a = mol.atom(id); a.x += dx; a.y += dy; }
+  for (const o of objects) if (what.objects.has(o.id)) for (const p of objectPoints(o)) { p.x += dx; p.y += dy; }
+}
+
+/** A rounded rectangle as path data. */
+function roundedBox(x0: number, y0: number, x1: number, y1: number, r: number): string {
+  const n = (v: number) => +v.toFixed(2), w = n(x1 - x0 - 2 * r), h = n(y1 - y0 - 2 * r), q = n(r);
+  return `M${n(x0 + r)} ${n(y0)}h${w}a${q} ${q} 0 0 1 ${q} ${q}v${h}a${q} ${q} 0 0 1 ${-q} ${q}h${-w}a${q} ${q} 0 0 1 ${-q} ${-q}v${-h}a${q} ${q} 0 0 1 ${q} ${-q}z`;
 }
 
 function sameHit(a: Hit, b: Hit): boolean {

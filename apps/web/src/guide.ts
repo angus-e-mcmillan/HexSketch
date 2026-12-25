@@ -74,10 +74,11 @@ const PAGES: { title: string; badge?: string; html: string }[] = [
     title: 'Drawing',
     html: `<ul>
         <li><b>Click</b> to draw a bond. Click an atom to grow a chain; drag to choose the direction.</li>
+        <li>${both('K')} draws a compound by <b>name or SMILES</b>, or finds any command: try <i>caffeine</i>.</li>
         <li>Pick <b>rings</b>, arrows, text and shapes from the toolbar on the left.</li>
         <li><b>Hover over an atom and type</b> a letter to label it (${key('o')} O, ${key('n')} N, ${key('b')} Br, ${key('m')} Me…), or a number to sprout bonds and rings from it, as in ChemDraw.</li>
         <li>Double-click an atom to type any label, such as CO<sub>2</sub>Me or OTBS.</li>
-        <li>${both('Z')} undoes, ${both('A')} selects everything, and ${key('⌥ Option')} / ${key('Alt')}-drag copies a selection.</li>
+        <li>${both('Z')} undoes, ${both('A')} selects everything, and ${key('⌥ Option')} / ${key('Alt')}-drag copies a selection. ${key('?')} shows more shortcuts.</li>
       </ul>`,
   },
   {
@@ -94,6 +95,7 @@ const PAGES: { title: string; badge?: string; html: string }[] = [
     html: `<ul>
         <li><b>File › Drawing Settings</b>: bond length, line widths, fonts and styles such as ACS Document 1996. Save your own style for new documents.</li>
         <li><b>File › Document Settings</b>: page size (A4, Letter or a slide), orientation, rulers and grid.</li>
+        <li><b>View › Appearance</b>: light, dark or as your computer has it. <b>Sound Effects</b> adds quiet clicks as you draw.</li>
         <li><b>File › Send Feedback</b>: tell us what to fix or add next. We read every message.</li>
       </ul>`,
   },
@@ -153,5 +155,7 @@ export function openGuide(start = 0): Promise<void> {
     document.body.append(dlg);
     show();
     dlg.showModal();
+    // Opening a dialog puts the keyboard on its first button, which is Close: Next is the one to press.
+    dlg.querySelector<HTMLButtonElement>('.guide-next')!.focus();
   });
 }

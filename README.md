@@ -112,7 +112,12 @@ browser:
 - shortcuts that work like the drawing tools you know;
 - copy into Word, PowerPoint or Google Docs and paste back to edit (the
   structure travels inside the picture);
-- names, formula and masses under each structure;
+- **quick add** (Cmd/Ctrl+K): type a name, a SMILES or a peptide and it is
+  drawn, or type the name of any command;
+- names, formula and masses under each structure, and in the status bar for
+  whatever is selected, a click from the clipboard;
+- a drawing left in a closed tab or a crash is offered back the next time;
+- printing, a dark window, and quiet sounds for those who want them;
 - opens and saves CDXML and MOL;
 - **safety warnings**: a warning in the status bar when a drawing has an
   energetic group (azide, nitro, diazo, peroxide…, judged by (C + O)/N, the
@@ -124,7 +129,8 @@ browser:
   your own OpenRouter account. It sees what you draw and answers by drawing,
   with the same tools as the Claude connector.
 
-What you draw stays in your browser, unless you send it to Ask AI.
+What you draw stays in your browser, unless you send it to Ask AI. Quick add
+asks PubChem for a name only when you pick **Look up**.
 
 ---
 

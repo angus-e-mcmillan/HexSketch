@@ -19,13 +19,16 @@ interface Env {
 const MAX_MESSAGE = 5000;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
+/** Where the desktop app's window says it is: macOS and Linux, then Windows. It has no server of its own to post to. */
+const DESKTOP = ['tauri://localhost', 'http://tauri.localhost'];
+
 async function feedback(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
-  // Only the HexSketch page itself may post (browsers always send Origin on a POST).
+  // Only the HexSketch page itself, or the desktop app, may post (browsers always send Origin on a POST).
   const origin = req.headers.get('Origin');
   let sameOrigin = false;
   try { sameOrigin = !!origin && new URL(origin).host === new URL(req.url).host; } catch { /* "null" or malformed */ }
-  if (!sameOrigin) return json({ error: 'forbidden' }, 403);
+  if (!sameOrigin && !DESKTOP.includes(origin ?? '')) return json({ error: 'forbidden' }, 403);
   // A few messages a minute per visitor is plenty; the address is used for this count only, never stored.
   const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
   if (env.FEEDBACK_LIMIT && !(await env.FEEDBACK_LIMIT.limit({ key: ip })).success) return json({ error: 'too many messages, try again in a minute' }, 429);
@@ -47,7 +50,15 @@ async function feedback(req: Request, env: Env): Promise<Response> {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
-    if (pathname === '/api/feedback') return feedback(req, env);
+    if (pathname === '/api/feedback') {
+      const origin = req.headers.get('Origin') ?? '';
+      if (!DESKTOP.includes(origin)) return feedback(req, env);
+      // Another origin has to be told it may post, first in answer to the browser's question and then with the reply.
+      const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' };
+      const res = req.method === 'OPTIONS' ? new Response(null, { status: 204 }) : await feedback(req, env);
+      for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+      return res;
+    }
     if (pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(req);
   },

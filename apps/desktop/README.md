@@ -32,6 +32,7 @@ the menus, the files, the settings, and the talking to OpenRouter.
 | The OpenRouter key | the browser's local storage | the Keychain (macOS) or Credential Manager (Windows) |
 | Signing in to OpenRouter | a pop-up that comes back through hexsketch.com | your browser, coming back to a port on your own machine — the code reaches no website |
 | The window | a tab | opens where you left it |
+| Send Feedback | posts to the website it came from | posts to hexsketch.com, which is told to expect it (`apps/web/worker.ts`) |
 
 Everything else — drawing, shortcuts, names, analysis, copy and paste with
 Word and PowerPoint, Ask AI — behaves as it does on the website.

@@ -99,25 +99,25 @@ export function askAboutMolfile(name: string, lost: string): Promise<MolfileAnsw
 /**
  * Whether the drawing has changed since it was last opened or saved.
  *
- * Counted by the editor's undo steps, which only ever go up, so undoing back
- * to where the file was saved still counts as a change. That is the safe way
- * round: it asks once too often rather than once too seldom.
+ * The editor numbers every state the drawing has been in and never uses a
+ * number twice, so undoing back to where the file was saved is no change, and
+ * anything drawn after it is one.
  */
 export class Unsaved {
   #savedAt: number;
-  readonly #depth: () => number;
+  readonly #revision: () => number;
 
-  constructor(depth: () => number) {
-    this.#depth = depth;
-    this.#savedAt = depth();
+  constructor(revision: () => number) {
+    this.#revision = revision;
+    this.#savedAt = revision();
   }
 
   get changed(): boolean {
-    return this.#depth() !== this.#savedAt;
+    return this.#revision() !== this.#savedAt;
   }
 
   /** The drawing is now what is on disk: opened, saved, or started afresh. */
   saved(): void {
-    this.#savedAt = this.#depth();
+    this.#savedAt = this.#revision();
   }
 }

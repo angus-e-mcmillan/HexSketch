@@ -4,7 +4,7 @@
  * stored for the developer to read). Drawings are never included.
  */
 
-export function openFeedback(): Promise<void> {
+export function openFeedback(url = '/api/feedback'): Promise<void> {
   return new Promise((resolve) => {
     const dlg = document.createElement('dialog');
     dlg.className = 'doc-settings feedback';
@@ -33,7 +33,7 @@ export function openFeedback(): Promise<void> {
       status.textContent = 'Sending…';
       status.className = 'fb-status';
       try {
-        const r = await fetch('/api/feedback', {
+        const r = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: message.value, email: email.value, website: trap.value, context: navigator.userAgent }),

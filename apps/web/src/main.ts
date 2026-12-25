@@ -11,7 +11,10 @@ if (isSignInReturn()) {
 } else {
   // Round trips with Word, PowerPoint and Google go through the clipboard: copy in
   // HexSketch and paste in the document; copy the picture there and paste here.
-  const api = mountApp({ firstRunGuide: true, openLinks: true, aboutLinks: true });
+  const api = mountApp({
+    firstRunGuide: true, openLinks: true, aboutLinks: true, topTools: true, drafts: true,
+    lookUp: async (name) => (await import('../../../packages/hexsketch/src/pubchem.ts')).findStructure(name),
+  });
   // The dev server exposes the app for scripted checks.
   if (DEV) (window as unknown as { hexsketch: typeof api }).hexsketch = api;
 
