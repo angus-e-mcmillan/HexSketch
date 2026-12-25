@@ -26,3 +26,18 @@ test('an abbreviation HexSketch does not know is kept as written', () => {
   assert.equal(fromRight('XYZ'), 'XYZ');
   assert.equal(fromRight('OXYZ'), 'XYZO');
 });
+
+test('a caption keeps its Greek, arrows and quotes in the PDF', async () => {
+  const { toPdf } = await import('../src/pdf.ts');
+  const { DEFAULT_STYLE, Molecule, newObjectId, setCaptionRuns } = await import('@hexsketch/core');
+  const { depict } = await import('../src/layout.ts');
+  const caption = { kind: 'text' as const, id: newObjectId(), x: 0, y: 0, text: '', align: 'left' as const, color: null };
+  setCaptionRuns(caption, [{ text: '\u0394, \u03b1\u2192\u03b2, \u201cok\u201d, 25 \u00b0C \u2014 1 \u2264 2' }]);
+  const pdf = new TextDecoder('latin1').decode(toPdf(depict(new Molecule(), DEFAULT_STYLE, [caption])));
+  const said = [...pdf.matchAll(/BT \/(F\d+)[^(]*\((.*?)\) Tj ET/g)].map((m) => `${m[1]}:${m[2]}`);
+  // Greek and arrows in Symbol (D is its delta, a its alpha, \256 its right arrow); the rest in the caption font.
+  assert.deepEqual(said, ['F13:D', 'F1:, ', 'F13:a\\256b', 'F1:, \\223ok\\224, 25 \\260C \\227 1 ', 'F13:\\243', 'F1: 2']);
+  assert.ok(pdf.includes('/BaseFont /Symbol'), 'the Symbol font is declared');
+  assert.ok(!/\/BaseFont \/Symbol \/Encoding/.test(pdf), 'Symbol keeps its own encoding');
+  assert.ok(!said.some((x) => x.includes('?')), said.join(' '));
+});
