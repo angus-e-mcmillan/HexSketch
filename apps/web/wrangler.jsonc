@@ -1,5 +1,6 @@
 // The hosted HexSketch: the static build in ./dist, plus worker.ts for /api/*
-// (File > Send Feedback, stored in the KV namespace "hexsketch-feedback").
+// (File > Send Feedback, stored in the KV namespace "hexsketch-feedback", and
+// HexSketch accounts, in the D1 database "hexsketch-accounts": docs/accounts.md).
 // _headers in public/ (copied into dist) sets the security headers.
 // Deploy from the repo root: npm run deploy:web
 {
@@ -16,5 +17,14 @@
     "run_worker_first": ["/api/*"]
   },
   "kv_namespaces": [{ "binding": "FEEDBACK", "id": "aad0cae2ecc041dcb1b07c8e56c97f7f" }],
-  "ratelimits": [{ "name": "FEEDBACK_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+  // `npm run accounts:setup` makes the database and writes its id here.
+  "d1_databases": [{ "binding": "ACCOUNTS", "database_name": "hexsketch-accounts", "database_id": "not-made-yet", "migrations_dir": "migrations" }],
+  // Sends the codes people sign in with, and can write as nobody else.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["accounts@hexsketch.com"] }],
+  // Once a day, codes and counts that have run out are deleted.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "ratelimits": [
+    { "name": "FEEDBACK_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "ACCOUNT_LIMIT", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } }
+  ]
 }

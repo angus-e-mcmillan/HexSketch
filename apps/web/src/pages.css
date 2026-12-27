@@ -1,0 +1,34 @@
+/* hexsketch.com/signup, /account and /download: pages to read, in the editor's colours. */
+:root { color-scheme: light dark; --ink: #1d1d1f; --muted: #5f6368; --bg: #ffffff; --line: #dcdce1; --panel: #f6f6f8; --field: #ffffff; --accent: #2f6fde; --accent-deep: #2559b8; --accent-ink: #2559b8; --danger: #b42318; }
+@media (prefers-color-scheme: dark) { :root { --ink: #ececf0; --muted: #a0a3a8; --bg: #17181a; --line: #3b3c42; --panel: #222326; --field: #1b1c1f; --accent: #3b78e0; --accent-deep: #4d89ee; --accent-ink: #85b1ff; --danger: #ff8f85; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+.site { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 14px 20px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.site a { color: var(--muted); text-decoration: none; padding: 4px 0; }
+.site a:hover, .site a[aria-current] { color: var(--ink); }
+.site .home { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--ink); font-weight: 600; font-size: 16px; }
+.site .home img { width: 26px; height: 26px; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 20px 72px; }
+main > h1 { font-size: 30px; line-height: 1.25; margin: 0 0 8px; letter-spacing: -0.015em; }
+main h2 { font-size: 18px; margin: 32px 0 8px; }
+.lead { color: var(--muted); margin: 0 0 28px; }
+.small, .muted { color: var(--muted); font-size: 14px; }
+main a { color: var(--accent-ink); }
+.centre { display: grid; justify-items: center; padding-top: min(12vh, 90px); min-height: 480px; align-content: start; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.card { border: 1px solid var(--line); border-radius: 14px; padding: 22px; background: var(--panel); }
+.card h2 { margin: 0; font-size: 20px; }
+.card .muted { margin: 2px 0 16px; }
+.card.yours { border-color: var(--accent); order: -1; }
+.button { display: inline-block; padding: 9px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #fff !important; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.button:hover { background: var(--accent-deep); }
+.button.plain { background: none; color: var(--ink) !important; border: 1px solid var(--line); font-weight: 500; }
+.button.plain:hover { border-color: var(--muted); }
+.button.danger { background: none; color: var(--danger) !important; border: 1px solid var(--line); font-weight: 500; }
+.button:focus-visible, main a:focus-visible, .site a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.card ol { padding-left: 20px; margin: 18px 0 0; font-size: 14.5px; }
+.card li { margin: 6px 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.devices { list-style: none; padding: 0; margin: 8px 0; }
+.devices li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }

@@ -25,6 +25,8 @@
     "./ai": "./src/ai.ts",
     "./style.css": "./src/style.css",
     "./site.css": "./src/site.css",
+    "./account-form": "./src/account-form.ts",
+    "./theme": "./src/theme.ts",
     "./chat": "./src/chat.ts",
     "./menus": "./src/menus.ts",
     "./reason": "./src/reason.ts",

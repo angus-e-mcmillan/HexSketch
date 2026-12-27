@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Download HexSketch for Mac and Windows</title>
+  <meta name="description" content="HexSketch on your own computer: free, for Macs with Apple silicon and for Windows 10 and 11." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/src/pages.css" />
+</head>
+<body>
+  <header class="site">
+    <a class="home" href="/"><img src="/favicon.svg" alt="" />HexSketch</a>
+    <a href="/">Draw online</a>
+    <a href="/download" aria-current="page">Download</a>
+    <a href="/account">Account</a>
+  </header>
+  <main>
+    <h1>HexSketch for your computer</h1>
+    <p class="lead">Free. You need a HexSketch account to use it: <a href="/signup">create one here</a>, or when you first open HexSketch.</p>
+    <div class="cards">
+      <section class="card" data-for="mac">
+        <h2>Mac</h2>
+        <p class="muted">Apple silicon (M1 or later), macOS 11 or later</p>
+        <a class="button" href="https://github.com/angus-e-mcmillan/HexSketch/releases/download/desktop/HexSketch-Mac.dmg">Download for Mac</a>
+        <ol>
+          <li>Open the download and drag <strong>HexSketch</strong> onto <strong>Applications</strong>.</li>
+          <li>Open HexSketch. The first time, your Mac says it could not check it: click <strong>Done</strong>.</li>
+          <li>In <strong>System Settings › Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong>. That is only needed once.</li>
+        </ol>
+      </section>
+      <section class="card" data-for="windows">
+        <h2>Windows</h2>
+        <p class="muted">Windows 10 or 11, 64-bit. No administrator needed</p>
+        <a class="button" href="https://github.com/angus-e-mcmillan/HexSketch/releases/download/desktop/HexSketch-Windows.exe">Download for Windows</a>
+        <ol>
+          <li>Open the download. If Windows says it protected your PC, click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+          <li>Click through the installer. HexSketch opens at the end.</li>
+        </ol>
+        <p class="small">Installing for a whole department? Use the <a href="https://github.com/angus-e-mcmillan/HexSketch/releases/download/desktop/HexSketch-Windows.msi">.msi</a>.</p>
+      </section>
+    </div>
+    <h2>Why the warnings?</h2>
+    <p class="muted">Apple and Microsoft charge developers to have their name checked, and HexSketch has not been through that yet. The warning means the developer is not known to them, not that something was found.</p>
+    <h2>On another computer</h2>
+    <p class="muted">Intel Macs, Linux, Chromebooks and tablets: <a href="/">draw in your browser</a>. Nothing to install, and no account.</p>
+  </main>
+  <script type="module" src="/src/download-page.ts"></script>
+</body>
+</html>

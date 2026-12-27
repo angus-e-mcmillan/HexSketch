@@ -1,16 +1,19 @@
 /**
  * The hosted HexSketch: static files, plus one endpoint, POST /api/feedback,
  * which stores what people write in File > Send Feedback in Workers KV
- * (namespace "hexsketch-feedback"). Only /api/* reaches this script; every
- * other request is served straight from the static assets.
+ * (namespace "hexsketch-feedback"), and HexSketch accounts under /api/account/
+ * (accounts.ts). Only /api/* reaches this script; every other request is
+ * served straight from the static assets.
  *
  * Read the feedback with `npm run feedback`, or in the Cloudflare dashboard
  * under Storage & Databases > KV > hexsketch-feedback.
  */
 
+import { accounts, tidyAccounts, type AccountsEnv } from './accounts.ts';
+
 interface KV { put(key: string, value: string): Promise<void> }
 interface RateLimit { limit(o: { key: string }): Promise<{ success: boolean }> }
-interface Env {
+interface Env extends AccountsEnv {
   ASSETS: { fetch(req: Request): Promise<Response> };
   FEEDBACK: KV;
   FEEDBACK_LIMIT?: RateLimit;
@@ -59,7 +62,9 @@ export default {
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
       return res;
     }
+    if (pathname.startsWith('/api/account/')) return accounts(req, env);
     if (pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(req);
   },
+  async scheduled(_: unknown, env: Env): Promise<void> { await tidyAccounts(env); },
 };

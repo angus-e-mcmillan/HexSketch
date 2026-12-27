@@ -1,0 +1,26 @@
+/* The sign-in form, on hexsketch.com and over the desktop application's window (account-form.ts). */
+.account-form { width: 100%; max-width: 360px; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.account-form h1 { font-size: 22px; line-height: 1.25; margin: 0 0 6px; font-weight: 600; letter-spacing: -0.01em; }
+.account-form .intro { margin: 0 0 20px; color: var(--muted); overflow-wrap: anywhere; }
+.account-form .intro strong { color: var(--ink); font-weight: 600; }
+.account-form .field { margin: 0 0 14px; }
+.account-form .field label { display: flex; justify-content: space-between; margin: 0 0 5px; font-weight: 500; font-size: 13px; }
+.account-form .note { color: var(--muted); font-weight: 400; }
+.account-form input:not([type=checkbox]), .account-form select { width: 100%; height: 38px; padding: 0 11px; font: inherit; font-size: 15px; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; }
+.account-form input:focus, .account-form select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.account-form input.code { font-size: 24px; height: 50px; letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
+.account-form .tick { display: flex; gap: 8px; align-items: baseline; margin: 2px 0 16px; font-size: 13px; color: var(--muted); }
+.account-form .tick input { accent-color: var(--accent); margin: 0; }
+.account-form .go { width: 100%; height: 40px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.account-form .go:hover { background: var(--accent-deep); }
+.account-form .go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.account-form.busy .go { opacity: 0.6; cursor: default; }
+/* Room for a line is kept, so that nothing jumps when there is something to say. */
+.account-form .told { min-height: 21px; margin: 10px 0 0; color: var(--muted); }
+.account-form .told.bad { color: var(--danger); }
+.account-form .foot { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; }
+.account-form .small { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+.account-form .small a { color: inherit; }
+.account-form .link { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--accent-ink); cursor: pointer; }
+.account-form .link:hover { text-decoration: underline; }
+.account-form .link:disabled { color: var(--muted); cursor: default; text-decoration: none; }

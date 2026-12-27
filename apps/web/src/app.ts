@@ -382,6 +382,8 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       ...(opts.aboutLinks ? ['sep' as const,
         // Written out in full: a host that is not hexsketch.com has nothing
         // for "/ai" to be relative to.
+        // Only the website has these: the application is what they lead to.
+        ...(opts.openLinks ? [{ label: 'HexSketch for Mac and Windows…', run: () => openLink('https://hexsketch.com/download') }] : []),
         { label: 'Use with Claude…', run: () => openLink('https://hexsketch.com/ai') },
         { label: 'Star on GitHub', run: () => openLink('https://github.com/angus-e-mcmillan/HexSketch') },
       ] : []),
