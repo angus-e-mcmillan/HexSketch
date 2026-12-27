@@ -36,7 +36,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=hexsketch-windows&per_page=20" --jq '.artifacts|max_by(.created_at)|"\(.id) \(.workflow_run.head_sha)"' > newest
           read -r id sha < newest; echo "installer of $sha, for $GITHUB_SHA"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > win.zip
-          unzip -o win.zip -d win; find win -type f
+          7z x win.zip -owin -y > /dev/null; find win -type f
           npm install --prefix pw playwright-core@1 --no-audit --no-fund
       - run: node tools/win-try/try.mjs "$(find win -name '*.exe' | head -1)" out pw/node_modules/playwright-core
       - uses: actions/upload-artifact@v4
