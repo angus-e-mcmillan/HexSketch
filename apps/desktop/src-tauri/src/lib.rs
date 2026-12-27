@@ -309,6 +309,7 @@ pub fn run() {
             update_menu,
             remember_window,
             set_paper,
+            menu::open_with_alt,
             recent_files,
             clear_recent,
             files::open_dialog,

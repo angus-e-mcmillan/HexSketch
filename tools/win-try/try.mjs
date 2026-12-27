@@ -83,7 +83,8 @@ try {
   await keys('^z'); ok('undo', await gone('194.19'));
   await keys('^y'); ok('redo', await sees('194.19'));
   await keys('^k'); await keys('caffeine'); await keys('^a', 300); await keys('pyridine'); ok('Ctrl+A in quick add selects the words', await sees('Pyridine')); await shot('select-text'); await keys('{ESC}');
-  await keys('%f'); await shot('menu'); ok('Alt+F opens the File menu', (await hand('menu')).open); await keys('{ESC}{ESC}');
+  await keys('%f'); await shot('menu'); ok('Alt+F opens the File menu', (await hand('menu')).open); await keys('{ESC}{ESC}'); await keys('%'); await keys('{RIGHT}{DOWN}'); await shot('menu-alt'); ok('Alt alone steps onto the bar', (await hand('menu')).open); await keys('{ESC}{ESC}{ESC}');
+  await keys('^k'); ok('and the keyboard is back with the drawing after', await sees('close')); await keys('{ESC}');
 
   say('save');
   const file = join(homedir(), 'Documents', 'wintry.cdxml'); mkdirSync(dirname(file), { recursive: true }); rmSync(file, { force: true });
@@ -95,17 +96,24 @@ try {
   say('open from Explorer');
   const other = join(homedir(), 'Documents', 'landscape.cdxml'); run('cmd', ['/c', 'copy', '/y', join(here, '..', 'mac-try', 'a4-landscape.cdxml'), other]);
   run('powershell', ['-NoProfile', '-Command', `Start-Process '${other}'`]); await wait(4000); await shot('opened'); console.log(await title());
-  console.log((await hand('windows')).windows?.join('\n')); console.log((await hand('buttons')).buttons?.join(' | '));
-  for (const k of ['HKCR\\.cdxml', 'HKCR\\.mol', 'HKCR\\ChemDraw XML', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.cdxml']) console.log(run('reg', ['query', k, '/s']));
+  // Windows has a use of its own for .cdxml (PowerShell's), so after an installation it asks, once, which program to use.
+  const picker = await hand('pick', { press: '*HexSketch*' }); console.log('Windows asks:', picker.names?.join(' | ') ?? picker.why);
+  if (picker.names) { ok('HexSketch is among the choices', picker.ok, picker.why); await wait(500); const always = await hand('pick', { press: 'Always' }); console.log('always:', always.ok, always.why ?? ''); await wait(3500); await shot('picked'); }
   ok('a double click opens it in the window there is', alive() === 1 && (await hand('front')).title.includes('landscape'), `${alive()} running, ${await title()}`);
-
   const mol = join(homedir(), 'Documents', 'water.mol'); writeFileSync(mol, '\n  try\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n');
   run('powershell', ['-NoProfile', '-Command', `Start-Process '${mol}'`]); await wait(4000); await shot('opened-mol'); console.log((await hand('windows')).windows?.join('\n'));
   ok('and a .mol too', alive() === 1 && (await hand('front')).title.includes('water'), await title());
-  run(exe(), [other]); await wait(3000); ok('a file given to the application itself', (await hand('front')).title.includes('landscape'), await title());
+  run('powershell', ['-NoProfile', '-Command', `Start-Process '${other}'`]); await wait(4000); ok('and the next time nothing is asked', (await hand('front')).title.includes('landscape'), await title());
 
   say('print and dark');
-  await keys('^p', 5000); await shot('print'); console.log(await title()); await keys('{ESC}', 1500); await shot('after-print');
+  await keys('^p', 5000); await shot('print'); await keys('{ESC}', 1500); await shot('after-print');
+  // What keeps the browser's own date and address off the paper?
+  const empty = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'].map((b) => `@${b} { content: ""; }`).join(' ');
+  for (const [name, css] of [['boxes', `@page { ${empty} }`], ['keyword', '@page { size: A4 landscape !important; }'], ['portrait', '@page { size: 595pt 842pt !important; }']]) {
+    await page.evaluate((c) => { document.querySelector('.try')?.remove(); document.head.append(Object.assign(document.createElement('style'), { className: 'try', textContent: c })); }, css);
+    await hand('front'); await keys('^p', 4500); await shot(`print-${name}`); await keys('{ESC}', 1500);
+  }
+  await page.evaluate(() => document.querySelector('.try')?.remove());
   const theme = (v) => run('reg', ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', 'AppsUseLightTheme', '/t', 'REG_DWORD', '/d', v, '/f']);
   theme('0'); await quit(); await start(); await hand('place', { x: 10, y: 10, w: 1000, h: 700 }); await wait(1500); await shot('dark'); theme('1');
 

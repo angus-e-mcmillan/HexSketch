@@ -233,7 +233,7 @@ class Chat {
 
   private async send(): Promise<void> {
     // While it works, the button stops it.
-    if (this.busy) { this.busy.abort(); return; }
+    if (this.busy) { this.busy.abort(); this.input.focus(); return; }
     const text = this.input.value.trim();
     if (!text) return;
     if (!this.or.apiKey()) { this.showSignedIn(); return; }

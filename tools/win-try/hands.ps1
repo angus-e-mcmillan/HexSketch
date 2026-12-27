@@ -41,6 +41,19 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'keys' { [System.Windows.Forms.SendKeys]::SendWait($c.keys) }
       'press' { $b = Buttons | Where-Object { ($_.Current.Name -replace '&', '') -eq $c.name } | Select-Object -First 1
         if ($b) { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } else { $r.ok = $false; $r.why = 'no such button' } }
+      'pick' { # "Pick an app": Windows asks the first time a kind of file it already knew is opened after an installation.
+        $p = Get-Process OpenWith -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+        if (-not $p) { $r.ok = $false; $r.why = 'nobody asked' } else {
+          [Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [Win]::SetForegroundWindow($p.MainWindowHandle) | Out-Null; Start-Sleep -Milliseconds 600
+          $all = $A::FromHandle($p.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+          $r.names = @($all | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName -replace 'ControlType.', ''): $($_.Current.Name)" } | Where-Object { $_ -notmatch ': $' })
+          if ($c.press) {
+            $it = $all | Where-Object { $_.Current.Name -like $c.press } | Where-Object { $_.Current.ControlType.ProgrammaticName -match 'ListItem|Button' } | Select-Object -First 1
+            if (-not $it) { $r.ok = $false; $r.why = 'no such choice' } else {
+              $w = $null
+              if ($it.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$w)) { $w.Select() }
+              elseif ($it.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$w)) { $w.Invoke() } else { $r.ok = $false; $r.why = 'cannot be pressed' }
+            } } } }
       'menu' { $r.open = [Win]::FindWindow('#32768', $null) -ne [IntPtr]::Zero }
       'windows' { $r.windows = @(Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName): $($_.MainWindowTitle)" }) }
       'buttons' { $r.buttons = @(Buttons | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) }

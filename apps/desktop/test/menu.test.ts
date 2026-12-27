@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import type { MenuBarMenu, MenuItem } from '@hexsketch/web/menus';
 import { reportMenuFailures, runMenuItem } from '@hexsketch/web/menus';
-import { accelerator, lettered, run, states, tree, type Node } from '../src/menu.ts';
+import { accelerator, altWatcher, lettered, run, states, tree, type Node } from '../src/menu.ts';
 
 /**
  * The native menu bar is built from the editor's own menus, so what is tested
@@ -344,4 +344,24 @@ test('an "&" in the name of a recent file is still there in the menu', () => {
   const menus: MenuBarMenu[] = [{ title: 'File', items: () => [{ label: 'Open…', run: () => {} }] }];
   const built = lettered(tree(editor(menus), [{ path: '/a/A&B.cdxml', name: 'A&B.cdxml' }], 'mac'), 'mac');
   assert.ok(at(built, 'File/Open Recent/A&&B.cdxml'), 'doubled, which is how the operating system is told of one');
+});
+
+test('Alt reaches the menu bar with a letter or alone, and not when it was for something else', () => {
+  const watch = () => {
+    const asked = altWatcher(() => new Set(['f']));
+    return (type: string, key = '', more = {}) => asked({ type, key, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, repeat: false, ...more });
+  };
+  let k = watch();
+  k('keydown', 'Alt', { altKey: true });
+  assert.equal(k('keydown', 'f', { altKey: true }), 'f');
+  assert.equal(k('keyup', 'Alt'), null, 'the menu is open: letting go of Alt is not a second ask');
+  assert.equal(k('keydown', 'q', { altKey: true }), null, 'no menu has this letter');
+  assert.equal(k('keydown', 'f', { altKey: true, ctrlKey: true }), null, 'AltGr types a letter');
+  k = watch();
+  k('keydown', 'Alt', { altKey: true }); k('keydown', 'Alt', { altKey: true, repeat: true });
+  assert.equal(k('keyup', 'Alt'), '', 'Alt alone steps onto the bar');
+  for (const other of ['pointerdown', 'blur', 'wheel']) {
+    k('keydown', 'Alt', { altKey: true }); k(other);
+    assert.equal(k('keyup', 'Alt'), null, `Alt was for the ${other}`);
+  }
 });

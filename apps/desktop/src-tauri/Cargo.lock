@@ -1499,6 +1499,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "thiserror 2.0.22",
  "tokio",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

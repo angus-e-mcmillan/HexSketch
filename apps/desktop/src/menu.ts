@@ -228,7 +228,9 @@ export function lettered(bar: Node[], platform = thisPlatform()): Node[] {
 /** Hand the bar to the operating system. */
 export async function install(api: Menus, recent: { path: string; name: string }[]): Promise<void> {
   told = '';
-  await invoke('set_menu', { tree: lettered(tree(api, recent)) });
+  const bar = lettered(tree(api, recent));
+  given = new Set(bar.map((n) => /(?<!&)&(\w)/.exec(n.label)?.[1]?.toLowerCase()).filter((c) => c !== undefined));
+  await invoke('set_menu', { tree: bar });
 }
 
 /** Which items are ticked and which are greyed out, as the drawing is now. */
@@ -275,4 +277,45 @@ export function run(api: Menus, id: string): boolean {
     items = found.submenu();
   }
   return false;
+}
+
+/** What a key says about the menu bar: a letter to open a menu with, '' for the bar itself, null for nothing. */
+export interface AltKey { type: string; key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; repeat: boolean }
+
+/**
+ * Alt on Windows. The page is given the key and the window never hears of it,
+ * so Alt+F would do nothing. A letter counts only if a menu has it; Alt on its
+ * own counts when it is let go with nothing pressed in between, and not when
+ * it was held for a drag. AltGr is Ctrl and Alt together, and types letters.
+ */
+export function altWatcher(letters: () => ReadonlySet<string>): (e: AltKey) => string | null {
+  let alone = false;
+  return (e) => {
+    if (e.type === 'keydown') {
+      if (e.key === 'Alt') { alone = !e.ctrlKey && !e.metaKey && !e.shiftKey && (alone || !e.repeat); return null; }
+      alone = false;
+      const c = e.key.toLowerCase();
+      return e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && letters().has(c) ? c : null;
+    }
+    if (e.type === 'keyup' && e.key === 'Alt') { const was = alone; alone = false; return was ? '' : null; }
+    // A press of the mouse, or leaving the window (Alt+Tab): Alt was for that.
+    if (e.type !== 'keyup') alone = false;
+    return null;
+  };
+}
+
+/** The letters given out by `lettered`. */
+let given: ReadonlySet<string> = new Set();
+
+/** Let Alt reach the menu bar, on the one system that has it there and does not see to it itself. */
+export function passAltOn(): void {
+  if (!navigator.userAgent.includes('Windows')) return;
+  const asked = altWatcher(() => given);
+  for (const type of ['keydown', 'keyup', 'pointerdown', 'blur', 'wheel']) window.addEventListener(type, (e) => {
+    const letter = asked(e as unknown as AltKey);
+    if (letter === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void invoke('open_with_alt', { letter: letter || null });
+  }, { capture: true, passive: !type.startsWith('key') });
 }

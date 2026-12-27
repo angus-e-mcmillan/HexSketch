@@ -446,6 +446,7 @@ void win.onMoved(remember);
 remember();
 
 void title();
+menu.passAltOn();
 void installMenu();
 // A file HexSketch was started to open is already waiting by now.
 void takeWaitingFile();

@@ -228,3 +228,30 @@ pub fn clicked<R: Runtime>(app: &AppHandle<R>, id: &str) {
         let _ = window.emit("menu", id);
     }
 }
+
+/// Alt and a letter, or Alt alone, on Windows: open the menu with that letter,
+/// or step onto the bar.
+///
+/// Windows does this by itself for a window that is given the key. Here the
+/// page is given it, and keeps it, so the window is told what it would have
+/// been told: that its menu was asked for from the keyboard.
+#[tauri::command]
+pub fn open_with_alt(window: tauri::WebviewWindow, letter: Option<char>) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, SC_KEYMENU, WM_SYSCOMMAND};
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+        // Safety: a message to our own window, carrying a number and no pointer.
+        unsafe {
+            PostMessageW(
+                hwnd.0 as _,
+                WM_SYSCOMMAND,
+                SC_KEYMENU as usize,
+                letter.map_or(0, |c| c as isize),
+            );
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = (window, letter);
+    Ok(())
+}
