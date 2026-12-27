@@ -105,15 +105,8 @@ try {
 
   say('print and dark');
   await keys('^p', 5000); await shot('print'); await keys('{ESC}', 1500); await shot('after-print');
-  // What keeps the browser's own date and address off a sheet on its side?
-  run(exe(), [other]); await wait(3000); console.log(await title());
-  const empty = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'].map((b) => `@${b} { content: ""; }`).join(' ');
-  for (const [name, css] of [['plain', ''], ['boxes', `@page { ${empty} }`], ['hair', '@page { margin: 0.5pt !important; }'],
-    ['turned', '@page { size: 595.28pt 841.89pt !important; page-orientation: rotate-left; } .print-sheet { transform-origin: 0 0; transform: translateX(595.28pt) rotate(90deg); }']]) {
-    await page.evaluate((c) => { document.querySelector('.try')?.remove(); document.head.append(Object.assign(document.createElement('style'), { className: 'try', textContent: c })); }, css);
-    await hand('front'); await keys('^p', 4500); await shot(`print-${name}`); await keys('{ESC}', 1500);
-  }
-  await page.evaluate(() => document.querySelector('.try')?.remove());
+  // A sheet on its side: Edge would put the date and an address round it. For the eye, in the picture.
+  run(exe(), [other]); await wait(3000); await keys('^p', 5000); await shot('print-landscape'); await keys('{ESC}', 1500);
   const theme = (v) => run('reg', ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', 'AppsUseLightTheme', '/t', 'REG_DWORD', '/d', v, '/f']);
   theme('0'); await quit(); await start(); await hand('place', { x: 10, y: 10, w: 1000, h: 700 }); await wait(1500); await shot('dark'); theme('1');
 

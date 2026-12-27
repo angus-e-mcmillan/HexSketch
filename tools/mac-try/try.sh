@@ -98,6 +98,10 @@ ok "printed on A4, on its side" bash -c 'sips -g pixelWidth "$0" | grep -q "84[1
 sips -s format jpeg -Z 900 "$p" --out "$out/p4.jpg" >/dev/null && base64 -b 4000 -i "$out/p4.jpg" | sed "s/^/IMG 00-a4 /" >> "$out/pictures.txt"
 "$D" text | grep -q "Printer" && "$D" key escape; sleep 1
 
+say "a molfile, with the window in the Dock"
+printf '\n  try\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n' > water.mol
+"$D" key cmd+m; sleep 2; open -a "$APP" water.mol; sleep 3; "$D" win; shot molfile; ok "a molfile opens, and the window comes back" sees 18.02
+
 say a crash
 "$D" key cmd+k; sleep 0.7; "$D" type aspirin; sleep 0.7; "$D" key return; sleep 5; shot before-crash
 drafts() { for f in $(find ~/Library/WebKit -name 'localstorage.sqlite3' 2>/dev/null); do echo "$f"; sqlite3 -readonly "$f" "select key, length(value) from ItemTable"; done; }
@@ -150,6 +154,7 @@ if ! asked | grep -q "the models"; then echo "WRONG the pretend OpenRouter was n
   ask "slow please"; sleep 3; "$D" press Stop; sleep 1.5; shot chat-stopped; ok "Stop ends it quietly" sees "Stopped"; ok "and OpenRouter is let go" bash -c 'curl -s --noproxy 127.0.0.1 http://127.0.0.1:8123/seen | grep -q "slow please[^}]*cut short"'
   ask "broken"; sleep 3; shot chat-broken; ok "a lost connection is said in words" sees "was lost part way"
   "$D" press "Try again"; sleep 3; shot chat-again; ok "Try again answers" unseen "was lost part way"; ok "without the half reply" unseen "This will stop in the"
+  ask "slow again"; sleep 1.5; "$D" type "next question"; "$D" key return; sleep 0.8; ok "Return does not cut an answer short" sees "Still answering"; shot chat-early; "$D" press Stop; sleep 1
   "$D" press "Sign out"; sleep 1; asked; echo
 fi
 "$D" key cmd+q; sleep 1.5; "$D" press "Don’t Save"; sleep 2; kill $pretend

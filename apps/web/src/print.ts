@@ -13,7 +13,11 @@ export async function printSheets(dep: Depiction, page: PageSettings, setPaper?:
   const host = document.createElement('div');
   host.className = 'print-sheets';
   // The page size has to be said in a style sheet: it is what the print dialog opens with.
-  host.innerHTML = `<style>@page { size: ${w}pt ${h}pt; margin: 0; }</style>`;
+  // Edge, and so the Windows application, writes the date and the address round a sheet that is wider than it is
+  // tall, margins or none, and offers no way to say no. Laid out upright and the paper turned, it prints the same without.
+  const turned = w > h && navigator.userAgent.includes('Edg/');
+  host.innerHTML = turned ? `<style>@page { size: ${h}pt ${w}pt; margin: 0; page-orientation: rotate-left; }</style>`
+    : `<style>@page { size: ${w}pt ${h}pt; margin: 0; }</style>`;
   const b = dep.bounds;
   for (let row = 0; row < page.down; row++) for (let col = 0; col < page.across; col++) {
     const x0 = col * w, y0 = row * h;
@@ -22,8 +26,9 @@ export async function printSheets(dep: Depiction, page: PageSettings, setPaper?:
     if (blank && page.across * page.down > 1) continue;
     const sheet = document.createElement('div');
     sheet.className = 'print-sheet';
-    sheet.style.cssText = `width:${w}pt;height:${h}pt`;
-    sheet.innerHTML = svg.replace(/^[\s\S]*?<svg/, '<svg').replace(/width="[^"]*" height="[^"]*" viewBox="[^"]*"/, `width="${w}pt" height="${h}pt" viewBox="${x0} ${y0} ${w} ${h}"`);
+    sheet.style.cssText = turned ? `width:${h}pt;height:${w}pt` : `width:${w}pt;height:${h}pt`;
+    const drawn = svg.replace(/^[\s\S]*?<svg/, '<svg').replace(/width="[^"]*" height="[^"]*" viewBox="[^"]*"/, `width="${w}pt" height="${h}pt" viewBox="${x0} ${y0} ${w} ${h}"`);
+    sheet.innerHTML = turned ? `<div style="width:${w}pt;height:${h}pt;transform-origin:0 0;transform:translateX(${h}pt) rotate(90deg)">${drawn}</div>` : drawn;
     host.append(sheet);
   }
   document.body.append(host);
