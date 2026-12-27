@@ -20,3 +20,11 @@ export function applyAppearance(a: Appearance): void {
 export function onSystemAppearance(changed: () => void): void {
   systemDark().addEventListener('change', changed);
 }
+
+/** What was chosen last time, for a page that shows before the editor and its settings (docsettings.ts) are loaded. */
+export function savedAppearance(): Appearance {
+  try {
+    const a = (JSON.parse(localStorage.getItem('hexsketch.prefs') ?? 'null') as { appearance?: unknown } | null)?.appearance;
+    return a === 'light' || a === 'dark' ? a : 'system';
+  } catch { return 'system'; }
+}

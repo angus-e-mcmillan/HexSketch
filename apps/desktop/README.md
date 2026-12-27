@@ -31,6 +31,7 @@ the menus, the files, the settings, and the talking to OpenRouter.
 | Menus | drawn in the page | the operating system's own menu bar, with the shortcuts it expects |
 | The OpenRouter key | the browser's local storage | the Keychain (macOS) or Credential Manager (Windows) |
 | Signing in to OpenRouter | a pop-up that comes back through hexsketch.com | your browser, coming back to a port on your own machine — the code reaches no website |
+| An account | not needed | needed, and free |
 | The window | a tab | opens where you left it |
 | Send Feedback | posts to the website it came from | posts to hexsketch.com, which is told to expect it (`apps/web/worker.ts`) |
 
@@ -207,47 +208,64 @@ with no list of its own, so leaving the list out refuses every link rather
 than allowing them all; a test checks that every address the editor offers
 is one the list allows.
 
-## Installing a build
+## The account it needs
 
-Nothing here is signed with a Developer ID or notarised, because that needs a
-paid Apple Developer account and a certificate this repository does not have.
-Both operating systems will therefore object the first time, and the wording
-makes it sound worse than it is. The application itself is fine; it is simply
-not vouched for by Apple or Microsoft.
+HexSketch opens only for somebody signed in to a free HexSketch account, made
+in the window itself or at hexsketch.com/signup. The lock is in Rust
+(`src-tauri/src/account.rs`): before anything the window asks for is done, it
+checks a pass signed by hexsketch.com, and the editor is not loaded until
+there is one (`src/gate.ts`). It works for 30 days without a connection.
+Saving is never refused, so an account closed while somebody works does not
+cost them their drawing. The whole of it, and what it cannot do:
+`docs/accounts.md`.
 
-The macOS bundle is ad-hoc signed (`signingIdentity: "-"`), which seals its
-resources so the signature at least holds together. Without that, only the
-executable is signed — by the linker, as every arm64 binary must be — and
-`spctl` reports "code has no resources but signature indicates they must be
-present", which is the state macOS is most likely to describe as *damaged*.
-Hardened runtime is off, since it is needed only for notarising and is one
-more thing that could stop an unnotarised build from starting.
+The sign-in is kept in `account.json` beside the settings, readable only by
+the user, and not in the Keychain: a Mac asks for the login password again
+whenever an application without an Apple certificate has been updated and
+wants something it stored there.
 
-**macOS.** Open the `.dmg` and drag `HexSketch.app` to Applications as usual.
-Double-clicking it then gives "Apple could not verify HexSketch is free of
-malware", with only **Done** to click. To get past it once:
+## Installing it
 
-- Open **System Settings ▸ Privacy & Security**, scroll to the bottom, and
-  click **Open Anyway** beside the message about HexSketch. Confirm with Touch
-  ID or your password.
+People get it from <https://hexsketch.com/download>, which says what to click.
 
-After that it opens normally, every time, like any other application. If
-instead it says HexSketch is **damaged and should be moved to the Bin**, the
-quarantine flag survived the download; clear it and open it again:
+- **Mac:** the `.dmg` opens on a picture with HexSketch and an arrow to
+  Applications.
+- **Windows:** the `.exe` installs for the person running it, so it needs no
+  administrator. The `.msi` installs for everybody on the computer, for people
+  who look after many.
 
-```
+The pictures are drawn by `tools/build/installer-art.mjs`.
+
+### The warnings, and how to be rid of them
+
+Unless there is a certificate, both systems object the first time. On a Mac:
+"Apple could not verify HexSketch is free of malware", with only **Done** to
+click, and then **System Settings ▸ Privacy & Security ▸ Open Anyway**. On
+Windows, SmartScreen: **More info**, then **Run anyway**. If a Mac says
+HexSketch is **damaged**, clear the mark the download left on it:
+
+```bash
 xattr -dr com.apple.quarantine /Applications/HexSketch.app
 ```
 
-**Windows.** The installer is unsigned, so SmartScreen shows "Windows
-protected your PC". Click **More info**, then **Run anyway**. Both the `.msi`
-and the `.exe` install the same application; the `.exe` is the smaller
-download.
+(The Mac application is signed ad hoc, `signingIdentity: "-"`, so that its
+signature holds together; without that "damaged" is what everybody would see.)
 
-Signing properly is a certificate away: an Apple Developer ID plus
-`notarytool` credentials on macOS, and an Authenticode certificate on Windows.
-Both go in as repository secrets that the packaging workflow reads; no code
-has to change.
+**Mac.** Join the Apple Developer Program (99 USD a year), make a *Developer ID
+Application* certificate, and add these repository secrets; the Desktop
+workflow then signs and notarises, with nothing else to change. This has not
+been tried yet, there being no certificate.
+
+| Secret | |
+|---|---|
+| `APPLE_CERTIFICATE` | the certificate and its key, exported as `.p12`, in base64 |
+| `APPLE_CERTIFICATE_PASSWORD` | the password it was exported with |
+| `APPLE_SIGNING_IDENTITY` | its name: `Developer ID Application: … (TEAMID)` |
+| `APPLE_ID`, `APPLE_PASSWORD` | your Apple ID, and an app-specific password for it |
+| `APPLE_TEAM_ID` | the ten characters in the name |
+
+**Windows.** Needs a code signing certificate or Azure's signing service, and
+a step in the workflow: <https://v2.tauri.app/distribute/sign/windows/>.
 
 ## Building it
 
@@ -291,14 +309,8 @@ runner would be the obvious choice, but free ones are heavily oversubscribed
 and never got a machine in three attempts, so the build is not left waiting
 on one.
 
-They are **not signed**. macOS will say the application is from an
-unidentified developer and Windows SmartScreen will warn before it runs;
-both can be opened past that, but for anything you give to other people you
-want a Developer ID certificate (macOS, plus notarisation) and a code
-signing certificate (Windows). Tauri takes both as environment variables in
-CI — see <https://v2.tauri.app/distribute/sign/macos/> and
-<https://v2.tauri.app/distribute/sign/windows/>. The certificates are not in
-this repository and cannot be.
+Pushing a version tag puts them on hexsketch.com/download as well
+(`docs/releasing.md`).
 
 ### Linux
 

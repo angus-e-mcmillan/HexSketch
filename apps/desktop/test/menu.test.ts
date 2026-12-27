@@ -265,21 +265,21 @@ test('every item the bar invents is one the application answers', async () => {
   const { readFileSync } = await import('node:fs');
   const { fileURLToPath } = await import('node:url');
   const { dirname, join } = await import('node:path');
-  const main = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'main.ts'), 'utf8');
+  const main = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'editor.ts'), 'utf8');
   const handled = new Set([...main.matchAll(/id === '([^']+)'/g)].map((m) => m[1]!));
   const prefixes = [...main.matchAll(/id\.startsWith\('([^']+)'\)/g)].map((m) => m[1]!);
-  assert.ok(handled.size > 0 && prefixes.length > 0, 'the handlers were not found: has main.ts changed shape?');
+  assert.ok(handled.size > 0 && prefixes.length > 0, 'the handlers were not found: has editor.ts changed shape?');
 
   const items: MenuItem[] = [{ label: 'Save as MOL', run: () => {} }];
   const mine = new Set(['File/Save as MOL']);
   for (const platform of ['mac', 'other'] as const) {
     const built = tree(editor(file(items)), [{ path: '/a/b.mol', name: 'b.mol' }], platform);
     for (const n of walk(built)) {
-      if (n.separator || n.predefined || n.children) continue;
+      if (n.separator || n.predefined || n.children || !n.enabled) continue;
       if (mine.has(n.id)) continue; // the editor's own: run() finds these
       assert.ok(
         handled.has(n.id) || prefixes.some((p) => n.id.startsWith(p)),
-        `${platform}: "${n.label}" (${n.id}) is invented by the bar but main.ts answers no such id`,
+        `${platform}: "${n.label}" (${n.id}) is invented by the bar but editor.ts answers no such id`,
       );
     }
   }
@@ -374,4 +374,10 @@ test('what is moved to Help leaves no stack of dividers behind', () => {
     const drawn = file.map((n) => (n.separator ? '-' : n.label));
     assert.deepEqual(drawn, ['New', 'Open…', '-', 'Save', 'Save As…', 'Print…', '-', 'Drawing Settings…', ...(platform === 'mac' ? [] : ['-', 'Exit'])]);
   }
+});
+
+test('the bar says whose copy it is, and where to sign out', () => {
+  const ids = (platform: 'mac' | 'other') => tree(editor([]), [], platform, 'marie@example.org').find((m) => m.children?.some((n) => n.id === 'sign-out'))!;
+  assert.equal(ids('mac').id, 'app'); assert.equal(ids('other').id, 'Help');
+  assert.ok(ids('mac').children!.some((n) => n.label === 'Signed in as marie@example.org' && !n.enabled));
 });

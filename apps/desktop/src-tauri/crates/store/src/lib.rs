@@ -12,9 +12,11 @@
 //! better, so we do.
 
 pub mod keys;
+mod private;
 pub mod settings;
 
 pub use keys::{KeyStore, Keyring, Memory};
+pub use private::PrivateFile;
 pub use settings::{Recent, Settings, SettingsFile, WindowState};
 
 #[derive(Debug, thiserror::Error)]

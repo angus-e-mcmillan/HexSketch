@@ -105,7 +105,7 @@ export const thisPlatform = (): 'mac' | 'other' => (navigator.userAgent.includes
  * the events the editor already listens for, so a copy still carries the
  * structure and not just its text.
  */
-export function tree(api: Menus, recent: { path: string; name: string }[], platform = thisPlatform()): Node[] {
+export function tree(api: Menus, recent: { path: string; name: string }[], platform = thisPlatform(), account: string | null = null): Node[] {
   const isMac = platform === 'mac';
   const of = (title: string) => {
     const menu = api.menus.find((m) => m.title === title);
@@ -170,12 +170,21 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
     isMac ? os('View/FullScreen', 'Enter Full Screen', 'fullscreen')
       : { id: 'fullscreen', label: 'Full Screen', accelerator: 'F11', enabled: true }];
 
+  // Whose copy this is. A Mac looks for it under the application's own name; anywhere else it goes with Help.
+  const yours: Node[] = [
+    { id: 'signed-in', label: account ? `Signed in as ${account}` : 'Not signed in', enabled: false },
+    { id: 'account', label: 'HexSketch Account…', enabled: true },
+    { id: 'sign-out', label: 'Sign Out of HexSketch…', enabled: true },
+  ];
+
   const menus: Node[] = [];
   if (isMac) {
     menus.push({
       id: 'app', label: 'HexSketch', enabled: true,
       children: [
         os('app/About', 'About HexSketch', 'about'),
+        sep('app/sep-account'),
+        ...yours,
         sep('app/sep1'),
         os('app/Hide', 'Hide HexSketch', 'hide'),
         os('app/HideOthers', 'Hide Others', 'hideOthers'),
@@ -211,7 +220,7 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
       ],
     });
   }
-  menus.push({ id: 'Help', label: 'Help', enabled: true, children: tidy(help) });
+  menus.push({ id: 'Help', label: 'Help', enabled: true, children: tidy(isMac ? help : [...help, sep('Help/sep-account'), ...yours]) });
   return menus;
 }
 
@@ -237,9 +246,9 @@ export function lettered(bar: Node[], platform = thisPlatform()): Node[] {
 }
 
 /** Hand the bar to the operating system. */
-export async function install(api: Menus, recent: { path: string; name: string }[]): Promise<void> {
+export async function install(api: Menus, recent: { path: string; name: string }[], account: string | null = null): Promise<void> {
   told = '';
-  const bar = lettered(tree(api, recent));
+  const bar = lettered(tree(api, recent, thisPlatform(), account));
   given = new Set(bar.map((n) => /(?<!&)&(\w)/.exec(n.label)?.[1]?.toLowerCase()).filter((c) => c !== undefined));
   await invoke('set_menu', { tree: bar });
 }

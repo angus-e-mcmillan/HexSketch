@@ -12,6 +12,7 @@
 //! structure, read by the same parser and named by the same rules, because
 //! there is one of each and not two.
 
+mod account;
 mod chat;
 mod files;
 mod menu;
@@ -252,6 +253,37 @@ pub fn run() {
         }
     }));
 
+    let commands: Box<dyn Fn(tauri::ipc::Invoke<Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
+        account::account_status,
+        account::account_code,
+        account::account_verify,
+        account::account_create,
+        account::account_renew,
+        account::account_sign_out,
+        set_menu,
+        update_menu,
+        remember_window,
+        set_paper,
+        menu::open_with_alt,
+        recent_files,
+        clear_recent,
+        files::open_dialog,
+        files::open_file,
+        files::save_dialog,
+        files::save_open_file,
+        files::open_file_path,
+        files::close_file,
+        files::adopt_file,
+        files::take_pending_file,
+        chat::signed_in,
+        chat::keys_remembered,
+        chat::set_key,
+        chat::models,
+        chat::complete,
+        chat::stop,
+        signin::sign_in,
+    ]);
+
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -306,30 +338,15 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            set_menu,
-            update_menu,
-            remember_window,
-            set_paper,
-            menu::open_with_alt,
-            recent_files,
-            clear_recent,
-            files::open_dialog,
-            files::open_file,
-            files::save_dialog,
-            files::save_open_file,
-            files::open_file_path,
-            files::close_file,
-            files::adopt_file,
-            files::take_pending_file,
-            chat::signed_in,
-            chat::keys_remembered,
-            chat::set_key,
-            chat::models,
-            chat::complete,
-            chat::stop,
-            signin::sign_in,
-        ])
+        // Every command comes past here first, so none can be forgotten.
+        .invoke_handler(move |invoke| {
+            let app = invoke.message.webview_ref().state::<App>();
+            if !account::allowed(invoke.message.command(), &app.account) {
+                invoke.resolver.reject("Sign in to HexSketch first");
+                return true;
+            }
+            commands(invoke)
+        })
         .build(tauri::generate_context!())
         .expect("HexSketch could not start")
         .run(|_app, _event| {

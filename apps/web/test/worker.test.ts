@@ -33,7 +33,7 @@ test('the site itself may, and nobody else', async () => {
 test('the desktop window is allowed to reach what it asks for', () => {
   const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
   const csp = JSON.stringify((JSON.parse(read('../../desktop/src-tauri/tauri.conf.json')) as { app: { security: { csp: unknown } } }).app.security.csp);
-  const feedback = /feedbackUrl: '([^']+)'/.exec(read('../../desktop/src/main.ts'))![1]!;
+  const feedback = /feedbackUrl: '([^']+)'/.exec(read('../../desktop/src/editor.ts'))![1]!;
   assert.ok(csp.includes(new URL(feedback).origin), 'feedback');
   assert.ok(csp.includes('https://pubchem.ncbi.nlm.nih.gov'), 'compound look-up');
 });

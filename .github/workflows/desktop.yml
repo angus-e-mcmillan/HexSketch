@@ -16,9 +16,16 @@ on:
     # default branch, and until then a push is the only way to run it.
     branches: [main, claude/gifted-fermat-7dqflb]
     paths: ['apps/desktop/**', 'apps/web/**', 'packages/**', '.github/workflows/desktop.yml']
+    # A release: the installers go to hexsketch.com/download too.
+    tags: ['v*']
   # Run by hand from the Actions tab to get installers to try out. Works once
   # this file is on main.
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Put these installers on hexsketch.com/download
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -131,14 +138,36 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      # Unsigned, so macOS and Windows will both warn before letting it open.
-      # Signing needs the developer's own certificates, which are not in this
-      # repository: see apps/desktop/README.md.
+      # Signed and notarised for the Mac if there is a certificate among the
+      # repository's secrets, and not if there is not: macOS then warns before
+      # it lets the application open, as Windows does. apps/desktop/README.md
+      # says which secrets.
+      - name: Take the Mac certificate, if there is one
+        if: startsWith(matrix.os, 'macos')
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          [ -n "$APPLE_CERTIFICATE" ] || { echo "No certificate: this build is not signed."; exit 0; }
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            { echo "$name<<end-of-$name"; printf '%s\n' "${!name}"; echo "end-of-$name"; } >> "$GITHUB_ENV"
+          done
+          # Apple notarises only what asks for the hardened runtime.
+          echo '{"bundle":{"macOS":{"hardenedRuntime":true}}}' > "$RUNNER_TEMP/signed.json"
+          echo "SIGNED=--config $RUNNER_TEMP/signed.json" >> "$GITHUB_ENV"
       - name: Build the application
         # Five to ten minutes when it works. It has hung once, on macOS, and a retry
         # cannot help with that, so it is stopped well before the job's own limit.
         timeout-minutes: 25
         shell: bash
+        env:
+          # Told it is on a build machine, Tauri leaves out the picture and the
+          # places of the icons in the disk image's window.
+          CI: 'false'
         run: |
           set -o pipefail
           # Kept out of the checkout: a stray file there and the build calls itself "dirty".
@@ -150,7 +179,7 @@ jobs:
           # that failure is retried; anything else stops the job at once, so a
           # real mistake is not hidden behind three slow builds.
           for attempt in 1 2 3; do
-            if npm run build --workspace @hexsketch/desktop -- --target ${{ matrix.target }} 2>&1 | tee "$log"; then
+            if npm run build --workspace @hexsketch/desktop -- --target ${{ matrix.target }} $SIGNED 2>&1 | tee "$log"; then
               exit 0
             fi
             if ! grep -qF "couldn't eject" "$log"; then
@@ -214,3 +243,37 @@ jobs:
           codesign -dvv "$app" 2>&1 | sed 's/^/  /' || true
           echo "what Gatekeeper makes of it:"
           spctl -a -vvv -t exec "$app" 2>&1 | sed 's/^/  /' || true
+
+  # hexsketch.com/download points at one release that is always there, with
+  # the same three names in it, so its links never change and never break.
+  publish:
+    name: Put the installers on hexsketch.com/download
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      # The key this repository started out with belongs to nobody, so an
+      # application built with it can sign nobody in: see docs/accounts.md.
+      - name: Accounts are set up
+        run: |
+          ! grep -q '^gy8vewDdTUcS4K7WS24JjNo0D9PlJr2GVSxorBoqeKs=' apps/desktop/src-tauri/account-key.pub \
+            || { echo "::error::run npm run accounts:setup first (docs/accounts.md): nobody could sign in to these"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          path: built
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out
+          cp "$(find built -name '*.dmg' | head -1)" out/HexSketch-Mac.dmg
+          cp "$(find built -name '*.exe' | head -1)" out/HexSketch-Windows.exe
+          cp "$(find built -name '*.msi' | head -1)" out/HexSketch-Windows.msi
+          version=$(node -p "require('./packages/hexsketch/package.json').version")
+          gh release view desktop > /dev/null 2>&1 \
+            || gh release create desktop --latest=false --title "HexSketch for Mac and Windows" --notes "" --target "$GITHUB_SHA"
+          gh release upload desktop out/* --clobber
+          gh release edit desktop --latest=false --notes "Version $version. How to install it: https://hexsketch.com/download"

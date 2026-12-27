@@ -35,6 +35,9 @@ jobs:
           read -r id sha < newest; echo "installer of $sha, for $GITHUB_SHA"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > mac.zip
           unzip -o mac.zip -d dmg; ls -l dmg
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
       - run: bash tools/mac-try/try.sh dmg/*.dmg out
       - uses: actions/upload-artifact@v4
         if: always()

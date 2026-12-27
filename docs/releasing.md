@@ -32,3 +32,13 @@ links back to the commit that built it.
 3. The Release workflow tests, builds, makes the GitHub release (with the
    Claude Desktop extension and installer) and publishes to npm. It refuses
    a tag that doesn't match the package version.
+
+## HexSketch for Mac and Windows
+
+The same tag builds the installers (the Desktop workflow) and puts them in the
+GitHub release called `desktop`, where <https://hexsketch.com/download> points.
+To publish between versions: Actions > Desktop > Run workflow, with **Put these
+installers on hexsketch.com/download** ticked.
+
+The first time, set accounts up before (`docs/accounts.md`). The workflow
+refuses to publish installers that nobody could sign in to.

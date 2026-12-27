@@ -19,10 +19,32 @@ zoom() { "$D" text | grep -oE '[0-9]+%' | head -1 | tr -d %; }
 trap 'cat "$out/pictures.txt"' EXIT
 say() { echo; echo "=== $*"; }
 sw_vers; uname -m; csrutil status; "$D" trusted
+say "the disk image, as it opens"
+hdiutil attach "$dmg" -quiet; vol=$(ls -d /Volumes/HexSketch* | head -1); open "$vol"; sleep 4; shot dmg
+if [ -f "$vol/.VolumeIcon.icns" ]; then ok "its window has its picture and a way to Applications" bash -c 'ls "$0"/.background/* && test -L "$0/Applications" && test -s "$0/.DS_Store"' "$vol"; fi
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' 2>/dev/null; sleep 2; shot dmg-dark
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' 2>/dev/null; osascript -e 'tell application "Finder" to close windows' 2>/dev/null; hdiutil detach "$vol" -quiet
 say install; mnt=$(mktemp -d); hdiutil attach "$dmg" -mountpoint "$mnt" -nobrowse -readonly -quiet
 rm -rf /Applications/HexSketch.app; cp -R "$mnt"/HexSketch.app /Applications/; hdiutil detach "$mnt" -quiet
 codesign --verify --deep --strict --verbose=2 /Applications/HexSketch.app
 defaults read com.apple.dock orientation 2>/dev/null
+say "an account"
+acc=http://127.0.0.1:8124; node --no-warnings "$here/../app-try/accounts.mjs" 8124 "$out/key.txt" > "$out/accounts.log" 2>&1 & sleep 3
+code() { curl -s $acc/try/outbox | node -pe 'JSON.parse(require("fs").readFileSync(0)).at(-1).code'; }
+sign_in() { "$D" type "$1"; "$D" key return; sleep 2; "$D" type "$(code)"; sleep 2.5; }
+launchctl setenv HEXSKETCH_ACCOUNTS $acc
+# As it is shipped: somebody else's server signs nobody in.
+open /Applications/HexSketch.app; sleep 8; "$D" text >/dev/null; sleep 1; "$D" place 20 40 980 640; sleep 1; shot gate; ok "it asks who you are before anything else" sees "Welcome to HexSketch"
+ok "and there is no editor behind it" unseen "Ask AI"
+"$D" key escape; sleep 0.5; "$D" key cmd+k; sleep 0.5; ok "with no way round it" sees "Welcome to HexSketch"
+"$D" tap "Email address"; sleep 0.4; sign_in pierre@example.org; "$D" type Pierre; "$D" key return; sleep 3; shot stranger; ok "a stranger's server signs nobody in" sees "does not understand"
+"$D" key cmd+q; sleep 2; pkill hexsketch; sleep 1
+# With the stand-in's key in place of the real one, the stand-in is hexsketch.com.
+node "$here/../app-try/key.mjs" "$(ls /Applications/HexSketch.app/Contents/MacOS/*)" "$out/key.txt"; codesign --force --deep -s - /Applications/HexSketch.app
+open /Applications/HexSketch.app; sleep 7; "$D" text >/dev/null; sleep 1; "$D" tap "Email address"; sleep 0.4; sign_in marie@example.org; shot gate-name; ok "somebody new is asked their name" sees "One last thing"
+"$D" type "Marie Curie"; "$D" key return; sleep 4; shot signed-in; ok "and then it opens" sees "Ask AI"
+"$D" key cmd+q; sleep 2; "$D" press "Don’t Save"; sleep 1; pkill hexsketch; sleep 1
+
 say open; open --stderr "$out/stderr.log" --stdout "$out/stdout.log" /Applications/HexSketch.app; sleep 8
 "$D" win; shot first; "$D" text | head -60
 "$D" place 20 40 980 640; sleep 1
@@ -159,4 +181,12 @@ if ! asked | grep -q "the models"; then echo "WRONG the pretend OpenRouter was n
 fi
 "$D" key cmd+q; sleep 1.5; "$D" press "Don’t Save"; sleep 2; kill $pretend
 say "what the app itself complained of"; cat "$out"/std*.log; ls ~/Library/Logs/DiagnosticReports | grep -i hexs
+say "signing out, and a closed account"
+open "$APP"; sleep 5; "$D" text >/dev/null; "$D" place 20 40 980 640; sleep 1; "$D" menus HexSketch | head -12
+"$D" menu HexSketch "Sign Out of HexSketch…"; sleep 2; "$D" press "Don’t Save"; sleep 2; shot signed-out; ok "signing out shuts it" sees "Welcome to HexSketch"
+"$D" tap "Email address"; sleep 0.4; sign_in marie@example.org; sleep 1; ok "and signing in opens it again, with no name asked" unseen "Email address"; shot back-in
+"$D" key cmd+q; sleep 2; "$D" press "Don’t Save"; sleep 1.5; curl -s -X POST "$acc/try/block?email=marie@example.org"; echo
+open "$APP"; sleep 7; "$D" text >/dev/null; sleep 1; shot closed-account; ok "a closed account shuts it at the next start" sees "You were signed out"
+"$D" key cmd+q; sleep 1.5; curl -s $acc/try/seen; echo
+
 echo; echo "$bad wrong"

@@ -34,18 +34,18 @@ const title = async () => (await hand('title')).title;
 
 let browser, page;
 const exe = () => [process.env.ProgramFiles, join(process.env.LOCALAPPDATA, 'Programs'), process.env.LOCALAPPDATA].map((d) => join(d, 'HexSketch', 'hexsketch-desktop.exe')).find(existsSync);
-const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' };
+const env = { ...process.env, HEXSKETCH_ACCOUNTS: 'http://127.0.0.1:8124', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' };
 // Said in the registry too, for the whole machine: run by an administrator, as here, WebView2 heeds nothing else.
 run('reg', ['add', 'HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments', '/v', 'hexsketch-desktop.exe', '/t', 'REG_SZ', '/d', '--remote-debugging-port=9222', '/f']);
-const start = async (more = {}, again = true) => {
+const start = async (more = {}, again = true, front = '.ask-ai') => {
   let why = 'no page'; page = undefined;
   spawn(exe(), [], { env: { ...env, ...more }, detached: true, stdio: 'ignore' }).unref();
   for (let i = 0; i < 60; i++) {
     await wait(500);
-    try { browser = await chromium.connectOverCDP('http://127.0.0.1:9222'); page = browser.contexts()[0].pages()[0]; if (page && await page.locator('.ask-ai').count()) break; } catch (err) { why = err.message; }
+    try { browser = await chromium.connectOverCDP('http://127.0.0.1:9222'); page = browser.contexts()[0].pages()[0]; if (page && await page.locator(front).count()) break; } catch (err) { why = err.message; }
   }
   // The debugging port is not always given on a machine's very first start of WebView2, though the application is up.
-  if (!page && again) { console.log('starting it again: its page cannot be read'); await shot('unread'); run('taskkill', ['/F', '/IM', 'hexsketch-desktop.exe']); await wait(4000); return start(more, false); }
+  if (!page && again) { console.log('starting it again: its page cannot be read'); await shot('unread'); run('taskkill', ['/F', '/IM', 'hexsketch-desktop.exe']); await wait(4000); return start(more, false, front); }
   if (!page) { console.log(run('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | Select-Object -First 1 -ExpandProperty CommandLine"])); await shot('no-page'); throw new Error(`the page could not be read: ${why}`); }
   // Playwright shows every page in light colours unless told not to: the point is to see what the application does.
   await page.emulateMedia({ colorScheme: null });
@@ -70,6 +70,20 @@ try {
   say('install');
   run(installer, ['/S']); for (let i = 0; i < 30 && !exe(); i++) await wait(1000);
   ok('installed', exe()); console.log(exe());
+  say('an account');
+  const site = spawn(process.execPath, ['--no-warnings', join(here, '..', 'app-try', 'accounts.mjs'), '8124', join(outDir, 'key.txt')], { stdio: 'inherit' }); await wait(2500);
+  const code = async () => (await (await fetch('http://127.0.0.1:8124/try/outbox')).json()).at(-1).code;
+  const signIn = async (email) => { await page.locator('.gate input').first().click(); await keys(`${email}{ENTER}`, 1800); await keys(await code(), 2000); };
+  const off = async () => { run('taskkill', ['/F', '/IM', 'hexsketch-desktop.exe']); await wait(3000); };
+  // As it is shipped: somebody else's server signs nobody in.
+  await start({}, true, '.gate'); await hand('place', { x: 10, y: 10, w: 1000, h: 700 }); await shot('gate'); ok('it asks who you are before anything else', await sees('Welcome to HexSketch'));
+  await keys('{ESC}{ESC}^k'); ok('with no way round it, and no editor behind it', await sees('Welcome to HexSketch') && !(await page.locator('.ask-ai').count()));
+  const refused = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('open_dialog').then(() => 'opened', String)); ok('nor by asking the program underneath', /Sign in/.test(refused), refused);
+  await signIn('pierre@example.org'); await keys('Pierre{ENTER}', 2500); await shot('stranger'); ok("a stranger's server signs nobody in", await sees('does not understand')); await off();
+  // With the stand-in's key in place of the real one, the stand-in is hexsketch.com.
+  console.log(run(process.execPath, [join(here, '..', 'app-try', 'key.mjs'), exe(), join(outDir, 'key.txt')]));
+  await start({}, true, '.gate'); await signIn('marie@example.org'); await shot('gate-name'); ok('somebody new is asked their name', await sees('One last thing')); await keys('Marie Curie{ENTER}', 4000); ok('and then it opens', await page.locator('.ask-ai').count()); await off();
+
   say('open');
   await start(); await hand('place', { x: 10, y: 10, w: 1000, h: 700 }); await wait(800);
   console.log(await title()); await shot('first'); console.log((await text()).slice(-400));
@@ -138,6 +152,11 @@ try {
     console.log(JSON.stringify(await seen()));
   }
   await quit(); pretend.kill(); ok('quit', alive() === 0);
+
+  say('signing out, and a closed account');
+  await start(); await hand('front'); await keys('%h', 600); await shot('help-menu'); await keys('{UP}', 200); await keys('{ENTER}', 2000); await dontSave(); await shot('signed-out'); ok('signing out shuts it', await sees('Welcome to HexSketch'));
+  await signIn('marie@example.org'); ok('and signing in opens it again, with no name asked', !(await page.locator('.gate').count())); await quit();
+  await fetch('http://127.0.0.1:8124/try/block?email=marie@example.org', { method: 'POST' }); await start(); await wait(1500); await shot('closed-account'); ok('a closed account shuts it at the next start', await sees('You were signed out')); await off(); site.kill();
 
   say('uninstall');
   const un = join(dirname(exe()), 'uninstall.exe'); run(un, ['/S']); for (let i = 0; i < 20 && exe(); i++) await wait(1000);

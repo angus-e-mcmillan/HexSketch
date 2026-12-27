@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/openrouter", "crates/store"]
+members = [".", "crates/account", "crates/openrouter", "crates/store"]
 
 [workspace.package]
 version = "0.1.0"
@@ -37,6 +37,7 @@ base64 = "0.22"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+hexsketch-account = { path = "crates/account" }
 hexsketch-openrouter = { path = "crates/openrouter" }
 hexsketch-store = { path = "crates/store" }
 
@@ -65,3 +66,6 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Wind
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSPrintInfo", "NSResponder", "NSWindow"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSGeometry"] }
+
+[dev-dependencies]
+tempfile = "3"

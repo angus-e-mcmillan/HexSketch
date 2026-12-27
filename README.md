@@ -107,7 +107,8 @@ draw. The desktop extension sends nothing anywhere. Details:
 ## The editor on its own
 
 [hexsketch.com](https://hexsketch.com) is a free structure editor in your
-browser:
+browser, and [for Mac and Windows](https://hexsketch.com/download) (free, with an
+account):
 
 - shortcuts that work like the drawing tools you know;
 - copy into Word, PowerPoint or Google Docs and paste back to edit (the
@@ -184,7 +185,7 @@ Both sites are Cloudflare Workers, deployed by hand.
 
 ```sh
 npx wrangler login
-npm run deploy:web   # hexsketch.com
+npm run deploy:web   # hexsketch.com (accounts, once: docs/accounts.md)
 npm run deploy:mcp   # mcp.hexsketch.com (docs/connector.md)
 npm run feedback     # print feedback sent from the editor
 ```

@@ -25,6 +25,21 @@ export const isFailed = (err: unknown): err is Failed =>
 export const reason = (err: unknown): string =>
   isFailed(err) ? err.message : reasonOf(err);
 
+// ----------------------------------------------------------------- account
+
+export interface AccountStatus { signedIn: boolean; email: string | null; why: string | null }
+export interface AccountDetails { name: string; institution: string; role: string; news: boolean }
+
+/** Whether HexSketch may be used now. Asks nobody but this computer. */
+export const accountStatus = () => invoke<AccountStatus>('account_status');
+/** The same, once hexsketch.com has been asked; without a connection, as it was. */
+export const accountRenew = () => invoke<AccountStatus>('account_renew');
+export const accountCode = (email: string) => invoke<void>('account_code', { email });
+/** A ticket to make an account with if the address is new; null if that signed in. */
+export const accountVerify = (email: string, code: string) => invoke<string | null>('account_verify', { email, code });
+export const accountCreate = (ticket: string, details: AccountDetails) => invoke<void>('account_create', { ticket, details });
+export const accountSignOut = () => invoke<void>('account_sign_out');
+
 // ------------------------------------------------------------------- files
 
 export const openDialog = () => invoke<NativeDocument | null>('open_dialog');

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "HexSketch",
-  "version": "0.1.0",
+  "version": "../../../packages/hexsketch/package.json",
   "identifier": "com.hexsketch.desktop",
   "build": {
     "beforeDevCommand": "npm run dev:frontend",
@@ -59,11 +59,20 @@
     "macOS": {
       "minimumSystemVersion": "11.0",
       "signingIdentity": "-",
-      "hardenedRuntime": false
+      "hardenedRuntime": false,
+      "dmg": {
+        "background": "installer/dmg.tiff",
+        "windowSize": { "width": 660, "height": 420 },
+        "appPosition": { "x": 180, "y": 205 },
+        "applicationFolderPosition": { "x": 480, "y": 205 }
+      }
     },
     "windows": {
       "nsis": {
-        "installMode": "perMachine"
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp"
       }
     }
   }
