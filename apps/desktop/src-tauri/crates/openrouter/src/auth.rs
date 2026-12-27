@@ -1,4 +1,4 @@
-//! Signing in to OpenRouter from a desktop application.
+//! Signing in to OpenRouter from a desktop application, and to HexSketch itself.
 //!
 //! The website signs in through a popup that comes back to hexsketch.com. A
 //! desktop application has no origin to come back to, and handing the code to
@@ -9,6 +9,8 @@
 //!
 //! The exchange is PKCE (RFC 7636): a random secret is kept here and only its
 //! SHA-256 is sent out, so the code is worthless to anyone who intercepts it.
+//!
+//! hexsketch.com's `/connect` hands over a HexSketch sign-in in the same way.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
@@ -49,13 +51,15 @@ impl Default for Pkce {
     }
 }
 
-/// A port on this machine, listening for OpenRouter to send the user back.
+/// A port on this machine, listening for a website to send the user back.
 pub struct Loopback {
     listener: TcpListener,
     pub pkce: Pkce,
     /// Sent to OpenRouter and handed back unchanged, so a callback can be
     /// told from anything else that knocks on the port.
     state: String,
+    /// The website, by name, for the page the browser is left on.
+    who: &'static str,
 }
 
 /// What the key OpenRouter makes is called in the user's own account.
@@ -66,21 +70,37 @@ pub struct Loopback {
 /// is HexSketch's when they come to revoke one.
 const KEY_LABEL: &str = "HexSketch";
 
-/// What the browser is shown once the code is in: the user never types
-/// anything here, so it only has to say the window can be closed.
-const DONE_PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Signed in</title>\
-<style>body{font:16px/1.5 system-ui,sans-serif;margin:4rem auto;max-width:28rem;padding:0 1rem;color:#222}\
-h1{font-size:1.25rem}</style></head><body><h1>Signed in to OpenRouter</h1>\
-<p>You can close this window and go back to HexSketch.</p></body></html>";
-
-const FAILED_PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Not signed in</title>\
-<style>body{font:16px/1.5 system-ui,sans-serif;margin:4rem auto;max-width:28rem;padding:0 1rem;color:#222}\
-h1{font-size:1.25rem}</style></head><body><h1>Not signed in</h1>\
-<p>OpenRouter sent no code back. Go back to HexSketch and try again.</p></body></html>";
+/// What the browser is left on: the user never types anything here, so it only
+/// has to say the window can be closed, or that nothing came of it.
+fn page(who: &str, done: bool) -> String {
+    let (title, says) = if done {
+        (
+            format!("You\u{2019}re signed in to {who}"),
+            "You can close this window. HexSketch is open and ready.".to_owned(),
+        )
+    } else {
+        (
+            "Not signed in".to_owned(),
+            format!("{who} sent no code back. Go back to HexSketch and try again."),
+        )
+    };
+    format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>{title}</title>\
+<style>:root{{color-scheme:light dark}}body{{font:16px/1.5 system-ui,sans-serif;margin:0;min-height:90vh;display:grid;place-content:center;justify-items:center;text-align:center;padding:0 1rem}}\
+svg{{width:52px;height:52px}}h1{{font-size:1.4rem;margin:18px 0 4px}}p{{margin:0;opacity:.7}}</style></head><body>\
+<svg viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"7\" fill=\"#11102a\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linejoin=\"round\"><path d=\"M16 5.5l9.1 5.25v10.5L16 26.5l-9.1-5.25v-10.5z\"/><path d=\"M16 9.6l5.5 3.2M21.5 19.2L16 22.4M10.5 12.8v6.4\" stroke-width=\"1.7\"/></g></svg>\
+<h1>{title}</h1><p>{says}</p></body></html>"
+    )
+}
 
 impl Loopback {
     /// Take a port the operating system picks, on this machine only.
     pub fn bind() -> Result<Self, Error> {
+        Self::bind_for("OpenRouter")
+    }
+
+    /// The same, for a sign-in to somewhere else.
+    pub fn bind_for(who: &'static str) -> Result<Self, Error> {
         let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0)))
             .map_err(|e| Error::SignIn(format!("Could not listen for the sign-in to come back: {e}")))?;
         let mut bytes = [0u8; 16];
@@ -89,11 +109,17 @@ impl Loopback {
             listener,
             pkce: Pkce::new(),
             state: base64url(&bytes),
+            who,
         })
     }
 
     pub fn port(&self) -> u16 {
         self.listener.local_addr().map(|a| a.port()).unwrap_or(0)
+    }
+
+    /// What has to come back with the code.
+    pub fn state(&self) -> &str {
+        &self.state
     }
 
     pub fn callback_url(&self) -> String {
@@ -133,7 +159,7 @@ impl Loopback {
                     // This one conversation is read the ordinary way; only the
                     // waiting had to be interruptible.
                     let _ = stream.set_nonblocking(false);
-                    if let Some(code) = read_code(stream, &self.state) {
+                    if let Some(code) = read_code(stream, &self.state, self.who) {
                         return Ok(code);
                     }
                 }
@@ -176,12 +202,12 @@ fn request_line(from: impl Read) -> Option<String> {
     Some(line)
 }
 
-fn read_code(mut stream: TcpStream, state: &str) -> Option<String> {
+fn read_code(mut stream: TcpStream, state: &str, who: &str) -> Option<String> {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
     let line = request_line(stream.try_clone().ok()?)?;
     let target = line.split_whitespace().nth(1).unwrap_or("");
     let code = code_in(target).filter(|_| state_fits(target, state));
-    let page = if code.is_some() { DONE_PAGE } else { FAILED_PAGE };
+    let page = page(who, code.is_some());
     let response = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}",
         page.len()

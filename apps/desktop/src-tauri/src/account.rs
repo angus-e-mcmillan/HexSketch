@@ -12,9 +12,11 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use hexsketch_account::{Client, Details, Error, Pass, Saved, Standing, Verified};
+use hexsketch_openrouter::Loopback;
 use hexsketch_store::PrivateFile;
 use serde::Serialize;
 use tauri::State;
+use tauri_plugin_opener::OpenerExt;
 
 use crate::state::App;
 
@@ -144,11 +146,13 @@ impl Account {
 
 /// What the window may ask for whether or not anybody is signed in: signing
 /// in, what a window does to itself, and keeping work that is already there.
-const ALWAYS: [&str; 14] = [
+const ALWAYS: [&str; 16] = [
     "account_status",
     "account_code",
     "account_verify",
     "account_create",
+    "account_browser",
+    "account_user",
     "account_renew",
     "account_sign_out",
     "remember_window",
@@ -200,6 +204,54 @@ pub async fn account_create(app: State<'_, App>, ticket: String, details: Detail
         .await
         .map_err(|e| e.to_string())?;
     app.account.keep(saved)
+}
+
+/// Sign in with the browser: hexsketch.com asks there, where somebody may be
+/// signed in already, and sends the answer back to a port on this machine.
+///
+/// False when nothing came back, which is not a fault. If somebody has signed
+/// in another way by the time it does, theirs is the sign-in that stands.
+#[tauri::command]
+pub async fn account_browser(window: tauri::Window, app: State<'_, App>) -> Result<bool, String> {
+    let back = Loopback::bind_for("HexSketch").map_err(|e| e.to_string())?;
+    let client = &app.account.client;
+    let url = client.connect_url(back.port(), &back.pkce.challenge, back.state());
+    let verifier = back.pkce.verifier.clone();
+    window
+        .opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("Could not open your browser: {e}"))?;
+    let caught = tokio::task::spawn_blocking(move || back.wait_for_code(crate::signin::WAIT))
+        .await
+        .map_err(|e| e.to_string())?;
+    let Ok(code) = caught else { return Ok(false) };
+    if !app.account.status().signed_in {
+        let saved = client.exchange(&code, &verifier).await.map_err(|e| e.to_string())?;
+        app.account.keep(saved)?;
+    }
+    // They are looking at the browser; what they wanted is here.
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    Ok(true)
+}
+
+/// What this computer calls whoever is using it, to fill in their name for
+/// them. It goes nowhere until they send it.
+#[tauri::command]
+pub async fn account_user() -> Option<String> {
+    #[cfg(target_os = "macos")]
+    return Some(objc2_foundation::NSFullUserName().to_string());
+    #[cfg(target_os = "windows")]
+    {
+        use windows_sys::Win32::Security::Authentication::Identity::{GetUserNameExW, NameDisplay};
+        let mut name = [0u16; 256];
+        let mut length = name.len() as u32;
+        // SAFETY: the length given is that of the buffer, and is set to what was written.
+        let good = unsafe { GetUserNameExW(NameDisplay, name.as_mut_ptr(), &mut length) };
+        return good.then(|| String::from_utf16_lossy(&name[..(length as usize).min(name.len())]));
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    None
 }
 
 #[tauri::command]
@@ -266,7 +318,13 @@ mod tests {
     fn with_nobody_signed_in_only_signing_in_and_saving_work() {
         let folder = tempfile::tempdir().unwrap();
         let account = Account::shipped(PrivateFile::at(folder.path().join("account.json")));
-        for command in ["account_code", "save_open_file", "save_dialog", "set_menu"] {
+        for command in [
+            "account_code",
+            "account_browser",
+            "save_open_file",
+            "save_dialog",
+            "set_menu",
+        ] {
             assert!(allowed(command, &account), "{command}");
         }
         for command in [

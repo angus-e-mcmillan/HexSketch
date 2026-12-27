@@ -38,6 +38,10 @@ export const accountCode = (email: string) => invoke<void>('account_code', { ema
 /** A ticket to make an account with if the address is new; null if that signed in. */
 export const accountVerify = (email: string, code: string) => invoke<string | null>('account_verify', { email, code });
 export const accountCreate = (ticket: string, details: AccountDetails) => invoke<void>('account_create', { ticket, details });
+/** Sign in from hexsketch.com in the user's own browser; false if nothing came back. */
+export const accountBrowser = () => invoke<boolean>('account_browser');
+/** What this computer calls its user. */
+export const accountUser = () => invoke<string | null>('account_user');
 export const accountSignOut = () => invoke<void>('account_sign_out');
 
 // ------------------------------------------------------------------- files

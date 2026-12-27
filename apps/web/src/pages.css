@@ -16,19 +16,40 @@ main h2 { font-size: 18px; margin: 32px 0 8px; }
 .small, .muted { color: var(--muted); font-size: 14px; }
 main a { color: var(--accent-ink); }
 .centre { display: grid; justify-items: center; padding-top: min(12vh, 90px); min-height: 480px; align-content: start; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-.card { border: 1px solid var(--line); border-radius: 14px; padding: 22px; background: var(--panel); }
-.card h2 { margin: 0; font-size: 20px; }
-.card .muted { margin: 2px 0 16px; }
-.card.yours { border-color: var(--accent); order: -1; }
+.systems section { border: 1px solid var(--line); border-radius: 16px; padding: 26px; margin: 0 0 16px; background: var(--panel); }
+.systems h2 { margin: 0 0 14px; font-size: 21px; letter-spacing: -0.01em; }
+.systems .small { margin: 10px 0 0; }
+.systems .steps { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+/* Knowing whose computer it is, the other is a line at the foot of it. */
+.known .systems { display: flex; flex-direction: column; }
+.known .yours { order: -1; }
+.known .systems section:not(.yours) { padding: 14px 26px; background: none; }
+.known .systems section:not(.yours) :is(.steps, .small) { display: none; }
+.known .systems section:not(.yours).started .steps { display: grid; }
+.known .systems section:not(.yours) .get { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.known .systems section:not(.yours) h2 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.known .systems section:not(.yours) .button { padding: 0; background: none; color: var(--accent-ink) !important; font-size: 15px; font-weight: 500; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 20px 26px; list-style: none; counter-reset: step; padding: 0; margin: 0; font-size: 14.5px; line-height: 1.5; }
+.steps li { counter-increment: step; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 26px; height: 26px; margin: 0 0 10px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13.5px; font-weight: 600; }
+.steps strong { display: block; margin: 0 0 3px; font-weight: 600; }
+.steps span { color: var(--muted); }
+/* Downloading: now it is the steps that matter. */
+.started .steps li:first-child::before { animation: here 1.2s ease-in-out 3; }
+@keyframes here { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 28%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .started .steps li:first-child::before { animation: none; } }
+details { border-top: 1px solid var(--line); padding: 12px 2px; font-size: 15px; }
+details:first-of-type { margin-top: 28px; }
+details summary { cursor: pointer; }
+details p { margin: 8px 0 4px; color: var(--muted); font-size: 14.5px; }
+h1:focus { outline: none; }
 .button { display: inline-block; padding: 9px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #fff !important; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .button:hover { background: var(--accent-deep); }
 .button.plain { background: none; color: var(--ink) !important; border: 1px solid var(--line); font-weight: 500; }
 .button.plain:hover { border-color: var(--muted); }
 .button.danger { background: none; color: var(--danger) !important; border: 1px solid var(--line); font-weight: 500; }
 .button:focus-visible, main a:focus-visible, .site a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.card ol { padding-left: 20px; margin: 18px 0 0; font-size: 14.5px; }
-.card li { margin: 6px 0; }
+.button.big { padding: 13px 28px; font-size: 17px; border-radius: 10px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .devices { list-style: none; padding: 0; margin: 8px 0; }
 .devices li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }

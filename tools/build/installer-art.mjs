@@ -1,6 +1,6 @@
 /**
  * The pictures the installers show: behind the icons of the Mac's disk image,
- * and beside the text of the Windows installer. Drawn here, so that a change of
+ * and at the head of the Windows installer. Drawn here, so that a change of
  * words or colour is a change of text. Needs Playwright and ImageMagick.
  *
  *   node tools/build/installer-art.mjs
@@ -28,18 +28,17 @@ const font = "font-family:-apple-system,'Segoe UI',Inter,Helvetica,Arial,sans-se
 const art = {
   // Finder writes the names under the icons in black, or in white when the Mac is dark: this blue lets both be read.
   dmg: [660, 420, `<body style="margin:0;background:linear-gradient(#93a3cd,#7b8dbd);${font};color:#0d1230;text-align:center">${comb(660, 420, 46, 'rgba(255,255,255,.13)')}
-    <div style="position:absolute;top:34px;width:660px;font-size:22px;font-weight:600;letter-spacing:-.01em">Drag HexSketch onto Applications</div>
+    <div style="position:absolute;top:30px;width:660px;font-size:22px;font-weight:600;letter-spacing:-.01em">Double-click HexSketch to install it</div>
     <svg style="position:absolute;left:276px;top:178px" width="108" height="54"><path d="M6 27H92M72 8l22 19-22 19" fill="none" stroke="#0d1230" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div style="position:absolute;left:60px;top:322px;width:540px;font-size:13.5px;line-height:1.5">Then open it from Applications. The first time, if your Mac could not check it,<br>go to <b>System Settings › Privacy &amp; Security</b> and click <b>Open Anyway</b>.</div>`],
+    <div style="position:absolute;top:64px;width:660px;font-size:14px">or drag it onto Applications</div>
+    <div style="position:absolute;left:60px;top:336px;width:540px;font-size:13px;line-height:1.5">If your Mac could not check it: <b>System Settings › Privacy &amp; Security › Open Anyway</b></div>`],
   header: [150, 57, `<body style="margin:0;background:#fff"><div style="position:absolute;right:8px;top:8px">${mark(41)}</div>`],
-  sidebar: [164, 314, `<body style="margin:0;background:linear-gradient(#1b1a44,#11102a);${font};color:#fff">${comb(164, 314, 27, 'rgba(255,255,255,.09)')}
-    <div style="position:absolute;left:52px;top:84px">${mark(60, '#2f6fde')}</div><div style="position:absolute;top:158px;width:164px;text-align:center;font-size:19px;font-weight:600">HexSketch</div>
-    <div style="position:absolute;top:184px;width:164px;text-align:center;font-size:11.5px;opacity:.75">Draw chemical structures</div>`],
+  icon: [64, 64, `<body style="margin:0">${mark(64)}`],
 };
 const browser = await chromium.launch();
-for (const [name, [width, height, html]] of Object.entries(art)) for (const scale of name === 'dmg' ? [1, 2] : [1]) {
+for (const [name, [width, height, html]] of Object.entries(art)) for (const scale of name === 'header' ? [1] : [1, 2]) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
-  await page.setContent(html); await page.screenshot({ path: join(tmp, `${name}${scale}.png`) }); await page.close();
+  await page.setContent(html); await page.screenshot({ path: join(tmp, `${name}${scale}.png`), omitBackground: name === 'icon' }); await page.close();
 }
 await browser.close();
 // Both sizes in one file, which is how a Mac takes a picture for an ordinary screen and a sharp one. Each has to say
@@ -48,4 +47,6 @@ for (const [n, dpi] of [[1, 72], [2, 144]]) execFileSync('convert', [join(tmp, `
 execFileSync('convert', [join(tmp, 'dmg1.tiff'), join(tmp, 'dmg2.tiff'), join(out, 'dmg.tiff')]);
 const dpi = execFileSync('identify', ['-units', 'PixelsPerInch', '-format', '%w at %x, ', join(out, 'dmg.tiff')], { encoding: 'utf8' });
 if (dpi !== '660 at 72, 1320 at 144, ') throw new Error(`the disk image's picture came out wrong: ${dpi}`);
-for (const n of ['header', 'sidebar']) execFileSync('convert', [join(tmp, `${n}1.png`), '-alpha', 'off', '-type', 'truecolor', `BMP3:${join(out, `${n}.bmp`)}`]);
+execFileSync('convert', [join(tmp, 'header1.png'), '-alpha', 'off', '-type', 'truecolor', `BMP3:${join(out, 'header.bmp')}`]);
+// The one hexsketch.com's emails show: mail programs do not draw SVG.
+execFileSync('convert', [join(tmp, 'icon2.png'), join(out, '../../../web/public/icon.png')]);

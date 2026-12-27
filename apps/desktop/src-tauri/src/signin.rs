@@ -16,7 +16,7 @@ use crate::state::App;
 /// How long to wait for the browser to come back before giving up. Long enough
 /// to make an account and read what is being asked, short enough that a port
 /// is not left open all afternoon.
-const WAIT: Duration = Duration::from_secs(300);
+pub const WAIT: Duration = Duration::from_secs(300);
 
 /// Open the browser at OpenRouter, wait for it to come back, and keep the key.
 ///

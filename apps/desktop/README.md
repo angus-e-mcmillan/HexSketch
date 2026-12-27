@@ -228,10 +228,14 @@ wants something it stored there.
 
 People get it from <https://hexsketch.com/download>, which says what to click.
 
-- **Mac:** the `.dmg` opens on a picture with HexSketch and an arrow to
-  Applications.
-- **Windows:** the `.exe` installs for the person running it, so it needs no
-  administrator. The `.msi` installs for everybody on the computer, for people
+- **Mac:** open the `.dmg` and double-click HexSketch in it. Opened from its
+  disk image it copies itself to Applications, starts again from there and
+  puts the image away (`src-tauri/src/install.rs`). Dragging it across works
+  too.
+- **Windows:** open the `.exe`. It installs with nothing to click, and
+  HexSketch opens (`src-tauri/installer/one-click.nsh`). It is installed for
+  the person running it, so it needs no administrator; `/D=C:\Folder` puts it
+  somewhere else, and `/S` or `/P` are for scripts. The `.msi` installs for everybody on the computer, for people
   who look after many.
 
 The pictures are drawn by `tools/build/installer-art.mjs`.
@@ -253,8 +257,9 @@ signature holds together; without that "damaged" is what everybody would see.)
 
 **Mac.** Join the Apple Developer Program (99 USD a year), make a *Developer ID
 Application* certificate, and add these repository secrets; the Desktop
-workflow then signs and notarises, with nothing else to change. This has not
-been tried yet, there being no certificate.
+workflow then signs and notarises. This has not been tried yet, there being no
+certificate. Once it works, take "Allow it, once" out of
+`apps/web/download.html`, `apps/web/src/download.ts` and the picture.
 
 | Secret | |
 |---|---|

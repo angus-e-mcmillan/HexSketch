@@ -58,7 +58,11 @@ function show(now: native.AccountStatus): Promise<void> {
         code: native.accountCode,
         verify: async (email, code) => ({ ticket: await native.accountVerify(email, code) }),
         create: native.accountCreate,
-      }, { title: 'Sign in to HexSketch', intro: 'New here? This creates your free account. There is no password: we email you a code.', privacy, done: open });
+      }, { title: 'Sign in to HexSketch', intro: 'New here? This creates your free account. No password: we email you a code.', privacy, done: open,
+        open: (url) => { void openUrl(url).catch(() => {}); },
+        nameHere: native.accountUser,
+        other: { label: 'Sign in with your browser', waiting: 'Finish signing in on the page that has just opened. HexSketch opens as soon as you do.', run: native.accountBrowser },
+      });
     };
 
     if (!now.email || !now.why || !/again/.test(now.why)) { form(); return; }

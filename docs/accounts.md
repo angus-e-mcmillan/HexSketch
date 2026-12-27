@@ -6,7 +6,9 @@ command line need none.
 
 - **Sign-up:** <https://hexsketch.com/signup>, or in the application itself.
   An email address, a six-digit code, a name; institution, role and news by
-  email are optional. No passwords.
+  email are optional. No passwords. Signing up on the website starts the
+  download, and the application then takes the sign-in from the browser
+  (`/connect`), with no second code.
 - **Database:** Cloudflare D1, `hexsketch-accounts`
   (`apps/web/migrations/0001_accounts.sql`).
 - **Server:** `apps/web/accounts.ts`, in the hexsketch.com Worker.

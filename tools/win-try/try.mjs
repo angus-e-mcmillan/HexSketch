@@ -2,7 +2,7 @@
 //   node try.mjs installer.exe out-dir path-to-playwright-core
 // Keys are real ones, sent to the window in front; the page is only read, through the debugging port of WebView2.
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, rmSync, writeFileSync, unlinkSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -68,9 +68,18 @@ const quit = async () => { await hand('front'); await keys('%{F4}', 1500); if (a
 
 try {
   say('install');
-  const wizard = spawn(installer, [], { stdio: 'ignore' }); await wait(5000); await shot('installer'); await keys('{ENTER}', 1500); await shot('installer-where'); wizard.kill(); await wait(1500);
-  run(installer, ['/S']); for (let i = 0; i < 30 && !exe(); i++) await wait(1000);
-  ok('installed', exe()); console.log(exe());
+  // Opened, and not touched again.
+  const running = () => /hexsketch-desktop/.test(run('tasklist', ['/FI', 'IMAGENAME eq hexsketch-desktop.exe']));
+  const began = Date.now(), wizard = spawn(installer, [], { stdio: 'ignore' }); let gone = false; wizard.on('exit', () => { gone = true; });
+  await wait(700); await shot('installer'); for (let i = 0; i < 60 && !(running() && gone); i++) await wait(500);
+  ok('installed by opening it and nothing else', exe() && gone); console.log(exe()); ok('and HexSketch opens by itself', running(), `after ${Date.now() - began} ms`); console.log(`after ${Date.now() - began} ms`);
+  await wait(4000); await shot('installed');
+  const icon = join(process.env.USERPROFILE, 'Desktop', 'HexSketch.lnk'); ok('with an icon on the desktop', existsSync(icon)); if (existsSync(icon)) unlinkSync(icon);
+  // Again, with HexSketch open: there may be a drawing in it.
+  const second = spawn(installer, [], { stdio: 'ignore' }); await wait(5000); await shot('installer-again'); ok('one that is open is not closed without asking', running()); await keys('{ESC}', 1500); ok('nor if the answer is no', running()); second.kill(); await wait(1000);
+  run('taskkill', ['/F', '/IM', 'hexsketch-desktop.exe']); await wait(1500);
+  const third = spawn(installer, [], { stdio: 'ignore' }); let over = false; third.on('exit', () => { over = true; }); for (let i = 0; i < 60 && !(running() && over); i++) await wait(500);
+  ok('and once it is closed, the new one takes its place', over && running()); ok('without the icon somebody threw away', !existsSync(icon)); run('taskkill', ['/F', '/IM', 'hexsketch-desktop.exe']); await wait(1500);
   say('an account');
   const site = spawn(process.execPath, ['--no-warnings', join(here, '..', 'app-try', 'accounts.mjs'), '8124', join(outDir, 'key.txt')], { stdio: 'inherit' }); await wait(2500);
   const code = async () => (await (await fetch('http://127.0.0.1:8124/try/outbox')).json()).at(-1).code;
@@ -88,7 +97,7 @@ try {
   say('open');
   await start(); await hand('place', { x: 10, y: 10, w: 1000, h: 700 }); await wait(800);
   console.log(await title()); await shot('first'); console.log((await text()).slice(-400));
-  const skip = page.getByRole('button', { name: 'Skip' }); if (await skip.count()) await skip.first().click();
+  const skip = page.getByRole('button', { name: 'No, thanks' }); if (await skip.count()) await skip.first().click();
   ok('it is in front', (await title()).includes('HexSketch'), await title());
 
   say('draw, cut, paste, undo');
@@ -156,6 +165,10 @@ try {
 
   say('signing out, and a closed account');
   await start(); await hand('front'); await keys('%h', 600); await shot('help-menu'); await keys('{UP}', 200); await keys('{ENTER}', 2000); await dontSave(); await shot('signed-out'); ok('signing out shuts it', await sees('Sign in to HexSketch'));
+  await page.getByRole('button', { name: 'Sign in with your browser' }).click(); await wait(5000); await shot('browser');
+  const sent = /http:\/\/127\.0\.0\.1:8124\/connect#[\w=&-]+/.exec(run('powershell', ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*connect#port*" -and $_.Name -notlike "powershell*" } | ForEach-Object { $_.CommandLine }']))?.[0]; console.log(`the browser was sent to ${sent?.split('&')[0]}`);
+  if (sent) { console.log(run(process.execPath, [join(here, '..', 'app-try', 'browser.mjs'), sent, 'pierre@example.org'])); await wait(2500); await shot('from-browser'); ok('signing in with the browser opens it', !(await page.locator('.gate').count()));
+    await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('account_sign_out')); await off(); await start({}, true, '.gate'); await hand('front'); }
   await signIn('marie@example.org'); ok('and signing in opens it again, with no name asked', !(await page.locator('.gate').count())); await quit();
   await fetch('http://127.0.0.1:8124/try/block?email=marie@example.org', { method: 'POST' }); await start(); await wait(1500); await shot('closed-account'); ok('a closed account shuts it at the next start', await sees('You were signed out')); await off(); site.kill();
 

@@ -153,6 +153,21 @@ impl Client {
         self.sign_in(&said, token)
     }
 
+    /// Where a browser hands its own sign-in on to this application, once it
+    /// is told the port that is listening and what to send with the code.
+    /// After a `#`, so that none of it reaches a server or its records.
+    pub fn connect_url(&self, port: u16, challenge: &str, state: &str) -> String {
+        format!("{}/connect#port={port}&challenge={challenge}&state={state}", self.site)
+    }
+
+    /// What the browser came back with, for a sign-in of this application's own.
+    pub async fn exchange(&self, code: &str, verifier: &str) -> Result<Saved, Error> {
+        let body = json!({ "code": code, "verifier": verifier, "device": std::env::consts::OS });
+        let said = self.ask("exchange", body, None).await?;
+        let token = said["token"].as_str().ok_or(Error::NotUnderstood)?;
+        self.sign_in(&said, token)
+    }
+
     /// A new pass for the same sign-in, which puts off the day it runs out.
     pub async fn renew(&self, saved: &Saved) -> Result<Saved, Error> {
         let said = self.ask("pass", json!({}), Some(&saved.token)).await?;

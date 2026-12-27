@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import worker from '../worker.ts';
 import { PASS_DAYS } from '../accounts.ts';
+import { guessName, mailOf } from '../src/who.ts';
 // @ts-expect-error plain JavaScript, shared with the scripts that try the application
 import { database, keyPair } from '../../../tools/app-try/accounts.mjs';
 
@@ -148,4 +149,39 @@ test('before it is set up, accounts say so and the rest of the site carries on',
 test('the privacy page tells people about everything the database keeps', () => {
   const page = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8');
   for (const said of ['name', 'email address', 'institution', 'news by email', 'signed in', 'delete']) assert.ok(page.includes(said), said);
+});
+
+test('signed in in a browser, the application is signed in from there, and only the one that asked', async () => {
+  const s = await site();
+  await s.web('code', { email: 'marie@example.org' });
+  const { said: { ticket } } = await s.web('verify', { email: 'marie@example.org', code: s.code() });
+  const { cookie } = await s.web('create', { ticket, name: 'Marie Curie' });
+  const verifier = 'a-secret-only-the-application-knows-0123456789', challenge = Buffer.from(await crypto.subtle.digest('SHA-256', Buffer.from(verifier))).toString('base64url');
+
+  assert.equal((await s.web('grant', { challenge })).status, 401, 'nobody signed in: nothing to hand on');
+  assert.equal((await s.web('grant', { challenge: 'short' }, cookie!)).status, 400);
+  assert.equal((await s.ask('grant', { challenge }, { Origin: 'https://example.com', Cookie: cookie!.split(';')[0]! })).status, 403, 'another website cannot ask');
+  const { said: { code } } = await s.web('grant', { challenge }, cookie!);
+
+  assert.equal((await s.app('exchange', { code, verifier: 'somebody else' })).status, 400);
+  assert.equal((await s.app('exchange', { code: `${code}x`, verifier })).status, 400);
+  assert.equal((await s.app('exchange', { code: ticket, verifier })).status, 400, 'a ticket is not a grant');
+  assert.equal((await s.web('exchange', { code, verifier })).status, 403, 'not for a page');
+  const got = (await s.app('exchange', { code, verifier, device: 'macos' })).said;
+  assert.equal(got.account.email, 'marie@example.org');
+  assert.equal((await s.app('pass', {}, got.token)).status, 200);
+  assert.equal((await s.app('create', { ticket: code, name: 'x' })).status, 400, 'nor a grant a ticket');
+
+  s.db.raw.exec('UPDATE accounts SET blocked = 1');
+  assert.equal((await s.app('exchange', { code, verifier })).status, 403, 'a closed account stays closed');
+});
+
+test('a name is filled in only where there is one to go by', () => {
+  assert.equal(guessName('x@y.org', 'Marie Curie'), 'Marie Curie');
+  assert.equal(guessName('marie.curie@y.org', 'admin'), 'Marie Curie');
+  assert.equal(guessName('jean_luc.martin+news@y.org'), 'Jean Luc Martin');
+  assert.equal(guessName('x@y.org', 'Zoë van der Berg-O’Neill'), 'Zoë van der Berg-O’Neill');
+  for (const none of ['mcurie@y.org', 'm.curie@y.org', 'marie.curie2@y.org', 'info.lab@y.org', '']) assert.equal(guessName(none, 'Lab PC 4'), '', none);
+  assert.equal(mailOf('A@Gmail.com')?.[1], 'Gmail'); assert.equal(mailOf('a@outlook.fr')?.[1], 'Outlook');
+  assert.equal(mailOf('a@sorbonne.fr'), undefined); assert.equal(mailOf('a@notgmail.com'), undefined);
 });

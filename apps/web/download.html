@@ -16,34 +16,46 @@
     <a href="/account">Account</a>
   </header>
   <main>
-    <h1>HexSketch for your computer</h1>
-    <p class="lead">Free. You need a HexSketch account to use it: <a href="/signup">create one here</a>, or when you first open HexSketch.</p>
-    <div class="cards">
-      <section class="card" data-for="mac">
-        <h2>Mac</h2>
-        <p class="muted">Apple silicon (M1 or later), macOS 11 or later</p>
-        <a class="button" href="https://github.com/angus-e-mcmillan/HexSketch/releases/download/desktop/HexSketch-Mac.dmg">Download for Mac</a>
-        <ol>
-          <li>Open the download and drag <strong>HexSketch</strong> onto <strong>Applications</strong>.</li>
-          <li>Open HexSketch. The first time, your Mac says it could not check it: click <strong>Done</strong>.</li>
-          <li>In <strong>System Settings › Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong>. That is only needed once.</li>
+    <h1>Get HexSketch</h1>
+    <p class="lead">Free, for Mac and Windows. You make your account when you first open it.</p>
+    <div class="systems">
+      <section data-for="mac">
+        <div class="get">
+          <h2>HexSketch for Mac</h2>
+          <a class="button big" href="https://github.com/angus-e-mcmillan/HexSketch/releases/download/desktop/HexSketch-Mac.dmg">Download for Mac</a>
+          <p class="small">Apple silicon (M1 or later), macOS 11 or later</p>
+        </div>
+        <ol class="steps">
+          <li><strong>Open the download</strong><span>Double-click HexSketch in the window. It puts itself in Applications.</span></li>
+          <li><strong>Allow it, once</strong><span>If your Mac could not check it, click Done, then <a href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security">open Privacy &amp; Security</a>, scroll down and click Open Anyway.</span></li>
+          <li><strong>Sign in</strong><span>Type your email address and the code we send you.</span></li>
         </ol>
       </section>
-      <section class="card" data-for="windows">
-        <h2>Windows</h2>
-        <p class="muted">Windows 10 or 11, 64-bit. No administrator needed</p>
-        <a class="button" href="https://github.com/angus-e-mcmillan/HexSketch/releases/download/desktop/HexSketch-Windows.exe">Download for Windows</a>
-        <ol>
-          <li>Open the download. If Windows says it protected your PC, click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
-          <li>Click through the installer. HexSketch opens at the end.</li>
+      <section data-for="windows">
+        <div class="get">
+          <h2>HexSketch for Windows</h2>
+          <a class="button big" href="https://github.com/angus-e-mcmillan/HexSketch/releases/download/desktop/HexSketch-Windows.exe">Download for Windows</a>
+          <p class="small">Windows 10 or 11, 64-bit. No administrator needed</p>
+        </div>
+        <ol class="steps">
+          <li><strong>Open the download</strong><span>It installs and opens by itself.</span></li>
+          <li><strong>Allow it, once</strong><span>If Windows protected your PC, click More info, then Run anyway.</span></li>
+          <li><strong>Sign in</strong><span>Type your email address and the code we send you.</span></li>
         </ol>
-        <p class="small">Installing for a whole department? Use the <a href="https://github.com/angus-e-mcmillan/HexSketch/releases/download/desktop/HexSketch-Windows.msi">.msi</a>.</p>
       </section>
     </div>
-    <h2>Why the warnings?</h2>
-    <p class="muted">Apple and Microsoft charge developers to have their name checked, and HexSketch has not been through that yet. The warning means the developer is not known to them, not that something was found.</p>
-    <h2>On another computer</h2>
-    <p class="muted">Intel Macs, Linux, Chromebooks and tablets: <a href="/">draw in your browser</a>. Nothing to install, and no account.</p>
+    <details>
+      <summary>Why might my computer warn me?</summary>
+      <p>Apple and Microsoft charge developers to have their name checked, and HexSketch has not been through that yet. The warning means the developer is not known to them, not that something was found.</p>
+    </details>
+    <details>
+      <summary>Installing for a whole department?</summary>
+      <p>Use the <a href="https://github.com/angus-e-mcmillan/HexSketch/releases/download/desktop/HexSketch-Windows.msi">Windows .msi</a>, which installs for everybody on the computer.</p>
+    </details>
+    <details>
+      <summary>On another kind of computer?</summary>
+      <p>Intel Macs, Linux, Chromebooks and tablets: <a href="/">draw in your browser</a>. There is nothing to install, and no account.</p>
+    </details>
   </main>
   <script type="module" src="/src/download-page.ts"></script>
 </body>

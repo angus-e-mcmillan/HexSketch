@@ -15,6 +15,8 @@
 mod account;
 mod chat;
 mod files;
+#[cfg(any(target_os = "macos", test))]
+mod install;
 mod menu;
 mod signin;
 mod state;
@@ -235,6 +237,12 @@ fn settings_path(app: &tauri::AppHandle) -> std::path::PathBuf {
 }
 
 pub fn run() {
+    // Opened from the disk image it came on: it puts itself in Applications, and starts again from there.
+    #[cfg(target_os = "macos")]
+    if install::from_disk_image() {
+        return;
+    }
+
     let builder = tauri::Builder::default();
 
     // Must come before the other plugins, and only where it is needed: on
@@ -258,6 +266,8 @@ pub fn run() {
         account::account_code,
         account::account_verify,
         account::account_create,
+        account::account_browser,
+        account::account_user,
         account::account_renew,
         account::account_sign_out,
         set_menu,

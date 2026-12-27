@@ -1,11 +1,14 @@
 import { accountForm, detailFields, el, type AccountBackend } from './account-form.ts';
+import { download, steps } from './download.ts';
 import { reasonOf } from './reason.ts';
+import { INSTALLER, system } from './system.ts';
 
-/** hexsketch.com/signup and /account. The sign-in itself is a cookie this script cannot read (../accounts.ts). */
+/** hexsketch.com/signup, /account and /connect. The sign-in itself is a cookie this script cannot read (../accounts.ts). */
 interface Account { email: string; name: string; institution: string | null; role: string | null; news: boolean; created: number }
 interface Device { device: string; created: number; seen: number; here: number }
 
-const main = document.getElementById('account')!, signingUp = main.dataset.page === 'signup';
+const main = document.getElementById('account')!, page = main.dataset.page as 'signup' | 'account' | 'connect';
+const signingUp = page === 'signup', connecting = page === 'connect';
 
 async function ask<T>(what: string, body?: unknown): Promise<T> {
   let r: Response;
@@ -25,19 +28,54 @@ const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { da
 function signIn(): void {
   const privacy = el('p', { class: 'small' }, 'We use your address to sign you in. ', el('a', { href: '/privacy' }, 'What we keep, and why'));
   accountForm(main, backend, {
-    title: signingUp ? 'Create your free account' : 'Sign in',
-    intro: signingUp ? 'HexSketch is free. No password: we email you a code. Already have an account? This signs you in.' : 'We email you a code: there is no password. New here? This creates your free account.',
-    privacy, done: () => { if (signingUp) ready(); else void show(); },
+    title: signingUp ? 'Create your free account' : connecting ? 'Sign in to HexSketch' : 'Sign in',
+    intro: signingUp ? 'No password: we email you a code. Been here before? The same steps sign you in.' : 'New here? This creates your free account. There is no password: we email you a code.',
+    privacy, done: () => { if (signingUp) ready(); else if (connecting) goBack().catch((err) => { main.replaceChildren(el('p', {}, reasonOf(err))); }); else void show(); },
   });
 }
 
-/** Signed up: what they came for. */
+/** Signed up: what they came for, already on its way. */
 function ready(): void {
   main.classList.remove('centre');
-  main.replaceChildren(el('h1', {}, 'Your account is ready'),
-    el('p', { class: 'lead' }, 'Now get HexSketch for your computer, and sign in there with the same email address.'),
-    el('div', { class: 'row' }, el('a', { class: 'button', href: '/download' }, 'Download HexSketch'), el('a', { class: 'button plain', href: '/account' }, 'See your account')));
-  main.querySelector('a')!.focus();
+  const title = el('h1', { tabIndex: -1 }, 'Your account is ready');
+  main.replaceChildren(title, ...(system
+    ? [el('p', { class: 'lead' }, 'HexSketch is downloading. If nothing happened, ', el('a', { href: INSTALLER[system] }, 'download it here'), '.'), steps(system)]
+    : [el('p', { class: 'lead' }, 'HexSketch runs on Mac and Windows: open hexsketch.com/download there. On this device you can draw in your browser.'), el('div', { class: 'row' }, el('a', { class: 'button', href: '/' }, 'Draw online'))]));
+  title.focus();
+  if (system) download(system);
+}
+
+/** What HexSketch on this computer sent with the browser: where it is listening, and what to seal the answer with. Nothing, if it was not HexSketch. */
+const asked = (() => {
+  const q = new URLSearchParams(location.hash.slice(1)), port = Number(q.get('port')), challenge = q.get('challenge') ?? '', state = q.get('state') ?? '';
+  return Number.isInteger(port) && port > 1023 && port < 65536 && /^[\w-]{43}$/.test(challenge) && /^[\w-]{16,64}$/.test(state) ? { port, challenge, state } : null;
+})();
+
+/** Signed in here, and so there: the application is on this very computer, and only it can use what is sent. */
+async function goBack(): Promise<void> {
+  const { port, challenge, state } = asked!;
+  const { code } = await ask<{ code: string }>('grant', { challenge });
+  location.replace(`http://127.0.0.1:${port}/callback?${new URLSearchParams({ code, state })}`);
+}
+
+async function connect(): Promise<void> {
+  if (!asked) {
+    main.replaceChildren(el('div', { class: 'account-form' }, el('h1', {}, 'Start in HexSketch'), el('p', { class: 'intro' }, 'Open HexSketch on your computer and choose “Sign in with your browser”.'), el('a', { class: 'go plain', href: '/download' }, 'Get HexSketch')));
+    return;
+  }
+  let account: Account;
+  try { ({ account } = await ask<{ account: Account }>('me')); } catch (err) {
+    if ((err as { status?: number }).status === 401) return signIn();
+    main.replaceChildren(el('p', {}, reasonOf(err)));
+    return;
+  }
+  // Asked, and not just done: a page that opens by itself should not sign anybody in anywhere.
+  const told = el('p', { class: 'told' }), go = el('button', { type: 'button', class: 'go' }, `Continue as ${account.name}`), other = el('button', { type: 'button', class: 'link' }, 'Use another account');
+  told.setAttribute('role', 'status');
+  go.addEventListener('click', async () => { go.disabled = true; try { await goBack(); } catch (err) { told.textContent = reasonOf(err); told.classList.add('bad'); go.disabled = false; } });
+  other.addEventListener('click', async () => { await ask('signout', {}).catch(() => {}); signIn(); });
+  main.replaceChildren(el('div', { class: 'account-form' }, el('h1', {}, 'Open HexSketch'), el('p', { class: 'intro' }, 'HexSketch on this computer will be signed in as ', el('strong', {}, account.email), '.'), go, told, el('p', { class: 'foot' }, other)));
+  go.focus();
 }
 
 async function show(): Promise<void> {
@@ -83,4 +121,4 @@ async function show(): Promise<void> {
 }
 function signOut(): void { main.classList.add('centre'); signIn(); }
 
-if (signingUp) ask('me').then(() => { location.replace('/account'); }, signIn); else void show();
+if (connecting) void connect(); else if (signingUp) ask('me').then(() => { location.replace('/account'); }, signIn); else void show();

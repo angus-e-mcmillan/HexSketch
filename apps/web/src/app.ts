@@ -10,7 +10,7 @@ import { menuBar, openMenu, reportMenuFailures, type MenuBarMenu, type MenuItem 
 import { recallCopy, rememberCopy } from './recent.ts';
 import { documentSettingsDialog, drawRuler, loadPrefs, PT_PER, savePrefs } from './docsettings.ts';
 import { drawingSettingsDialog, loadStyleLibrary, saveStyleLibrary } from './drawsettings.ts';
-import { guideSeen, openGuide } from './guide.ts';
+import { guideIsSeen, guideSeen, openGuide } from './guide.ts';
 import { openFeedback } from './feedback.ts';
 import { APPEARANCES, applyAppearance, onSystemAppearance, type Appearance } from './theme.ts';
 import { play, setSounds, soundFor, type Tally } from './sound.ts';
@@ -40,7 +40,7 @@ export interface AppOptions {
   actions?: AppAction[];
   zoom?: number;
   /** Show the getting-started guide the first time HexSketch opens in this browser (the standalone app). */
-  firstRunGuide?: boolean;
+  firstRunGuide?: boolean | 'offer';
   /** Open the structure in the page address (hexsketch.com/#smiles=… or #cdxml=…), on load and when it changes (the standalone app). */
   openLinks?: boolean;
   /** File menu items for the HexSketch for AI page and the GitHub repo, each opened in a new tab (the standalone app). */
@@ -1651,6 +1651,18 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     area.append(bar);
   }
 
+  /** For somebody who has just been through signing in: a word at the foot of the sheet, and not one more thing to click away. */
+  function offerGuide() {
+    const bar = Object.assign(document.createElement('div'), { className: 'offer', innerHTML: '<span>New to HexSketch?</span><button type="button" class="yes">Take the tour</button><button type="button" class="no" title="No, thanks" aria-label="No, thanks">×</button>' });
+    bar.setAttribute('role', 'status');
+    const away = () => { bar.remove(); stop(); guideIsSeen(); wrapEl.focus(); };
+    bar.querySelector('.yes')!.addEventListener('click', () => { away(); void openGuide().then(() => wrapEl.focus()); });
+    bar.querySelector('.no')!.addEventListener('click', away);
+    // They are drawing: they have found their way.
+    const from = editor.doc.revision, stop = editor.onChange(() => { if (editor.doc.revision !== from) { bar.remove(); stop(); guideIsSeen(); } });
+    area.append(bar);
+  }
+
   const api: AppApi = {
     editor,
     flash,
@@ -1679,7 +1691,9 @@ export function mountApp(opts: AppOptions = {}): AppApi {
   }
   if (!fromLink && takeUpOwnDraft()) { keptAt = editor.doc.revision; if (!drawingInView()) revealDrawing(); }
   void offerLeftDraft();
-  if (opts.firstRunGuide && !guideSeen() && !fromLink) void openGuide().then(() => wrapEl.focus());
+  if (opts.firstRunGuide && !guideSeen() && !fromLink) {
+    if (opts.firstRunGuide === 'offer') offerGuide(); else void openGuide().then(() => wrapEl.focus());
+  }
   return api;
 
 }

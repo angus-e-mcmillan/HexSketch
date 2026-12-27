@@ -105,6 +105,10 @@ export function guideSeen(): boolean {
   try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return true; }
 }
 
+export function guideIsSeen(): void {
+  try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private window: it may show again next time */ }
+}
+
 /** Open the guide; resolves when it is closed. Closing it, however, marks it as seen. */
 export function openGuide(start = 0): Promise<void> {
   return new Promise((resolve) => {
@@ -139,7 +143,7 @@ export function openGuide(start = 0): Promise<void> {
     function done() {
       if (closed) return;
       closed = true;
-      try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private window: it may show again next time */ }
+      guideIsSeen();
       dlg.close();
       dlg.remove();
       resolve();

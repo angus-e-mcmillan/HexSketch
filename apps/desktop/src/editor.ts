@@ -37,7 +37,7 @@ async function save(name: string, kind: string, blob: Blob): Promise<string | nu
 }
 
 const api: AppApi = mountApp({
-  firstRunGuide: true,
+  firstRunGuide: 'offer',
   openLinks: false,
   aboutLinks: true,
   topTools: true,
