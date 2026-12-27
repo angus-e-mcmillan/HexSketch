@@ -95,7 +95,7 @@ try {
 
   say('open from Explorer');
   const other = join(homedir(), 'Documents', 'landscape.cdxml'); run('cmd', ['/c', 'copy', '/y', join(here, '..', 'mac-try', 'a4-landscape.cdxml'), other]);
-  run('powershell', ['-NoProfile', '-Command', `Start-Process '${other}'`]); await wait(4000); await shot('opened'); console.log(await title());
+  await hand('minimise'); run('powershell', ['-NoProfile', '-Command', `Start-Process '${other}'`]); await wait(5000); await shot('opened'); console.log(await title());
   // Windows has a use of its own for .cdxml (PowerShell's), so after an installation it asks, once, which program to use.
   const picker = await hand('pick', { press: '*HexSketch*' }); console.log('Windows asks:', picker.names?.join(' | ') ?? picker.why);
   if (picker.names) { ok('HexSketch is among the choices', picker.ok, picker.why); await wait(500); const always = await hand('pick', { press: 'Always' }); console.log('always:', always.ok, always.why ?? ''); await wait(3500); await shot('picked'); }
@@ -107,9 +107,11 @@ try {
 
   say('print and dark');
   await keys('^p', 5000); await shot('print'); await keys('{ESC}', 1500); await shot('after-print');
-  // What keeps the browser's own date and address off the paper?
+  // What keeps the browser's own date and address off a sheet on its side?
+  run(exe(), [other]); await wait(3000); console.log(await title());
   const empty = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'].map((b) => `@${b} { content: ""; }`).join(' ');
-  for (const [name, css] of [['boxes', `@page { ${empty} }`], ['keyword', '@page { size: A4 landscape !important; }'], ['portrait', '@page { size: 595pt 842pt !important; }']]) {
+  for (const [name, css] of [['plain', ''], ['boxes', `@page { ${empty} }`], ['hair', '@page { margin: 0.5pt !important; }'],
+    ['turned', '@page { size: 595.28pt 841.89pt !important; page-orientation: rotate-left; } .print-sheet { transform-origin: 0 0; transform: translateX(595.28pt) rotate(90deg); }']]) {
     await page.evaluate((c) => { document.querySelector('.try')?.remove(); document.head.append(Object.assign(document.createElement('style'), { className: 'try', textContent: c })); }, css);
     await hand('front'); await keys('^p', 4500); await shot(`print-${name}`); await keys('{ESC}', 1500);
   }

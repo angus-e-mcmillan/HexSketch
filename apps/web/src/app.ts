@@ -755,6 +755,9 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       // First record of an SD file, or a molfile.
       try {
         const mol = readMolfile(text.split('$$$$')[0]!, editor.doc.style.bondLength);
+        // A molfile knows nothing of paper: most are drawn round the origin, which is the corner of the sheet.
+        if ([...mol.atoms()].every((a) => a.x === 0 && a.y === 0)) layout2D(mol, editor.doc.style.bondLength);
+        placeOnPage(mol, []);
         editor.forgetPlace();
         editor.doc.replace(mol);
         return null;
@@ -801,7 +804,10 @@ export function mountApp(opts: AppOptions = {}): AppApi {
       }
       // Files without coordinates (from other programs) get laid out.
       if ([...opened.mol.atoms()].every((a) => a.x === 0 && a.y === 0)) layout2D(opened.mol, style.bondLength);
-      editor.doc.page = readCdxmlPage(text) ?? editor.doc.page;
+      const page = readCdxmlPage(text);
+      if (page) editor.doc.page = page;
+      // Without a page of its own, as other programs write a lone structure, it may lie anywhere.
+      else if (!onSheet(opened.mol, opened.objects, style)) placeOnPage(opened.mol, opened.objects, style);
       editor.forgetPlace();
       editor.doc.replace(opened.mol, opened.objects, opened.groups, style);
       return null;
@@ -814,7 +820,7 @@ export function mountApp(opts: AppOptions = {}): AppApi {
     if (!file) return;
     const data = await file.arrayBuffer();
     input.value = '';
-    await openFile(file.name, data);
+    if (!(await openFile(file.name, data)) && !drawingInView()) revealDrawing();
   });
 
   // ----------------------------------------------------------------- viewport

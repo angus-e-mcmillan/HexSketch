@@ -365,3 +365,13 @@ test('Alt reaches the menu bar with a letter or alone, and not when it was for s
     assert.equal(k('keyup', 'Alt'), null, `Alt was for the ${other}`);
   }
 });
+
+test('what is moved to Help leaves no stack of dividers behind', () => {
+  const act = (label: string) => ({ label, run: () => {} });
+  const menus: MenuBarMenu[] = [{ title: 'File', items: () => [act('New'), act('Open…'), 'sep', act('Save as CDXML'), act('Print…'), 'sep', act('Drawing Settings…'), 'sep', act('Getting Started Guide'), 'sep', act('Send Feedback…')] }];
+  for (const platform of ['mac', 'other'] as const) {
+    const file = tree(editor(menus), [], platform).find((n) => n.id === 'File')!.children!;
+    const drawn = file.map((n) => (n.separator ? '-' : n.label));
+    assert.deepEqual(drawn, ['New', 'Open…', '-', 'Save', 'Save As…', 'Print…', '-', 'Drawing Settings…', ...(platform === 'mac' ? [] : ['-', 'Exit'])]);
+  }
+});

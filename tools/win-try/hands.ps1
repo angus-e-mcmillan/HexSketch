@@ -8,6 +8,7 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
@@ -31,13 +32,14 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'front' {
         $p = App; if ($p) {
           # Windows lets only the program in use hand over the foreground; a tap of Alt counts as use.
-          if ([Win]::GetForegroundWindow() -ne $p.MainWindowHandle) { [Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [Win]::SetForegroundWindow($p.MainWindowHandle) | Out-Null }
+          if ([Win]::GetForegroundWindow() -ne $p.MainWindowHandle) { [Win]::ShowWindow($p.MainWindowHandle, 9) | Out-Null; [Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [Win]::SetForegroundWindow($p.MainWindowHandle) | Out-Null }
           Start-Sleep -Milliseconds 200
         }
         $r.title = [Win]::Front()
       }
       'title' { $r.title = [Win]::Front() }
       'place' { $p = App; [Win]::MoveWindow($p.MainWindowHandle, $c.x, $c.y, $c.w, $c.h, $true) | Out-Null }
+      'minimise' { $p = App; [Win]::ShowWindow($p.MainWindowHandle, 6) | Out-Null }
       'keys' { [System.Windows.Forms.SendKeys]::SendWait($c.keys) }
       'press' { $b = Buttons | Where-Object { ($_.Current.Name -replace '&', '') -eq $c.name } | Select-Object -First 1
         if ($b) { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } else { $r.ok = $false; $r.why = 'no such button' } }
@@ -45,7 +47,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
         $p = Get-Process OpenWith -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
         if (-not $p) { $r.ok = $false; $r.why = 'nobody asked' } else {
           [Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [Win]::SetForegroundWindow($p.MainWindowHandle) | Out-Null; Start-Sleep -Milliseconds 600
-          $all = $A::FromHandle($p.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+          $all = $A::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, $p.Id))).FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
           $r.names = @($all | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName -replace 'ControlType.', ''): $($_.Current.Name)" } | Where-Object { $_ -notmatch ': $' })
           if ($c.press) {
             $it = $all | Where-Object { $_.Current.Name -like $c.press } | Where-Object { $_.Current.ControlType.ProgrammaticName -match 'ListItem|Button' } | Select-Object -First 1

@@ -85,6 +85,15 @@ const sep = (id: string): Node => ({ id, label: '', separator: true, enabled: tr
 const os = (id: string, label: string, predefined: string, accelerator?: string): Node =>
   ({ id, label, predefined, enabled: true, ...(accelerator ? { accelerator } : {}) });
 
+/** A menu's dividers, as they should be once items have been moved elsewhere: none first or last, and never two together. */
+function tidy(items: Node[]): Node[] {
+  return items.filter((n, i) => {
+    if (!n.separator) return true;
+    const next = items.slice(i + 1).find((m) => !m.separator);
+    return i > 0 && next !== undefined && !items[i - 1]!.separator;
+  });
+}
+
 /** Which menus the platform expects: macOS puts an application menu first. */
 export const thisPlatform = (): 'mac' | 'other' => (navigator.userAgent.includes('Mac') ? 'mac' : 'other');
 
@@ -115,6 +124,8 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
     // story. Here Save writes over the file being edited and this one asks
     // where to put it, which is what Save As means and what ⇧⌘S reaches.
     if (node.label === 'Save as CDXML') {
+      // Save and Save As belong together, with nothing between them.
+      if (fileItems.at(-1)?.separator && fileItems.at(-2)?.id === 'save') fileItems.pop();
       fileItems.push({ ...node, label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S' });
       continue;
     }
@@ -181,9 +192,9 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
     });
   }
   menus.push(
-    { id: 'File', label: 'File', enabled: true, children: fileItems },
-    { id: 'Edit', label: 'Edit', enabled: true, children: editItems },
-    { id: 'View', label: 'View', enabled: true, children: view },
+    { id: 'File', label: 'File', enabled: true, children: tidy(fileItems) },
+    { id: 'Edit', label: 'Edit', enabled: true, children: tidy(editItems) },
+    { id: 'View', label: 'View', enabled: true, children: tidy(view) },
     { id: 'Object', label: 'Object', enabled: true, children: of('Object') },
     { id: 'Structure', label: 'Structure', enabled: true, children: of('Structure') },
     { id: 'Colors', label: 'Colors', enabled: true, children: of('Colors') },
@@ -200,7 +211,7 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
       ],
     });
   }
-  menus.push({ id: 'Help', label: 'Help', enabled: true, children: help });
+  menus.push({ id: 'Help', label: 'Help', enabled: true, children: tidy(help) });
   return menus;
 }
 
