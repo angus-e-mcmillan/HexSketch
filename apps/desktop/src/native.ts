@@ -42,6 +42,7 @@ export const accountCreate = (ticket: string, details: AccountDetails) => invoke
 export const accountBrowser = () => invoke<boolean>('account_browser');
 /** What this computer calls its user. */
 export const accountUser = () => invoke<string | null>('account_user');
+export const showMenu = (shown: boolean) => invoke<void>('show_menu', { shown }).catch(() => {});
 export const accountSignOut = () => invoke<void>('account_sign_out');
 
 // ------------------------------------------------------------------- files

@@ -39,13 +39,14 @@ function show(now: native.AccountStatus): Promise<void> {
   gate.setAttribute('aria-label', 'Sign in to HexSketch');
   document.body.append(gate);
   gate.showModal();
+  void native.showMenu(false);
   return new Promise((resolve) => {
     let done = false;
     // There is nothing behind it to go back to.
     gate.addEventListener('cancel', (e) => e.preventDefault());
     gate.addEventListener('close', () => { if (!done) gate.showModal(); });
     const open = () => {
-      done = true; gate.close(); gate.remove();
+      done = true; gate.close(); gate.remove(); void native.showMenu(true);
       if (before instanceof HTMLElement) before.focus();
       resolve();
     };

@@ -170,8 +170,9 @@ try {
   await page.getByRole('button', { name: 'Sign in with your browser' }).click(); await wait(5000); await shot('browser');
   const sent = /http:\/\/127\.0\.0\.1:8124\/connect#[\w=&-]+/.exec(run('powershell', ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*connect#port*" -and $_.Name -notlike "powershell*" } | ForEach-Object { $_.CommandLine }']))?.[0]; console.log(`the browser was sent to ${sent?.split('&')[0]}`);
   if (sent) { console.log(run(process.execPath, [join(here, '..', 'app-try', 'browser.mjs'), sent, 'pierre@example.org'])); await wait(2500); await shot('from-browser'); ok('signing in with the browser opens it', !(await page.locator('.gate').count()));
-    await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('account_sign_out')); await off(); await start({}, true, '.gate'); await hand('front'); }
-  await signIn('marie@example.org'); ok('and signing in opens it again, with no name asked', !(await page.locator('.gate').count())); await quit();
+    // The browser would take the keys meant for HexSketch.
+    run('taskkill', ['/F', '/IM', 'msedge.exe']); await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('account_sign_out')); await off(); await start({}, true, '.gate'); await hand('front'); }
+  await signIn('marie@example.org'); await shot('signed-in-again'); ok('and signing in opens it again, with no name asked', !(await page.locator('.gate').count())); await quit();
   await fetch('http://127.0.0.1:8124/try/block?email=marie@example.org', { method: 'POST' }); await start(); await wait(1500); await shot('closed-account'); ok('a closed account shuts it at the next start', await sees('You were signed out')); await off(); site.kill();
 
   say('uninstall');

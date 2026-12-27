@@ -53,6 +53,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ASSETS: { fetch: async (req) => {
       const path = new URL(req.url).pathname, base = join(web, 'dist');
       const file = [path, `${path}.html`, '/index.html'].map((p) => join(base, p === '/' ? 'index.html' : p)).find((f) => extname(f) && existsSync(f));
+      if (!file) return new Response('The website is not built here', { status: 404 });
       return new Response(readFileSync(file), { headers: { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Content-Security-Policy': csp } });
     } },
   };

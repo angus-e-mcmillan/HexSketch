@@ -155,6 +155,19 @@ fn set_menu(app: AppHandle, tree: Vec<menu::Node>) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+/// Put the menu bar away while the sign-in covers the editor, and back after.
+/// On a Mac it belongs to the screen, and stays.
+#[tauri::command]
+fn show_menu(window: tauri::WebviewWindow, shown: bool) -> Result<(), String> {
+    #[cfg(not(target_os = "macos"))]
+    return if shown { window.show_menu() } else { window.hide_menu() }.map_err(|e| e.to_string());
+    #[cfg(target_os = "macos")]
+    {
+        let _ = (window, shown);
+        Ok(())
+    }
+}
+
 /// Grey out and tick the menu items to match the drawing as it is now.
 #[tauri::command]
 fn update_menu(app: AppHandle, states: Vec<menu::State>) -> Result<(), String> {
@@ -271,6 +284,7 @@ pub fn run() {
         account::account_renew,
         account::account_sign_out,
         set_menu,
+        show_menu,
         update_menu,
         remember_window,
         set_paper,

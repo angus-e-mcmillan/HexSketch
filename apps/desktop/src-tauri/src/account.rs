@@ -146,7 +146,7 @@ impl Account {
 
 /// What the window may ask for whether or not anybody is signed in: signing
 /// in, what a window does to itself, and keeping work that is already there.
-const ALWAYS: [&str; 16] = [
+const ALWAYS: [&str; 17] = [
     "account_status",
     "account_code",
     "account_verify",
@@ -157,6 +157,7 @@ const ALWAYS: [&str; 16] = [
     "account_sign_out",
     "remember_window",
     "set_menu",
+    "show_menu",
     "update_menu",
     "open_with_alt",
     "save_dialog",
@@ -324,6 +325,7 @@ mod tests {
             "save_open_file",
             "save_dialog",
             "set_menu",
+            "show_menu",
         ] {
             assert!(allowed(command, &account), "{command}");
         }
