@@ -38,6 +38,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
+          cache: npm
+      # The website's own pages, for Safari to sign in on.
+      - run: npm ci && cd apps/web && npx vite build
       - run: bash tools/mac-try/try.sh dmg/*.dmg out
       - uses: actions/upload-artifact@v4
         if: always()
@@ -67,6 +70,7 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      - run: cd apps/web && npx vite build
       - run: npm run build --workspace @hexsketch/desktop -- --bundles app
       - run: |
           mkdir dmg; hdiutil create -volname HexSketch -srcfolder apps/desktop/src-tauri/target/release/bundle/macos -format UDZO dmg/HexSketch.dmg

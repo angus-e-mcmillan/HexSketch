@@ -31,8 +31,7 @@ again() { hdiutil attach "$1" -quiet -nobrowse; vol=$(ls -d /Volumes/HexSketch* 
 rm -rf $APPS; t=$SECONDS; again "$dmg"; ok "it puts itself in Applications, opens from there, and puts the disk away" installed; echo "after $((SECONDS-t)) s"; from; sleep 2; shot installed
 ok "only one is running" test "$(pgrep -f 'HexSketch.app/Contents' | wc -l)" -eq 1; ls -a /Applications | grep -i hexs
 touch $APPS/Contents/an-older-one; again "$dmg"; sleep 4; shot update-open; from; ok "one that is open is not pulled away" test -e $APPS/Contents/an-older-one -a -n "$(pgrep -f "^$APPS/")"
-pkill osascript; sleep 1; pkill hexsketch; sleep 1; for v in /Volumes/HexSketch*; do hdiutil detach "$v" -quiet; done
-again "$dmg"; ok "and once it is closed, the new one takes its place" installed; ok "all of it" test ! -e $APPS/Contents/an-older-one; pkill hexsketch; sleep 1
+pkill -f "^$APPS/"; ok "and once it is closed, the new one takes its place by itself" installed; ok "all of it" test ! -e $APPS/Contents/an-older-one; pkill hexsketch; sleep 1
 # As a download that its owner has allowed: macOS runs it from an address of its own making.
 cp "$dmg" "$out/downloaded.dmg"; xattr -w com.apple.quarantine "00c1;$(printf %x "$(date +%s)");Safari;" "$out/downloaded.dmg"; rm -rf $APPS; again "$out/downloaded.dmg"
 for _ in $(seq 1 20); do pgrep -fl 'HexSketch.app/Contents' | grep -v ' /Applications/' && break; sleep 0.1; done; /sbin/mount | grep -i hexsketch
@@ -196,10 +195,10 @@ say "what the app itself complained of"; cat "$out"/std*.log; ls ~/Library/Logs/
 say "signing out, and a closed account"
 open "$APP"; sleep 5; "$D" text >/dev/null; "$D" place 20 40 980 640; sleep 1; "$D" menus HexSketch | head -12
 "$D" menu HexSketch "Sign Out of HexSketch…"; sleep 2; "$D" press "Don’t Save"; sleep 2; shot signed-out; ok "signing out shuts it" sees "Sign in to HexSketch"
-"$D" press "Sign in with your browser"; sleep 6; url=$(osascript -e 'tell application "Safari" to get URL of front document'); echo "Safari was sent to ${url%%&*}"; shot browser
-node "$here/../app-try/browser.mjs" "$url" pierre@example.org; sleep 2.5; shot from-browser; ok "signing in with the browser opens it" sees "Ask AI"
-echo "in front: $(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true')"
-osascript -e 'tell application "Safari" to quit' 2>/dev/null; open "$APP"; sleep 1; "$D" menu HexSketch "Sign Out of HexSketch…"; sleep 2; "$D" press "Don’t Save"; sleep 1.5
+"$D" press "Sign in with your browser"; sleep 7; shot browser; "$D" type pierre@example.org; "$D" key return; sleep 2.5; "$D" type "$(code)"; sleep 2.5; "$D" type "Pierre Curie"; sleep 0.5; shot browser-name; "$D" key return; sleep 4
+shot from-browser; ok "signing in with the browser opens it" sees "Ask AI"
+front=$(lsappinfo info -only name "$(lsappinfo front)"); echo "in front: $front"; ok "and brings it to the front" grep -q HexSketch <<< "$front"
+"$D" menu HexSketch "Sign Out of HexSketch…"; sleep 2; "$D" press "Don’t Save"; sleep 1.5
 "$D" tap "Email address"; sleep 0.4; sign_in marie@example.org; sleep 1; ok "and signing in opens it again, with no name asked" unseen "Email address"; shot back-in
 "$D" key cmd+q; sleep 2; "$D" press "Don’t Save"; sleep 1.5; curl -s -X POST "$acc/try/block?email=marie@example.org"; echo
 open "$APP"; sleep 7; "$D" text >/dev/null; sleep 1; shot closed-account; ok "a closed account shuts it at the next start" sees "You were signed out"

@@ -104,11 +104,7 @@ pub fn from_disk_image() -> bool {
         Some(shared)
     } else {
         // Replacing one that is open would pull it from under the drawing in it.
-        let mine = std::process::id().to_string();
-        let open = run("/usr/bin/pgrep", &["-x".as_ref(), "hexsketch-desktop".as_ref()])
-            .is_some_and(|ids| ids.lines().any(|id| id.trim() != mine));
-        if there && open {
-            say("HexSketch is open. Quit it, then double-click HexSketch in the disk window again to update it.");
+        if there && !closed() {
             return true;
         }
         let put = |place: PathBuf| copy(&bundle, &place).then_some(place);
@@ -122,7 +118,7 @@ pub fn from_disk_image() -> bool {
     };
     let Some(place) = place else {
         if there {
-            say("HexSketch could not be updated from here. Drag HexSketch onto Applications in the disk window, and choose Replace.");
+            let _ = dialog("HexSketch could not be updated from here. Drag HexSketch onto Applications in the disk window, and choose Replace.", "OK").output();
             return true;
         }
         // It can still be used from where it is.
@@ -144,6 +140,40 @@ pub fn from_disk_image() -> bool {
         .stderr(std::process::Stdio::null())
         .spawn()
         .is_ok()
+}
+
+/// Wait for the HexSketch that is open to be closed, saying so. False if
+/// whoever is there would rather not.
+#[cfg(target_os = "macos")]
+fn closed() -> bool {
+    let mine = std::process::id().to_string();
+    let open = || {
+        std::process::Command::new("/usr/bin/pgrep")
+            .args(["-x", "hexsketch-desktop"])
+            .output()
+            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).lines().any(|id| id.trim() != mine))
+    };
+    if !open() {
+        return true;
+    }
+    let Ok(mut asking) = dialog(
+        "HexSketch is open. Quit it, and the update goes ahead by itself.",
+        "Cancel",
+    )
+    .spawn() else {
+        return false;
+    };
+    loop {
+        if !open() {
+            let _ = asking.kill();
+            let _ = asking.wait();
+            return true;
+        }
+        if !matches!(asking.try_wait(), Ok(None)) {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    }
 }
 
 /// Copy the application to `place`, all of it or none: the one there before
@@ -174,11 +204,13 @@ fn copy(bundle: &Path, place: &Path) -> bool {
 
 /// There is no window yet to say anything in.
 #[cfg(target_os = "macos")]
-fn say(what: &str) {
-    let script = format!(r#"display dialog "{what}" with title "HexSketch" buttons {{"OK"}} default button 1"#);
-    let _ = std::process::Command::new("/usr/bin/osascript")
-        .args(["-e", &script])
-        .output();
+fn dialog(what: &str, button: &str) -> std::process::Command {
+    let mut ask = std::process::Command::new("/usr/bin/osascript");
+    ask.args([
+        "-e",
+        &format!(r#"display dialog "{what}" with title "HexSketch" buttons {{"{button}"}} default button 1"#),
+    ]);
+    ask
 }
 
 #[cfg(test)]

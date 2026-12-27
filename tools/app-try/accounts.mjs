@@ -65,9 +65,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       else if (url.pathname === '/try/seen') r = Response.json(seen);
       else if (url.pathname === '/try/block') { db.raw.prepare('UPDATE accounts SET blocked = 1 WHERE email = ?').run(url.searchParams.get('email')); r = Response.json({ ok: true }); } else {
         if (url.pathname.startsWith('/api/account/')) seen.push(url.pathname.slice(13));
-        r = await worker.fetch(new Request(url, { method: req.method, headers: req.headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) }), env);
+        r = await worker.fetch(new Request(url, { method: req.method, headers: { ...req.headers, ...(req.headers.cookie ? { cookie: req.headers.cookie.replace(/\btry-hexsketch=/, '__Host-hexsketch=') } : {}) }, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) }), env);
       }
-      res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer()));
+      // Safari keeps no Secure cookie from a page without https, not even from this computer.
+      const back = Object.fromEntries(r.headers); if (back['set-cookie']) back['set-cookie'] = back['set-cookie'].replace('__Host-', 'try-').replace(' Secure;', '');
+      res.writeHead(r.status, back); res.end(Buffer.from(await r.arrayBuffer()));
     } catch (err) { console.error(err); res.writeHead(500); res.end(); }
   }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}  key ${keys.open}`));
 }
