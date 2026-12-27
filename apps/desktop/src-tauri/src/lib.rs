@@ -246,6 +246,8 @@ pub fn run() {
             files::accept(app, &path);
         }
         if let Some(window) = app.get_webview_window("main") {
+            // Focus alone leaves a minimised window where it is, on the taskbar.
+            let _ = window.unminimize();
             let _ = window.set_focus();
         }
     }));

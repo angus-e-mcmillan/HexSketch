@@ -362,6 +362,7 @@ pub fn accept_urls(app: &AppHandle, urls: &[tauri::Url]) {
                 // Opened from Finder while hidden or behind something, the
                 // window has to be asked for.
                 if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.unminimize();
                     let _ = window.set_focus();
                 }
                 return;
