@@ -34,15 +34,15 @@ code() { curl -s $acc/try/outbox | node -pe 'JSON.parse(require("fs").readFileSy
 sign_in() { "$D" type "$1"; "$D" key return; sleep 2; "$D" type "$(code)"; sleep 2.5; }
 launchctl setenv HEXSKETCH_ACCOUNTS $acc
 # As it is shipped: somebody else's server signs nobody in.
-open /Applications/HexSketch.app; sleep 8; "$D" text >/dev/null; sleep 1; "$D" place 20 40 980 640; sleep 1; shot gate; ok "it asks who you are before anything else" sees "Welcome to HexSketch"
+open /Applications/HexSketch.app; sleep 8; "$D" text >/dev/null; sleep 1; "$D" place 20 40 980 640; sleep 1; shot gate; ok "it asks who you are before anything else" sees "Sign in to HexSketch"
 ok "and there is no editor behind it" unseen "Ask AI"
-"$D" key escape; sleep 0.5; "$D" key cmd+k; sleep 0.5; ok "with no way round it" sees "Welcome to HexSketch"
+"$D" key escape; sleep 0.5; "$D" key cmd+k; sleep 0.5; ok "with no way round it" sees "Sign in to HexSketch"
 "$D" tap "Email address"; sleep 0.4; sign_in pierre@example.org; "$D" type Pierre; "$D" key return; sleep 3; shot stranger; ok "a stranger's server signs nobody in" sees "does not understand"
 "$D" key cmd+q; sleep 2; pkill hexsketch; sleep 1
 # With the stand-in's key in place of the real one, the stand-in is hexsketch.com.
 node "$here/../app-try/key.mjs" "$(ls /Applications/HexSketch.app/Contents/MacOS/*)" "$out/key.txt"; codesign --force --deep -s - /Applications/HexSketch.app
 open /Applications/HexSketch.app; sleep 7; "$D" text >/dev/null; sleep 1; "$D" tap "Email address"; sleep 0.4; sign_in marie@example.org; shot gate-name; ok "somebody new is asked their name" sees "One last thing"
-"$D" type "Marie Curie"; "$D" key return; sleep 4; shot signed-in; ok "and then it opens" sees "Ask AI"
+"$D" type "Marie Curie"; "$D" key return; sleep 4; shot signed-in; ok "and then it opens" sees "Draw chemical structures"
 "$D" key cmd+q; sleep 2; "$D" press "Don’t Save"; sleep 1; pkill hexsketch; sleep 1
 
 say open; open --stderr "$out/stderr.log" --stdout "$out/stdout.log" /Applications/HexSketch.app; sleep 8
@@ -183,7 +183,7 @@ fi
 say "what the app itself complained of"; cat "$out"/std*.log; ls ~/Library/Logs/DiagnosticReports | grep -i hexs
 say "signing out, and a closed account"
 open "$APP"; sleep 5; "$D" text >/dev/null; "$D" place 20 40 980 640; sleep 1; "$D" menus HexSketch | head -12
-"$D" menu HexSketch "Sign Out of HexSketch…"; sleep 2; "$D" press "Don’t Save"; sleep 2; shot signed-out; ok "signing out shuts it" sees "Welcome to HexSketch"
+"$D" menu HexSketch "Sign Out of HexSketch…"; sleep 2; "$D" press "Don’t Save"; sleep 2; shot signed-out; ok "signing out shuts it" sees "Sign in to HexSketch"
 "$D" tap "Email address"; sleep 0.4; sign_in marie@example.org; sleep 1; ok "and signing in opens it again, with no name asked" unseen "Email address"; shot back-in
 "$D" key cmd+q; sleep 2; "$D" press "Don’t Save"; sleep 1.5; curl -s -X POST "$acc/try/block?email=marie@example.org"; echo
 open "$APP"; sleep 7; "$D" text >/dev/null; sleep 1; shot closed-account; ok "a closed account shuts it at the next start" sees "You were signed out"

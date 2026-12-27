@@ -58,6 +58,6 @@ dialog.gate[open] { display: grid; justify-items: center; align-items: center; }
 dialog.gate::backdrop { background: var(--chrome); }
 .gate-card { width: 100%; max-width: 360px; }
 /* A little above the middle, and the same height for each step, so nothing jumps. */
-.gate-card { min-height: 500px; }
+.gate-card { min-height: min(500px, calc(100vh - 48px)); }
 .gate-card img { display: block; margin: 0 0 18px; }
 .gate-card .why { margin: 0 0 16px; padding: 9px 12px; border-radius: 8px; background: var(--tip, #f1f5fc); color: var(--tip-ink, #33415c); font-size: 13.5px; line-height: 1.45; }

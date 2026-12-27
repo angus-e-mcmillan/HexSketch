@@ -68,6 +68,7 @@ const quit = async () => { await hand('front'); await keys('%{F4}', 1500); if (a
 
 try {
   say('install');
+  const wizard = spawn(installer, [], { stdio: 'ignore' }); await wait(5000); await shot('installer'); await keys('{ENTER}', 1500); await shot('installer-where'); wizard.kill(); await wait(1500);
   run(installer, ['/S']); for (let i = 0; i < 30 && !exe(); i++) await wait(1000);
   ok('installed', exe()); console.log(exe());
   say('an account');
@@ -76,8 +77,8 @@ try {
   const signIn = async (email) => { await page.locator('.gate input').first().click(); await keys(`${email}{ENTER}`, 1800); await keys(await code(), 2000); };
   const off = async () => { run('taskkill', ['/F', '/IM', 'hexsketch-desktop.exe']); await wait(3000); };
   // As it is shipped: somebody else's server signs nobody in.
-  await start({}, true, '.gate'); await hand('place', { x: 10, y: 10, w: 1000, h: 700 }); await shot('gate'); ok('it asks who you are before anything else', await sees('Welcome to HexSketch'));
-  await keys('{ESC}{ESC}^k'); ok('with no way round it, and no editor behind it', await sees('Welcome to HexSketch') && !(await page.locator('.ask-ai').count()));
+  await start({}, true, '.gate'); await hand('place', { x: 10, y: 10, w: 1000, h: 700 }); await shot('gate'); ok('it asks who you are before anything else', await sees('Sign in to HexSketch'));
+  await keys('{ESC}{ESC}^k'); ok('with no way round it, and no editor behind it', await sees('Sign in to HexSketch') && !(await page.locator('.ask-ai').count()));
   const refused = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('open_dialog').then(() => 'opened', String)); ok('nor by asking the program underneath', /Sign in/.test(refused), refused);
   await signIn('pierre@example.org'); await keys('Pierre{ENTER}', 2500); await shot('stranger'); ok("a stranger's server signs nobody in", await sees('does not understand')); await off();
   // With the stand-in's key in place of the real one, the stand-in is hexsketch.com.
@@ -154,7 +155,7 @@ try {
   await quit(); pretend.kill(); ok('quit', alive() === 0);
 
   say('signing out, and a closed account');
-  await start(); await hand('front'); await keys('%h', 600); await shot('help-menu'); await keys('{UP}', 200); await keys('{ENTER}', 2000); await dontSave(); await shot('signed-out'); ok('signing out shuts it', await sees('Welcome to HexSketch'));
+  await start(); await hand('front'); await keys('%h', 600); await shot('help-menu'); await keys('{UP}', 200); await keys('{ENTER}', 2000); await dontSave(); await shot('signed-out'); ok('signing out shuts it', await sees('Sign in to HexSketch'));
   await signIn('marie@example.org'); ok('and signing in opens it again, with no name asked', !(await page.locator('.gate').count())); await quit();
   await fetch('http://127.0.0.1:8124/try/block?email=marie@example.org', { method: 'POST' }); await start(); await wait(1500); await shot('closed-account'); ok('a closed account shuts it at the next start', await sees('You were signed out')); await off(); site.kill();
 

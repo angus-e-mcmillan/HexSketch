@@ -58,7 +58,7 @@ function show(now: native.AccountStatus): Promise<void> {
         code: native.accountCode,
         verify: async (email, code) => ({ ticket: await native.accountVerify(email, code) }),
         create: native.accountCreate,
-      }, { title: 'Welcome to HexSketch', intro: 'Sign in, or create your free account, with your email address. No password: we email you a code.', privacy, done: open });
+      }, { title: 'Sign in to HexSketch', intro: 'New here? This creates your free account. There is no password: we email you a code.', privacy, done: open });
     };
 
     if (!now.email || !now.why || !/again/.test(now.why)) { form(); return; }

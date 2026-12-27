@@ -42,7 +42,10 @@ for (const [name, [width, height, html]] of Object.entries(art)) for (const scal
   await page.setContent(html); await page.screenshot({ path: join(tmp, `${name}${scale}.png`) }); await page.close();
 }
 await browser.close();
-const at = (n, dpi) => ['(', join(tmp, n), '-alpha', 'off', '-units', 'PixelsPerInch', '-density', String(dpi), ')'];
-// Both sizes in one file, which is how a Mac takes a picture for an ordinary screen and a sharp one.
-execFileSync('convert', [...at('dmg1.png', 72), ...at('dmg2.png', 144), '-compress', 'lzw', join(out, 'dmg.tiff')]);
+// Both sizes in one file, which is how a Mac takes a picture for an ordinary screen and a sharp one. Each has to say
+// its own dots per inch: Finder goes by that, and shows the picture at half its size if both say 144.
+for (const [n, dpi] of [[1, 72], [2, 144]]) execFileSync('convert', [join(tmp, `dmg${n}.png`), '-alpha', 'off', '-units', 'PixelsPerInch', '-density', String(dpi), '-compress', 'lzw', join(tmp, `dmg${n}.tiff`)]);
+execFileSync('convert', [join(tmp, 'dmg1.tiff'), join(tmp, 'dmg2.tiff'), join(out, 'dmg.tiff')]);
+const dpi = execFileSync('identify', ['-units', 'PixelsPerInch', '-format', '%w at %x, ', join(out, 'dmg.tiff')], { encoding: 'utf8' });
+if (dpi !== '660 at 72, 1320 at 144, ') throw new Error(`the disk image's picture came out wrong: ${dpi}`);
 for (const n of ['header', 'sidebar']) execFileSync('convert', [join(tmp, `${n}1.png`), '-alpha', 'off', '-type', 'truecolor', `BMP3:${join(out, `${n}.bmp`)}`]);
