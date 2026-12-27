@@ -37,13 +37,15 @@ const exe = () => [process.env.ProgramFiles, join(process.env.LOCALAPPDATA, 'Pro
 const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' };
 // Said in the registry too, for the whole machine: run by an administrator, as here, WebView2 heeds nothing else.
 run('reg', ['add', 'HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments', '/v', 'hexsketch-desktop.exe', '/t', 'REG_SZ', '/d', '--remote-debugging-port=9222', '/f']);
-const start = async (more = {}) => {
+const start = async (more = {}, again = true) => {
   let why = 'no page'; page = undefined;
   spawn(exe(), [], { env: { ...env, ...more }, detached: true, stdio: 'ignore' }).unref();
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     await wait(500);
     try { browser = await chromium.connectOverCDP('http://127.0.0.1:9222'); page = browser.contexts()[0].pages()[0]; if (page && await page.locator('.ask-ai').count()) break; } catch (err) { why = err.message; }
   }
+  // The debugging port is not always given on a machine's very first start of WebView2, though the application is up.
+  if (!page && again) { console.log('starting it again: its page cannot be read'); await shot('unread'); run('taskkill', ['/F', '/IM', 'hexsketch-desktop.exe']); await wait(4000); return start(more, false); }
   if (!page) { console.log(run('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | Select-Object -First 1 -ExpandProperty CommandLine"])); await shot('no-page'); throw new Error(`the page could not be read: ${why}`); }
   // Playwright shows every page in light colours unless told not to: the point is to see what the application does.
   await page.emulateMedia({ colorScheme: null });
