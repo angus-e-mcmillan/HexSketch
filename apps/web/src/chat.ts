@@ -90,6 +90,7 @@ class Chat {
       <section class="signin">
         <p><strong>Talk to an AI about your structures.</strong> It sees what you draw, and answers by drawing: highlights, labels, reactions and mechanisms, right here in the editor.</p>
         <p>The chat runs on <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a>: one account for Claude, GPT, Gemini and open models. You pay OpenRouter for what you use, usually a few cents a question.</p>
+        <p class="signin-why" role="status" hidden></p>
         <button type="button" class="primary signin-button">Sign in with OpenRouter</button>
         <details><summary>Or paste an OpenRouter API key</summary><form class="key"><input type="password" placeholder="sk-or-…" autocomplete="off" aria-label="OpenRouter API key"><button type="submit">Use key</button></form></details>
         <p class="fineprint key-note"></p>
@@ -107,7 +108,8 @@ class Chat {
     this.el.querySelector('.close')!.addEventListener('click', () => this.toggle(false));
     this.el.querySelector('.new')!.addEventListener('click', () => this.reset());
     this.el.querySelector('.signin-button')!.addEventListener('click', async () => {
-      try { if (!(await this.or.signIn())) this.ui.flash(this.or.signInProblem); } catch (err) { this.ui.flash(reasonOf(err)); }
+      this.why('');
+      try { if (!(await this.or.signIn())) this.why(this.or.signInProblem); } catch (err) { this.why(reasonOf(err)); }
     });
     this.el.querySelector<HTMLFormElement>('.key')!.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -130,6 +132,8 @@ class Chat {
 
   toggle(open = !document.body.classList.contains('chat-open')): void {
     document.body.classList.toggle('chat-open', open);
+    // A list that did not load the first time (offline, say) is asked for again.
+    if (open && !this.model.value) void this.loadModels();
     if (open) (this.or.apiKey() ? this.input : this.el.querySelector<HTMLElement>('.signin-button')!).focus();
     this.ui.reveal();
   }
@@ -137,12 +141,31 @@ class Chat {
   private showSignedIn(): void {
     const signedIn = !!this.or.apiKey();
     this.el.classList.toggle('signed-in', signedIn);
+    if (signedIn) this.why('');
     if (signedIn && document.body.classList.contains('chat-open')) this.input.focus();
   }
 
-  private async loadModels(): Promise<void> {
+  /** Beside the sign-in button, why it is needed again or did not work; nothing takes it away. */
+  private why(text: string): void {
+    const p = this.el.querySelector<HTMLElement>('.signin-why')!;
+    p.textContent = text;
+    p.hidden = !text;
+  }
+
+  private loading: Promise<void> | null = null;
+  private loadModels(): Promise<void> {
+    return this.loading ??= this.fetchModels().finally(() => { this.loading = null; });
+  }
+
+  private async fetchModels(): Promise<void> {
     let models: browser.Model[];
-    try { models = await this.or.toolModels(); } catch (err) { this.say('error', reasonOf(err)); return; }
+    this.list.querySelector('.no-models')?.remove();
+    try { models = await this.or.toolModels(); } catch (err) {
+      const li = this.say('error', reasonOf(err));
+      li.classList.add('no-models');
+      this.offerAgain(li, () => { void this.loadModels(); });
+      return;
+    }
     const top = this.or.suggested(models);
     const option = (m: browser.Model) => Object.assign(document.createElement('option'), { value: m.id, textContent: m.free ? `${m.name} (free)` : m.name });
     const group = (label: string, list: browser.Model[]) => {
@@ -174,6 +197,20 @@ class Chat {
     return li;
   }
 
+  /** A button on an error to have another go, which takes the error away with it. */
+  private offerAgain(li: HTMLLIElement, again: () => void): void {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'again', textContent: 'Try again' });
+    button.addEventListener('click', () => {
+      if (this.busy) return;
+      li.remove();
+      // The button had the keyboard and is gone: without this the next words typed would go to the drawing.
+      this.input.focus();
+      again();
+    });
+    li.append(' ', button);
+    li.scrollIntoView({ block: 'end' });
+  }
+
   /**
    * The drawing as text for the model, or null when nothing is drawn: its
    * structures, and the arrows and text drawn with them (the reagents on an
@@ -195,8 +232,12 @@ class Chat {
     const text = this.input.value.trim();
     if (!text) return;
     if (!this.or.apiKey()) { this.showSignedIn(); return; }
-    if (!this.model.value) { this.ui.flash('Pick a model first'); return; }
+    // Said nothing yet, so nothing is lost: the words stay in the box.
+    if (!this.model.value) await this.loadModels();
+    if (!this.model.value || this.busy || this.input.value.trim() !== text) return;
     this.input.value = '';
+    // A new question leaves a failed one behind; only the last thing asked can be tried again.
+    this.list.querySelectorAll('.again').forEach((b) => b.remove());
     this.say('user', text);
     // The drawing goes along when it has changed since the model last saw it.
     const now = await this.describe();
@@ -208,6 +249,11 @@ class Chat {
     // it has been told to forget, and the chemist should know that too.
     if (fitHistory(this.messages)) this.say('cost', 'The start of this conversation was dropped to stay inside the model\u2019s limit \u00b7 New starts a fresh one');
 
+    await this.answer();
+  }
+
+  /** Have the model answer the conversation as it stands: after a new message, or again after a failure. */
+  private async answer(): Promise<void> {
     // Held here: New starts another conversation, and what this one is still doing must not end up in it.
     const messages = this.messages;
     const { signal } = this.busy = new AbortController();
@@ -223,6 +269,8 @@ class Chat {
     // What the whole answer cost, every round of it, on the user's OpenRouter account.
     let cost = 0;
     this.stopStatus = () => { clearInterval(timer); status.remove(); };
+    // The reply being written, until it is whole and part of the conversation.
+    let half: HTMLLIElement | undefined;
     try {
       for (let round = 0; round < MAX_ROUNDS; round++) {
         // Stopped while a tool ran: the model is not asked again.
@@ -235,7 +283,7 @@ class Chat {
           signal,
           onCost: (usd) => { cost += usd; },
           onText: (soFar) => {
-            view.bubble ??= Object.assign(document.createElement('li'), { className: 'ai' });
+            half = view.bubble ??= Object.assign(document.createElement('li'), { className: 'ai' });
             view.bubble.textContent = soFar;
             this.list.append(view.bubble);
             toBottom();
@@ -243,6 +291,7 @@ class Chat {
         });
         const asked = (reply.tool_calls ?? []).map((c) => c.function.arguments);
         messages.push(fitToSend(reply));
+        half = undefined;
         const final = reply.content?.trim();
         if (final) {
           view.bubble ??= Object.assign(document.createElement('li'), { className: 'ai' });
@@ -277,9 +326,16 @@ class Chat {
       if (this.messages === messages) this.lastSeen = drawn;
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
-        this.say('error', reasonOf(err));
+        const li = this.say('error', reasonOf(err));
+        // Nothing half said was kept, so the conversation can go on from where it stopped.
+        if (this.messages === messages) this.offerAgain(li, () => { half?.remove(); void this.answer(); });
         // The conversation makes way for the sign-in, and the reason with it: say it where it can be seen.
-        if (this.or.isSignedOut(err)) { this.or.setApiKey(null); this.ui.flash(reasonOf(err)); }
+        if (this.or.isSignedOut(err)) { this.or.setApiKey(null); this.why(reasonOf(err)); }
+      } else if (this.messages === messages) {
+        // What it had said by then stays on the screen, so the model is told of it too: "go on" means something.
+        const said = half?.textContent?.trim();
+        if (said) messages.push({ role: 'assistant', content: said });
+        this.say('cost', 'Stopped');
       }
     } finally {
       if (!signal.aborted) play('done');

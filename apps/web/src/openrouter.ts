@@ -169,7 +169,9 @@ export async function complete(
   let pending = '';
   let latest = 0;
   for (let ended = false; !ended;) {
-    const { value, done } = await reader.read();
+    const { value, done } = await reader.read().catch((err: Error) => {
+      throw err.name === 'AbortError' ? err : new OpenRouterError('The connection to OpenRouter was lost part way through the reply');
+    });
     // The last line may come without its newline: it is a line all the same.
     ended = done;
     pending += done ? '\n' : value;

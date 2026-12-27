@@ -326,3 +326,25 @@ fn a_turn_knows_itself_apart_from_another() {
     assert_eq!(turn.is_stopped(), other.is_stopped());
     assert!(!turn.is(&other));
 }
+
+#[tokio::test]
+async fn a_reply_cut_off_says_the_connection_was_lost() {
+    use hexsketch_openrouter::{Cancel, Error};
+    use std::io::{Read, Write};
+    // More is promised than is ever sent.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let _ = stream.read(&mut [0u8; 4096]);
+        let _ = stream.write_all(
+            b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 9999\r\n\r\ndata: {\"choices\":[{\"delta\":{\"content\":\"Half\"}}]}\n\n",
+        );
+    });
+    let client = Client::with_base(&base).unwrap();
+    let err = client
+        .complete("not-a-key", "x/y", &[], &[], &Cancel::new(), |_| {})
+        .await
+        .expect_err("half a reply is not a reply");
+    assert!(matches!(err, Error::Interrupted), "{err:?}");
+}

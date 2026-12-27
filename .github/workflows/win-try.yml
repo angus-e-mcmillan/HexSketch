@@ -1,0 +1,47 @@
+# Uses the Windows app on Windows: see tools/win-try. The installer comes from the Desktop workflow.
+name: Windows try
+
+on:
+  push:
+    branches: [claude/gifted-fermat-7dqflb]
+    paths: ['tools/win-try/**', 'tools/app-try/**', '.github/workflows/win-try.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: win-try
+  cancel-in-progress: true
+
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Fetch the newest installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The newest there is, once nothing on this branch is still being packaged.
+          busy() { gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&per_page=20" --jq '[.workflow_runs[]|select(.name=="Desktop" and .status!="completed")]|length'; }
+          for i in $(seq 1 60); do [ "$(busy)" = 0 ] && break; sleep 20; done
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=hexsketch-windows&per_page=20" --jq '.artifacts|max_by(.created_at)|"\(.id) \(.workflow_run.head_sha)"' > newest
+          read -r id sha < newest; echo "installer of $sha, for $GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > win.zip
+          unzip -o win.zip -d win; find win -type f
+          npm install --prefix pw playwright-core@1 --no-audit --no-fund
+      - run: node tools/win-try/try.mjs "$(find win -name '*.exe' | head -1)" out pw/node_modules/playwright-core
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: win-try
+          path: out
+          retention-days: 5

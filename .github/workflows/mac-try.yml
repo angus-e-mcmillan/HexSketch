@@ -4,7 +4,7 @@ name: Mac try
 on:
   push:
     branches: [claude/gifted-fermat-7dqflb]
-    paths: ['tools/mac-try/**', '.github/workflows/mac-try.yml']
+    paths: ['tools/mac-try/**', 'tools/app-try/**', '.github/workflows/mac-try.yml']
 
 permissions:
   contents: read

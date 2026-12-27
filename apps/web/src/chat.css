@@ -10,6 +10,8 @@ body.chat-open .chat { display: flex; flex-direction: column; min-height: 0; bor
 .chat header .close { border: none; background: none; font-size: 16px; color: var(--muted); padding: 0 4px; }
 .chat .signin { padding: 12px; font-size: 13px; line-height: 1.45; overflow-y: auto; }
 .chat .signin p { margin: 0 0 10px; }
+.chat .signin .signin-why { color: var(--danger); background: var(--problem-bg); border: 1px solid var(--problem-line); padding: 6px 10px; border-radius: 6px; font-size: 12px; }
+.chat .messages .again { border: none; background: none; padding: 0; margin-left: 4px; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-decoration: underline; }
 .chat .signin details { margin: 10px 0; font-size: 12px; }
 .chat .signin .key { display: flex; gap: 6px; margin-top: 6px; }
 .chat .signin .key input { flex: 1; min-width: 0; font-size: 12px; padding: 4px 6px; }

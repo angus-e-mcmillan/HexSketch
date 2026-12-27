@@ -138,5 +138,20 @@ ok "signing in waits for the browser" bash -c 'lsof -nP -iTCP -sTCP:LISTEN | gre
 osascript -e 'tell application "System Events" to get name of first process whose frontmost is true'
 open -a "$APP"; sleep 1.5; shot sign-in-back
 "$D" key cmd+q; sleep 1.5; shot quit; "$D" press "Don’t Save"; sleep 2; ok "quit" bash -c '! pgrep hexsketch'
+say "a chat, with a pretend OpenRouter on this Mac"
+node "$here/../app-try/openrouter.mjs" 8123 > "$out/pretend.log" & pretend=$!
+asked() { curl -s --noproxy 127.0.0.1 http://127.0.0.1:8123/seen; }
+ask() { "$D" tap Message; sleep 0.4; "$D" type "$1"; "$D" key return; }
+sleep 1; open --env HEXSKETCH_OPENROUTER=http://127.0.0.1:8123/api/v1 "$APP"; sleep 5; "$D" text >/dev/null; "$D" place 20 40 980 640; sleep 1
+"$D" press "Ask AI"; sleep 2
+if ! asked | grep -q "the models"; then echo "WRONG the pretend OpenRouter was not used"; bad=$((bad+1)); else
+  "$D" tap "Or paste an OpenRouter API key"; sleep 1; "$D" tap "OpenRouter API key"; sleep 0.5; "$D" type not-a-real-key; "$D" key return; sleep 2
+  ask "draw ethanol"; sleep 4; shot chat-drew; ok "the chat draws" sees "46.07"; ok "and its symbols arrive whole" sees "ΔH‡ →"
+  ask "slow please"; sleep 3; "$D" press Stop; sleep 1.5; shot chat-stopped; ok "Stop ends it quietly" sees "Stopped"; ok "and OpenRouter is let go" bash -c 'curl -s --noproxy 127.0.0.1 http://127.0.0.1:8123/seen | grep -q "slow please[^}]*cut short"'
+  ask "broken"; sleep 3; shot chat-broken; ok "a lost connection is said in words" sees "was lost part way"
+  "$D" press "Try again"; sleep 3; shot chat-again; ok "Try again answers" unseen "was lost part way"; ok "without the half reply" unseen "This will stop in the"
+  "$D" press "Sign out"; sleep 1; asked; echo
+fi
+"$D" key cmd+q; sleep 1.5; "$D" press "Don’t Save"; sleep 2; kill $pretend
 say "what the app itself complained of"; cat "$out"/std*.log; ls ~/Library/Logs/DiagnosticReports | grep -i hexs
 echo; echo "$bad wrong"

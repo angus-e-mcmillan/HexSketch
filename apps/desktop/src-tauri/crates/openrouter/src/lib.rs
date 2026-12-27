@@ -127,6 +127,19 @@ fn whole_characters(bytes: &mut Vec<u8>) -> String {
     text
 }
 
+/// Where OpenRouter is. A stand-in on this very machine can be named instead,
+/// to try the whole application without an account; never anywhere else, or a
+/// stray setting would send the user's key to a stranger.
+fn address(instead: Option<String>) -> String {
+    instead
+        .filter(|a| {
+            a.strip_prefix("http://127.0.0.1:")
+                .and_then(|rest| rest.split('/').next())
+                .is_some_and(|port| port.parse::<u16>().is_ok())
+        })
+        .unwrap_or_else(|| API.to_owned())
+}
+
 pub struct Client {
     http: reqwest::Client,
     api: String,
@@ -134,7 +147,7 @@ pub struct Client {
 
 impl Client {
     pub fn new() -> Result<Self, Error> {
-        Self::with_base(API)
+        Self::with_base(&address(std::env::var("HEXSKETCH_OPENROUTER").ok()))
     }
 
     /// A client pointed at another address, for tests against a local server.
@@ -265,7 +278,7 @@ impl Client {
                 () = cancel.cancelled() => return Err(Error::Cancelled),
             };
             let Some(chunk) = next else { break };
-            half.extend_from_slice(&chunk?);
+            half.extend_from_slice(&chunk.map_err(|_| Error::Interrupted)?);
             for event in reader.feed(&whole_characters(&mut half))? {
                 on_event(event);
             }
@@ -338,5 +351,22 @@ mod tests {
             all.push_str(&more);
         }
         assert!(all.ends_with('b'), "{all:?}");
+    }
+
+    #[test]
+    fn a_stand_in_is_only_ever_on_this_machine() {
+        let at = |a: &str| super::address(Some(a.to_owned()));
+        assert_eq!(super::address(None), super::API);
+        assert_eq!(at("http://127.0.0.1:8123/api/v1"), "http://127.0.0.1:8123/api/v1");
+        for elsewhere in [
+            "",
+            "https://example.com/api/v1",
+            "http://127.0.0.1.example.com/api/v1",
+            "http://127.0.0.1:80@example.com/api/v1",
+            "http://127.0.0.1:80\\@example.com/",
+            "http://localhost:80/",
+        ] {
+            assert_eq!(at(elsewhere), super::API, "{elsewhere:?}");
+        }
     }
 }

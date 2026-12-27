@@ -17,6 +17,9 @@ pub enum Error {
     Api(String),
     #[error("Could not reach OpenRouter: {0}")]
     Transport(String),
+    /// The connection went while the reply was being written.
+    #[error("The connection to OpenRouter was lost part way through the reply")]
+    Interrupted,
     #[error("{0}")]
     SignIn(String),
     /// The user pressed Stop, or closed the window: not a fault, and not shown.
