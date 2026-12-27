@@ -70,10 +70,12 @@ try {
   say('install');
   // Opened, and not touched again.
   const running = () => /hexsketch-desktop/.test(run('tasklist', ['/FI', 'IMAGENAME eq hexsketch-desktop.exe']));
-  const began = Date.now(), wizard = spawn(installer, [], { stdio: 'ignore' }); let gone = false; wizard.on('exit', () => { gone = true; });
-  await wait(700); await shot('installer'); for (let i = 0; i < 60 && !(running() && gone); i++) await wait(500);
-  ok('installed by opening it and nothing else', exe() && gone); console.log(exe()); ok('and HexSketch opens by itself', running(), `after ${Date.now() - began} ms`); console.log(`after ${Date.now() - began} ms`);
+  await shot('desktop'); // the first picture takes seconds
+  const began = Date.now(), wizard = spawn(installer, [], { stdio: 'ignore' }); let closed = false; wizard.on('exit', () => { closed = true; });
+  await wait(400); await shot('installer'); for (let i = 0; i < 60 && !(running() && closed); i++) await wait(500);
+  ok('installed by opening it and nothing else', exe() && closed); console.log(exe()); ok('and HexSketch opens by itself', running(), `after ${Date.now() - began} ms`); console.log(`after ${Date.now() - began} ms`);
   await wait(4000); await shot('installed');
+  ok('and a place in the Start menu', existsSync(join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'HexSketch.lnk')));
   const icon = join(process.env.USERPROFILE, 'Desktop', 'HexSketch.lnk'); ok('with an icon on the desktop', existsSync(icon)); if (existsSync(icon)) unlinkSync(icon);
   // Again, with HexSketch open: there may be a drawing in it.
   const second = spawn(installer, [], { stdio: 'ignore' }); await wait(5000); await shot('installer-again'); ok('one that is open is not closed without asking', running()); await keys('{ESC}', 1500); ok('nor if the answer is no', running()); second.kill(); await wait(1000);

@@ -19,6 +19,9 @@ Var Again
     ${If} $PassiveMode <> 1
       StrCpy $ByHand 1
       StrCpy $PassiveMode 1
+      ; With no page to ask on, the version there before would be uninstalled first, and
+      ; HexSketch closed for it with a drawing in it. An update goes over the top instead.
+      StrCpy $UpdateMode 1
     ${EndIf}
   FunctionEnd
 !macroend
@@ -28,8 +31,10 @@ Var Again
     StrCpy $Again 1
   ${EndIf}
   ; An open HexSketch is asked about before it is closed, as there may be a drawing in it.
+  ; And from here on it is a first installation like any other, with a place in the Start menu.
   ${If} $ByHand = 1
     StrCpy $PassiveMode 0
+    StrCpy $UpdateMode 0
   ${EndIf}
 !macroend
 
