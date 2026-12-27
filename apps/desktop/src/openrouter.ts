@@ -102,9 +102,11 @@ export const desktopBackend: ChatBackend = {
   // Read when the chat panel is first drawn, which is after load(), so this
   // tells the truth about where the key is going.
   get keyNote() {
+    const agent = navigator.userAgent;
+    const store = agent.includes('Mac') ? 'Keychain' : agent.includes('Windows') ? 'Windows Credential Manager' : 'password store';
     const where = remembered
-      ? 'The key is kept in your Keychain (macOS) or Credential Manager (Windows), not in a file.'
-      : 'HexSketch could not reach your Keychain, so the key is kept for this run only and you will have to sign in again next time.';
+      ? `The key is kept in your ${store}, not in a file.`
+      : `HexSketch could not reach your ${store}, so the key is kept for this run only and you will have to sign in again next time.`;
     return `Your messages and your drawing go from this computer to OpenRouter and the model you pick, not to HexSketch. ${where}`;
   },
 };

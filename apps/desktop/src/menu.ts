@@ -204,10 +204,31 @@ export function tree(api: Menus, recent: { path: string; name: string }[], platf
   return menus;
 }
 
+/**
+ * The labels as the operating system reads them, where "&" marks the letter
+ * that opens a menu with Alt. So one that is really there -- in the name of a
+ * recent file -- is doubled, or it would vanish; and on Windows and Linux each
+ * menu along the bar is given its letter: Alt+F for File, and so on.
+ */
+export function lettered(bar: Node[], platform = thisPlatform()): Node[] {
+  const plain = (n: Node): Node => ({ ...n, label: n.label.replaceAll('&', '&&'), ...(n.children ? { children: n.children.map(plain) } : {}) });
+  const taken = new Set<string>();
+  // Help keeps its H, as it does everywhere, so Chat comes by another.
+  const own = new Set(bar.map((n) => n.id === 'Chat' ? '' : n.label[0]!.toLowerCase()));
+  return bar.map(plain).map((n) => {
+    if (platform === 'mac') return n;
+    const free = (c: string, i: number) => /[a-z]/i.test(c) && !taken.has(c.toLowerCase()) && (i === 0 || !own.has(c.toLowerCase()));
+    const at = [...n.label].findIndex(free);
+    if (at < 0) return n;
+    taken.add(n.label[at]!.toLowerCase());
+    return { ...n, label: `${n.label.slice(0, at)}&${n.label.slice(at)}` };
+  });
+}
+
 /** Hand the bar to the operating system. */
 export async function install(api: Menus, recent: { path: string; name: string }[]): Promise<void> {
   told = '';
-  await invoke('set_menu', { tree: tree(api, recent) });
+  await invoke('set_menu', { tree: lettered(tree(api, recent)) });
 }
 
 /** Which items are ticked and which are greyed out, as the drawing is now. */

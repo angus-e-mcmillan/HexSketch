@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import type { MenuBarMenu, MenuItem } from '@hexsketch/web/menus';
 import { reportMenuFailures, runMenuItem } from '@hexsketch/web/menus';
-import { accelerator, run, states, tree, type Node } from '../src/menu.ts';
+import { accelerator, lettered, run, states, tree, type Node } from '../src/menu.ts';
 
 /**
  * The native menu bar is built from the editor's own menus, so what is tested
@@ -331,4 +331,17 @@ test('a Mac gets the system\'s own full screen item, so that it does not add a s
 test('New has the shortcut every application gives it', () => {
   const built = tree(editor(file([{ label: 'New', run: () => {} }])), []);
   assert.equal(built.find((m) => m.label === 'File')!.children![0]!.accelerator, 'CmdOrCtrl+N');
+});
+
+test('on Windows every menu along the bar opens with Alt and a letter of its own', () => {
+  const bar = lettered(tree(editor([]), [], 'other'), 'other');
+  assert.deepEqual(bar.map((n) => n.label), ['&File', '&Edit', '&View', '&Object', '&Structure', '&Colors', 'Ch&at', '&Help']);
+  // A Mac has no such letters.
+  assert.ok(lettered(tree(editor([]), [], 'mac'), 'mac').every((n) => !n.label.includes('&')));
+});
+
+test('an "&" in the name of a recent file is still there in the menu', () => {
+  const menus: MenuBarMenu[] = [{ title: 'File', items: () => [{ label: 'Open…', run: () => {} }] }];
+  const built = lettered(tree(editor(menus), [{ path: '/a/A&B.cdxml', name: 'A&B.cdxml' }], 'mac'), 'mac');
+  assert.ok(at(built, 'File/Open Recent/A&&B.cdxml'), 'doubled, which is how the operating system is told of one');
 });

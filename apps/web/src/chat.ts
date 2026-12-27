@@ -122,7 +122,12 @@ class Chat {
     this.el.querySelector<HTMLFormElement>('.compose')!.addEventListener('submit', (e) => { e.preventDefault(); void this.send(); });
     this.input.addEventListener('keydown', (e) => {
       // Enter sends, Shift+Enter starts a new line; keys typed here are not the editor's shortcuts.
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void this.send(); }
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        // Stop is the button's: the next question, sent too early, must not cut the answer short.
+        if (this.busy) this.ui.flash('Still answering: wait for it, or press Stop');
+        else void this.send();
+      }
       e.stopPropagation();
     });
     this.model.addEventListener('change', () => { try { localStorage.setItem(MODEL, this.model.value); } catch { /* not kept */ } });

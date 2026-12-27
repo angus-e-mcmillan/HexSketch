@@ -8,6 +8,7 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
   public static string Front() { var s = new StringBuilder(400); GetWindowText(GetForegroundWindow(), s, 400); return s.ToString(); }
@@ -40,6 +41,8 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'keys' { [System.Windows.Forms.SendKeys]::SendWait($c.keys) }
       'press' { $b = Buttons | Where-Object { ($_.Current.Name -replace '&', '') -eq $c.name } | Select-Object -First 1
         if ($b) { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } else { $r.ok = $false; $r.why = 'no such button' } }
+      'menu' { $r.open = [Win]::FindWindow('#32768', $null) -ne [IntPtr]::Zero }
+      'windows' { $r.windows = @(Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName): $($_.MainWindowTitle)" }) }
       'buttons' { $r.buttons = @(Buttons | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) }
       'clipboard' { $r.formats = @([System.Windows.Forms.Clipboard]::GetDataObject().GetFormats()) }
       'shot' {

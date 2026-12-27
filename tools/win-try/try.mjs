@@ -2,7 +2,7 @@
 //   node try.mjs installer.exe out-dir path-to-playwright-core
 // Keys are real ones, sent to the window in front; the page is only read, through the debugging port of WebView2.
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, rmSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -45,6 +45,8 @@ const start = async (more = {}) => {
     try { browser = await chromium.connectOverCDP('http://127.0.0.1:9222'); page = browser.contexts()[0].pages()[0]; if (page && await page.locator('.ask-ai').count()) break; } catch (err) { why = err.message; }
   }
   if (!page) { console.log(run('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | Select-Object -First 1 -ExpandProperty CommandLine"])); await shot('no-page'); throw new Error(`the page could not be read: ${why}`); }
+  // Playwright shows every page in light colours unless told not to: the point is to see what the application does.
+  await page.emulateMedia({ colorScheme: null });
   await wait(1500);
   await hand('front');
 };
@@ -81,7 +83,7 @@ try {
   await keys('^z'); ok('undo', await gone('194.19'));
   await keys('^y'); ok('redo', await sees('194.19'));
   await keys('^k'); await keys('caffeine'); await keys('^a', 300); await keys('pyridine'); ok('Ctrl+A in quick add selects the words', await sees('Pyridine')); await shot('select-text'); await keys('{ESC}');
-  await keys('%f'); await shot('menu'); await keys('{ESC}{ESC}');
+  await keys('%f'); await shot('menu'); ok('Alt+F opens the File menu', (await hand('menu')).open); await keys('{ESC}{ESC}');
 
   say('save');
   const file = join(homedir(), 'Documents', 'wintry.cdxml'); mkdirSync(dirname(file), { recursive: true }); rmSync(file, { force: true });
@@ -93,7 +95,14 @@ try {
   say('open from Explorer');
   const other = join(homedir(), 'Documents', 'landscape.cdxml'); run('cmd', ['/c', 'copy', '/y', join(here, '..', 'mac-try', 'a4-landscape.cdxml'), other]);
   run('powershell', ['-NoProfile', '-Command', `Start-Process '${other}'`]); await wait(4000); await shot('opened'); console.log(await title());
+  console.log((await hand('windows')).windows?.join('\n')); console.log((await hand('buttons')).buttons?.join(' | '));
+  for (const k of ['HKCR\\.cdxml', 'HKCR\\.mol', 'HKCR\\ChemDraw XML', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.cdxml']) console.log(run('reg', ['query', k, '/s']));
   ok('a double click opens it in the window there is', alive() === 1 && (await hand('front')).title.includes('landscape'), `${alive()} running, ${await title()}`);
+
+  const mol = join(homedir(), 'Documents', 'water.mol'); writeFileSync(mol, '\n  try\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n');
+  run('powershell', ['-NoProfile', '-Command', `Start-Process '${mol}'`]); await wait(4000); await shot('opened-mol'); console.log((await hand('windows')).windows?.join('\n'));
+  ok('and a .mol too', alive() === 1 && (await hand('front')).title.includes('water'), await title());
+  run(exe(), [other]); await wait(3000); ok('a file given to the application itself', (await hand('front')).title.includes('landscape'), await title());
 
   say('print and dark');
   await keys('^p', 5000); await shot('print'); console.log(await title()); await keys('{ESC}', 1500); await shot('after-print');
@@ -120,7 +129,8 @@ try {
     await ask('slow please', 3000); await page.locator('.compose button').click(); ok('Stop ends it quietly', await sees('Stopped')); await wait(800);
     ok('and OpenRouter is let go', (await seen()).some((s) => s.asked === 'slow please' && s.ended === 'cut short')); await shot('chat-stopped');
     await ask('broken', 2500); await shot('chat-broken'); ok('a lost connection is said in words', await sees('was lost part way'));
-    await page.locator('.again').click().catch(() => {}); ok('Try again answers', await gone('was lost part way')); ok('without the half reply', await gone('This will stop in the'));
+    await page.locator('.again').click().catch(() => {}); ok('Try again answers', await gone('was lost part way')); ok('without the half reply', await gone('This will stop in the')); await wait(2000);
+    await ask('slow again', 1500); await keys('next question{ENTER}', 800); ok('Enter does not cut an answer short', await sees('Still answering') && !(await seen()).some((s) => s.asked === 'slow again' && s.ended === 'cut short')); await page.locator('.compose button').click(); await wait(800); await page.locator('.compose textarea').fill('');
     await ask('refuse', 2500); await shot('chat-refused'); ok('a refused key brings the sign-in back, and says why', await sees('Sign in with OpenRouter') && await sees('no longer accepts'));
     console.log(JSON.stringify(await seen()));
   }
